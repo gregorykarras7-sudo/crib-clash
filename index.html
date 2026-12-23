@@ -1,0 +1,2308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<meta name="description" content="Play Crib Clash against the computer, pass-and-play, or online with a friend on their phone.">
+<title>Crib Clash — Play a Friend</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--felt:#14532d;--felt2:#0b3d20;--gold:#f5c451;--cream:#fff8e7;--ink:#1c1917;--red:#dc2626;--panel:rgba(0,0,0,.28);--line:rgba(255,255,255,.18)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#1d6a3c 0%,var(--felt) 45%,var(--felt2) 100%);color:var(--cream);min-height:100dvh}
+.wrap{max-width:560px;margin:0 auto;padding:10px 12px calc(18px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;padding:4px 2px 10px}
+.logo{width:44px;height:44px;border-radius:12px;object-fit:cover;box-shadow:0 2px 8px rgba(0,0,0,.4);flex:none}
+h1{font-size:24px;margin:0;letter-spacing:.5px}
+.ver{font-size:11px;opacity:.75;font-weight:600}
+header .sp{flex:1}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px}
+.btn{background:var(--gold);color:#3a2a00;font-weight:800;padding:13px 18px;font-size:16px;box-shadow:0 3px 0 #a97e1f}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost{background:rgba(255,255,255,.12);color:var(--cream);box-shadow:none;border:1px solid var(--line)}
+.btn.small{padding:9px 13px;font-size:14px}
+.card-panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+.mode{display:block;width:100%;text-align:left;background:rgba(255,255,255,.09);color:var(--cream);border:1px solid var(--line);padding:16px;margin:10px 0;border-radius:16px}
+.mode b{font-size:18px;display:block}
+.mode span{opacity:.85;font-size:14px}
+.mode:active{background:rgba(255,255,255,.18)}
+input[type=text]{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--cream);font-size:17px;text-transform:uppercase;letter-spacing:2px;text-align:center}
+input.name{text-transform:none;letter-spacing:0;text-align:left}
+label{font-size:13px;font-weight:700;opacity:.9;display:block;margin:12px 0 6px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.err{background:#7f1d1d;border:1px solid #fca5a5;color:#fee2e2;border-radius:12px;padding:12px;margin:10px 0;font-size:14px}
+.hidden{display:none!important}
+.board{background:linear-gradient(180deg,#8a5a2b,#6f451d);border:3px solid #4c2f12;border-radius:16px;padding:10px 12px 6px;box-shadow:inset 0 2px 8px rgba(255,255,255,.25),0 6px 16px rgba(0,0,0,.35)}
+.lane{display:flex;align-items:center;gap:8px;margin:5px 0}
+.lane .who{width:74px;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane .pts{width:38px;text-align:right;font-size:19px;font-weight:900}
+.track{position:relative;flex:1;height:20px}
+.track .rail{position:absolute;left:0;right:0;top:9px;height:3px;background:rgba(0,0,0,.45);border-radius:2px}
+.track .hole{position:absolute;top:8px;width:3px;height:5px;margin-left:-1px;background:rgba(0,0,0,.5);border-radius:2px}
+.track .skunk{position:absolute;top:0;width:2px;height:20px;background:#fca5a5;opacity:.9}
+.track .skunk i{position:absolute;top:-2px;left:3px;font-size:9px;font-style:normal;font-weight:800;color:#fecaca}
+.peg{position:absolute;top:2px;width:16px;height:16px;margin-left:-8px;border-radius:50%;border:2px solid rgba(0,0,0,.5);box-shadow:0 2px 4px rgba(0,0,0,.5);transition:left .5s ease;z-index:2}
+.peg.p0{background:radial-gradient(circle at 35% 30%,#fde68a,#d97706)}
+.peg.p1{background:radial-gradient(circle at 35% 30%,#bae6fd,#0369a1)}
+.board .scale{display:flex;justify-content:space-between;font-size:10px;opacity:.85;padding:2px 46px 2px 82px;font-weight:700}
+.banner{text-align:center;font-size:17px;font-weight:800;margin:12px 4px 4px;min-height:24px}
+.sub{text-align:center;font-size:13px;opacity:.88;margin:2px 8px 8px;min-height:17px}
+.zone{margin:8px 0}
+.zone .zlabel{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;opacity:.85;margin:0 2px 5px;display:flex;justify-content:space-between}
+.hand{display:flex;gap:7px;justify-content:center;min-height:96px;align-items:flex-end;flex-wrap:wrap}
+.pcard{width:58px;height:84px;background:linear-gradient(180deg,#fff,#f1ead8);color:var(--ink);border-radius:9px;border:1px solid #c9bfa5;position:relative;box-shadow:0 3px 7px rgba(0,0,0,.35);padding:0;flex:0 0 auto;transition:transform .15s;overflow:hidden}
+.pcard.red{color:var(--red)}
+.pcard.sel{transform:translateY(-14px);outline:3px solid var(--gold)}
+.pcard.playable{outline:3px solid #4ade80}
+.pcard.dim{opacity:.45}
+.pcard.back{background:repeating-linear-gradient(45deg,#7f1d1d 0 7px,#991b1b 7px 14px);border-color:#450a0a}
+.pcard.back:after{content:"♠";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);font-size:28px}
+.pcard.mini{width:44px;height:64px}
+/* Classic card face: corner indices + rank pips */
+.corner{position:absolute;display:flex;flex-direction:column;align-items:center;line-height:.95;font-weight:900;z-index:2}
+.corner.tl{top:3px;left:4px}
+.corner.br{bottom:3px;right:4px;transform:rotate(180deg)}
+.corner .cr{font-size:15px;letter-spacing:-.5px}
+.corner .cs{font-size:11px}
+.pips{position:absolute;inset:5px 14px 5px 14px}
+.pip{position:absolute;transform:translate(-50%,-50%);font-size:15px;line-height:1}
+.pip.flip{transform:translate(-50%,-50%) rotate(180deg)}
+.acepip{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px;line-height:1}
+.court{position:absolute;inset:8px 15px;border:1.5px solid currentColor;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:rgba(245,196,81,.14)}
+.court .fs{font-size:13px;line-height:1;letter-spacing:3px;text-indent:3px}
+.court .fl{font-family:Georgia,"Times New Roman",serif;font-size:31px;font-weight:900;line-height:1}
+.pcard.mini .corner .cr{font-size:12px}
+.pcard.mini .corner .cs{font-size:9px}
+.pcard.mini .corner.tl{top:2px;left:3px}
+.pcard.mini .corner.br{bottom:2px;right:3px}
+.pcard.mini .pips{inset:4px 11px}
+.pcard.mini .pip{font-size:11px}
+.pcard.mini .acepip{font-size:30px}
+.pcard.mini .court{inset:6px 12px}
+.pcard.mini .court .fl{font-size:23px}
+.pcard.mini .court .fs{font-size:10px}
+.center{display:flex;gap:12px;align-items:flex-start;justify-content:center;margin:10px 0}
+.slot{text-align:center}
+.slot .cap{font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;opacity:.85;margin-top:4px}
+.pile{display:flex;justify-content:center;min-height:70px;align-items:center;flex-wrap:wrap}
+.pile .pcard{margin-left:-22px}.pile .pcard:first-child{margin-left:0}
+.countbubble{display:inline-block;background:rgba(0,0,0,.55);border:3px solid var(--gold);color:var(--gold);border-radius:999px;padding:6px 22px;font-weight:900;font-size:26px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+@keyframes dealIn{from{opacity:0;transform:translateY(-26px) rotate(-4deg)}to{opacity:1;transform:none}}
+@keyframes playIn{from{opacity:0;transform:translateY(24px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes scoreGlow{0%,100%{outline:3px solid var(--gold);box-shadow:0 0 0 0 rgba(245,196,81,.8)}50%{outline:4px solid #fff3c4;box-shadow:0 0 22px 6px rgba(245,196,81,.85)}}
+@keyframes badgePop{0%{opacity:0;transform:translateY(8px) scale(.8)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+.pcard.dealin{animation:dealIn .45s ease both}
+.pcard.playin{animation:playIn .35s ease both}
+.pcard.scored{animation:scoreGlow .6s ease 3}
+.pilewrap{position:relative}
+.scorebadge{position:absolute;left:50%;top:-14px;transform:translateX(-50%);background:var(--gold);color:#3a2a00;font-weight:900;font-size:15px;border-radius:999px;padding:4px 13px;box-shadow:0 3px 10px rgba(0,0,0,.45);z-index:5;pointer-events:none;animation:badgePop 2.2s ease both;white-space:nowrap}
+.prefrow{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0 4px;font-size:14px;font-weight:700}
+.prefrow label{display:flex;align-items:center;gap:6px;margin:0;cursor:pointer}
+.prefrow input{width:19px;height:19px;accent-color:var(--gold)}
+.mugnote{font-size:12.5px;opacity:.85;line-height:1.5;margin:6px 0 0}
+.claimbox{display:flex;gap:10px;width:100%;align-items:stretch}
+.claimbox input{width:96px;flex:none;font-size:22px;font-weight:900}
+.claimbox .btn{flex:1}
+.sortbtn{background:rgba(255,255,255,.12);color:var(--cream);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:800;cursor:pointer}
+@media (prefers-reduced-motion: reduce){.pcard.dealin,.pcard.playin,.pcard.scored,.scorebadge{animation:none}.peg{transition:none}}
+.actions{display:flex;gap:10px;justify-content:center;margin:14px 0 6px;flex-wrap:wrap}
+.countnav{display:flex;gap:10px;width:100%}
+.countnav .btn{flex:1}
+.reviewnote{width:100%;text-align:center;font-size:13px;opacity:.9}
+.readybox{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.readybox .rtitle{font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;opacity:.85;margin-bottom:6px}
+.readyrow{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:15px;font-weight:700}
+.readyrow .yes{color:#4ade80}
+.readyrow .no{color:var(--gold);opacity:.95}
+.breakdown .reviewing{color:var(--gold);font-size:13px;font-weight:800}
+.breakdown{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;font-size:15px}
+.breakdown h3{margin:0 0 8px;font-size:16px}
+.breakdown .li{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.15)}
+.breakdown .tot{display:flex;justify-content:space-between;font-weight:900;font-size:17px;padding-top:7px;color:var(--gold)}
+.endhands{background:rgba(0,0,0,.35);border:1px solid var(--gold);border-radius:14px;padding:12px 14px;margin:10px 0}
+.endhands>h3{margin:0 0 4px;font-size:17px;color:var(--gold)}
+.endhands .endsub{font-size:13px;opacity:.9;margin-bottom:8px}
+.endgrid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:520px){.endgrid{grid-template-columns:1fr 1fr}.endsec.cribsec{grid-column:1/-1}}
+.endsec{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:10px}
+.endsec h4{margin:0 0 7px;font-size:15px}
+.endsec .hand{min-height:70px;justify-content:flex-start}
+.endsec .li{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.15);font-size:14px}
+.endsec .tot{display:flex;justify-content:space-between;font-weight:900;font-size:16px;padding-top:7px;color:var(--gold)}
+.statusbar button{flex:none}.statusbar{display:flex;align-items:center;gap:8px;font-size:13px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:8px 11px;margin:8px 0;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;background:#facc15;flex:0 0 auto}
+.dot.on{background:#4ade80}.dot.off{background:#f87171}
+.code{font-weight:900;letter-spacing:2px;font-size:16px}
+.overlay{position:fixed;inset:0;background:rgba(4,30,16,.96);display:flex;align-items:center;justify-content:center;z-index:50;padding:22px;text-align:center}
+.overlay .box{max-width:420px}
+.overlay h2{font-size:28px;margin:8px 0}
+.overlay p{opacity:.9;line-height:1.45}
+.big-emoji{font-size:56px}
+.wins{text-align:center;font-size:13px;opacity:.9;margin-top:6px}
+.hist{margin:12px 0}
+.hist details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 13px;margin:8px 0}
+.hist summary{cursor:pointer;font-weight:800;font-size:15px}
+.hist h3{margin:14px 2px 4px;font-size:16px}
+.hist .hsec{margin:9px 0 2px;font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;opacity:.85}
+.hist .hrow{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.13);font-size:14px;align-items:center}
+.hist .hrow .who{flex:none;font-weight:700}
+.chips{display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.chip{display:inline-block;vertical-align:middle;background:linear-gradient(180deg,#fff,#f1ead8);color:var(--ink);border:1px solid #c9bfa5;border-radius:6px;font-weight:900;font-size:13px;text-align:center}
+.chip.red{color:var(--red)}
+.chip.hidden-card{background:repeating-linear-gradient(45deg,#7f1d1d 0 5px,#991b1b 5px 10px);color:rgba(255,255,255,.8);padding:2px 6px;min-width:30px}
+/* History cards: same proper faces, shrunk */
+.chip.cardchip{position:relative;width:34px;height:48px;overflow:hidden;flex:0 0 auto}
+.chip.cardchip .corner .cr{font-size:9px}
+.chip.cardchip .corner .cs{font-size:7px}
+.chip.cardchip .corner.tl{top:1px;left:2px}
+.chip.cardchip .corner.br{bottom:1px;right:2px}
+.chip.cardchip .pips{inset:3px 9px}
+.chip.cardchip .pip{font-size:8px}
+.chip.cardchip .acepip{font-size:20px}
+.chip.cardchip .court{inset:5px 10px;border-width:1px;border-radius:4px}
+.chip.cardchip .court .fl{font-size:16px}
+.chip.cardchip .court .fs{font-size:7px;letter-spacing:1px;text-indent:1px}
+.hist .pegline{font-size:14px;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.13)}
+.hist .pts{color:var(--gold);font-weight:900}
+.hist .empty{opacity:.85;font-size:14px;padding:6px 2px;line-height:1.5}
+
+/* v1.0.0 lobby / table / waiting / hint / rules */
+.lobby-intro{text-align:center;margin:2px 4px 12px;line-height:1.45}
+.lobby-intro b{font-size:19px}
+.choice-card{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:16px;padding:13px;margin:11px 0}
+.choice-card h2{font-size:17px;margin:0 0 4px}
+.choice-card p{font-size:13.5px;opacity:.88;line-height:1.45;margin:4px 0 10px}
+.pace-row{display:flex;gap:7px;margin:9px 0}
+.pace-btn{flex:1;background:rgba(0,0,0,.3);color:var(--cream);border:1px solid var(--line);padding:10px 4px;font-weight:800;border-radius:11px}
+.pace-btn.active{background:var(--gold);color:#3a2a00;border-color:var(--gold)}
+.secondary-mode{opacity:.92}
+.scoreboard{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;background:rgba(0,0,0,.38);border:1px solid var(--line);border-radius:15px;padding:9px 12px;margin:0 0 9px;text-align:center}
+.scoreboard .sname{font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scoreboard .sscore{font-size:25px;font-weight:950;color:var(--gold);line-height:1}
+.scoreboard .smid{font-size:11px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;opacity:.85}
+.table-zone{background:rgba(0,0,0,.16);border:1px solid rgba(255,255,255,.1);border-radius:17px;padding:9px 8px 4px}
+.table-zone.you-zone{background:rgba(245,196,81,.09);border-color:rgba(245,196,81,.35)}
+.table-zone .hand .pcard{width:62px;height:90px}
+.waiting-room{text-align:center;background:rgba(0,0,0,.38);border:1px solid var(--gold);border-radius:18px;padding:18px 14px;margin:12px 0}
+.waiting-room h2{margin:4px 0 8px}
+.big-code{font-size:38px;font-weight:950;letter-spacing:7px;color:var(--gold);margin:10px 0 12px}
+.waiting-room .actions{margin-top:10px}
+.hintbox{width:100%;background:rgba(88,28,135,.42);border:1px solid #c4b5fd;border-radius:14px;padding:11px 13px;line-height:1.45;text-align:left}
+.hintbox b{color:#ede9fe}
+.pcard.hintcard{outline:4px solid #a78bfa;box-shadow:0 0 18px rgba(167,139,250,.9)}
+details.howto{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:15px;padding:12px 14px;margin:12px 0;line-height:1.55;font-size:14px}
+details.howto summary{cursor:pointer;font-weight:900;font-size:16px}
+details.howto h3{margin:14px 0 4px;font-size:15px;color:var(--gold)}
+details.howto ul{margin:5px 0 8px;padding-left:20px}
+footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:1.5}
+@media(max-width:380px){.pcard{width:50px;height:74px}.pcard:not(.mini) .pips{inset:5px 12px}.pcard:not(.mini) .pip{font-size:13px}.pcard:not(.mini) .acepip{font-size:34px}.pcard:not(.mini) .court{inset:7px 13px}.pcard:not(.mini) .court .fl{font-size:27px}.lane .who{width:58px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="44" height="44">
+  <div><h1>Crib Clash</h1><div class="ver">v1.0.0 · first to 121</div></div>
+  <div class="sp"></div>
+  <button class="btn ghost small" id="soundBtn" type="button" title="Sound on/off">🔊</button>
+  <button class="btn ghost small" id="vibrateBtn" type="button" title="Vibration on/off">📳</button>
+  <button class="btn ghost small" id="historyBtn" type="button">📜 History</button>
+  <button class="btn ghost small" id="shareBtn" type="button">↗ Share</button>
+</header>
+
+<section id="historyPanel" class="hist hidden"></section>
+
+<section id="lobby">
+  <div class="card-panel">
+    <div class="lobby-intro"><b>Pull up a chair.</b><br>Play the computer, invite a friend to your table, or join with their code.</div>
+    <label for="nameInput">Your name</label>
+    <input type="text" id="nameInput" class="name" maxlength="16" placeholder="Your name" autocomplete="name">
+
+    <div class="choice-card">
+      <h2>🤖 Play with Computer</h2>
+      <p>A full game to 121. Pick how quickly the computer plays.</p>
+      <div class="pace-row" role="group" aria-label="Computer pace">
+        <button class="pace-btn" type="button" data-pace="relaxed">Relaxed</button>
+        <button class="pace-btn" type="button" data-pace="friendly">Friendly</button>
+        <button class="pace-btn" type="button" data-pace="quick">Quick</button>
+      </div>
+      <button class="btn" id="modeAi" type="button" style="width:100%">Start computer game</button>
+    </div>
+
+    <div class="choice-card">
+      <h2>🌐 Invite Friend</h2>
+      <p>Create a private table, then copy the invite or share the room code. Your friend joins from their phone.</p>
+      <button class="btn" id="modeHost" type="button" style="width:100%">Create table &amp; get invite</button>
+    </div>
+
+    <div class="choice-card">
+      <h2>🎟️ Have an invite?</h2>
+      <p>Enter the 6-character room code your friend sent you.</p>
+      <div class="row">
+        <input type="text" id="joinCode" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters">
+        <button class="btn" id="modeJoin" type="button">Join table</button>
+      </div>
+    </div>
+
+    <button class="mode secondary-mode" id="modePass" type="button"><b>👥 Pass &amp; Play</b><span>Two players sharing this phone. Hands hide between turns.</span></button>
+
+    <div class="prefrow">
+      <label><input type="checkbox" id="soundToggle"> 🔊 Sound</label>
+      <label><input type="checkbox" id="vibrateToggle"> 📳 Vibrate on my turn</label>
+      <label><input type="checkbox" id="mugginsToggle"> 🃏 Muggins</label>
+    </div>
+    <p class="mugnote">Muggins (house rule): when counting, the counter must claim their total before it's revealed. Under-claim and your opponent pegs the difference; over-claim and you peg back the difference. Online, the host's Muggins setting applies to both players.</p>
+    <div id="lobbyErr"></div>
+
+    <details class="howto" id="howToPlay">
+      <summary>📖 How to play, scoring &amp; tips</summary>
+      <h3>The goal</h3>
+      <p>Be first to peg <b>121 points</b>. Winning before your opponent reaches 91 is a skunk; before 61 is a double skunk.</p>
+      <h3>Each hand</h3>
+      <ul>
+        <li>Both players get 6 cards and throw 2 into the dealer's <b>crib</b>.</li>
+        <li>A starter card is cut. If it is a Jack, the dealer scores 2 for <b>his heels</b>.</li>
+        <li>Players take turns playing cards toward <b>31</b> without going over. If you cannot play, say “go.”</li>
+        <li>Then count in order: non-dealer's hand, dealer's hand, and finally the crib. The starter counts with every hand.</li>
+      </ul>
+      <h3>Scoring</h3>
+      <ul>
+        <li><b>Fifteens:</b> every combination adding to 15 scores 2.</li>
+        <li><b>Pairs:</b> pair 2, three of a kind 6, four of a kind 12.</li>
+        <li><b>Runs:</b> 3 or more cards in sequence score 1 per card. Aces are low.</li>
+        <li><b>Flush:</b> 4 cards of one suit in hand score 4; matching the starter makes 5. In the crib, all 5 must match.</li>
+        <li><b>Nobs:</b> the Jack matching the starter's suit scores 1.</li>
+        <li><b>Pegging:</b> making 15 or 31 scores 2; pairs and runs score as above; last card or a “go” scores 1.</li>
+      </ul>
+      <h3>Tips</h3>
+      <ul>
+        <li>Keep cards that work together: 5s, pairs, touching cards, and combinations near 15.</li>
+        <li>Feed your own crib helpful cards; when it is your opponent's crib, avoid giving them a pair, touching cards, or cards adding to 15.</li>
+        <li>During pegging, watch counts of 5, 15, 21 and 31 — they often set up the next score.</li>
+        <li>Use the <b>💡 Hint</b> button in a game for a suggested discard or pegging card and the reason behind it.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+
+<section id="game" class="hidden">
+  <div id="netbar"></div>
+  <div id="board"></div>
+  <div class="banner" id="banner"></div>
+  <div class="sub" id="sub"></div>
+  <div id="table"></div>
+  <div id="panel"></div>
+  <div class="actions" id="actions"></div>
+  <div class="wins" id="wins"></div>
+  <div class="actions"><button class="btn ghost small" id="quitBtn" type="button">← Leave game</button></div>
+</section>
+<footer>Free to play · no account · online games connect phone-to-phone</footer>
+</div>
+<div id="overlay"></div>
+
+<!-- PeerJS is loaded dynamically with CDN fallback (see online section). -->
+<script id="crib-clash-core">
+'use strict';
+/* ===== Crib Clash core: pure rules, no DOM. Also loaded by headless tests. ===== */
+const CribClashCore = (() => {
+  const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  const SUITS = ['♠','♥','♦','♣'];
+  const rankOf = id => (id % 13) + 1;
+  const suitOf = id => Math.floor(id / 13);
+  const valueOf = id => Math.min(rankOf(id), 10);
+  const cardName = id => RANKS[rankOf(id)-1] + SUITS[suitOf(id)];
+  const WIN = 121;
+
+  function shuffle(deck, rng) {
+    const r = rng || Math.random;
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      const t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+    }
+    return deck;
+  }
+
+  function scoreHand(hand, starter, isCrib) {
+    const cards = hand.concat([starter]);
+    const lines = [];
+    let total = 0;
+    let fifteens = 0;
+    for (let mask = 1; mask < 32; mask++) {
+      let sum = 0, n = 0;
+      for (let i = 0; i < 5; i++) if (mask & (1 << i)) { sum += valueOf(cards[i]); n++; }
+      if (sum === 15 && n >= 2) fifteens++;
+    }
+    if (fifteens) { lines.push({label: 'Fifteen × ' + fifteens, pts: fifteens * 2}); total += fifteens * 2; }
+    const counts = {};
+    cards.forEach(c => { const r = rankOf(c); counts[r] = (counts[r] || 0) + 1; });
+    let pairPts = 0;
+    Object.values(counts).forEach(n => { pairPts += n * (n - 1); });
+    if (pairPts) {
+      lines.push({label: pairPts >= 12 ? 'Four of a kind' : pairPts >= 6 ? 'Pairs royal' : (pairPts > 2 ? 'Pairs' : 'Pair'), pts: pairPts});
+      total += pairPts;
+    }
+    const distinct = Object.keys(counts).map(Number).sort((a,b) => a-b);
+    let best = null;
+    for (let i = 0; i < distinct.length; i++) {
+      let j = i;
+      while (j + 1 < distinct.length && distinct[j+1] === distinct[j] + 1) j++;
+      const len = j - i + 1;
+      if (len >= 3 && (!best || len > best.len)) {
+        let mult = 1;
+        for (let k = i; k <= j; k++) mult *= counts[distinct[k]];
+        best = {len: len, mult: mult};
+      }
+    }
+    if (best) {
+      const pts = best.len * best.mult;
+      lines.push({label: best.mult > 1 ? 'Run of ' + best.len + ' × ' + best.mult : 'Run of ' + best.len, pts: pts});
+      total += pts;
+    }
+    const handSuits = hand.map(suitOf);
+    if (handSuits.every(s => s === handSuits[0])) {
+      if (suitOf(starter) === handSuits[0]) { lines.push({label:'Flush (5)', pts:5}); total += 5; }
+      else if (!isCrib) { lines.push({label:'Flush (4)', pts:4}); total += 4; }
+    }
+    if (hand.some(c => rankOf(c) === 11 && suitOf(c) === suitOf(starter))) {
+      lines.push({label:'Nobs (his nobs)', pts:1}); total += 1;
+    }
+    return {total: total, lines: lines};
+  }
+
+  function peggingPoints(pile, card) {
+    const seq = pile.concat([card]);
+    const count = seq.reduce((s,c) => s + valueOf(c), 0);
+    let pts = 0; const why = [];
+    if (count === 15) { pts += 2; why.push('Fifteen'); }
+    if (count === 31) { pts += 2; why.push('Thirty-one'); }
+    let same = 1;
+    for (let i = seq.length - 2; i >= 0 && rankOf(seq[i]) === rankOf(card); i--) same++;
+    if (same === 2) { pts += 2; why.push('Pair'); }
+    if (same === 3) { pts += 6; why.push('Pairs royal'); }
+    if (same === 4) { pts += 12; why.push('Double pairs royal'); }
+    if (same === 1) {
+      for (let k = Math.min(seq.length, 7); k >= 3; k--) {
+        const ranks = seq.slice(-k).map(rankOf);
+        if (new Set(ranks).size === k && Math.max.apply(null, ranks) - Math.min.apply(null, ranks) === k - 1) {
+          pts += k; why.push('Run of ' + k); break;
+        }
+      }
+    }
+    return {pts: pts, why: why, count: count};
+  }
+
+  function newGame(names, options) {
+    return {
+      phase: 'waiting', names: names || ['Player 1','Player 2'],
+      scores: [0,0], wins: [0,0], dealer: 1, pone: 0, handNumber: 0,
+      hands: [[],[]], kept: [[],[]], pegHands: [[],[]],
+      crib: [], starter: null, discardsDone: [false,false],
+      peg: {count:0, pile:[], turn:0, lastPlayer:null},
+      countStep: 0, lastCount: null, message: '', detail: '', ready: [false,false],
+      winner: null, skunk: null,
+      options: {muggins: !!(options && options.muggins)},
+      history: [], lastMatchHistory: [], lastMatchMeta: null
+    };
+  }
+
+  function currentEntry(st) {
+    return st.history && st.history.length ? st.history[st.history.length-1] : null;
+  }
+  function archiveHistory(st) {
+    if (st.history && st.history.length) {
+      st.lastMatchHistory = st.history;
+      st.lastMatchMeta = {names: st.names.slice(), scores: st.scores.slice(),
+        winner: st.winner, skunk: st.skunk, hands: st.history.length};
+      st.history = [];
+    }
+  }
+  function finalizeEntry(st) {
+    const e = currentEntry(st);
+    if (!e) return;
+    e.scoreAfter = st.scores.slice();
+    if (st.winner !== null) {
+      e.winner = st.winner; e.skunk = st.skunk; e.complete = true;
+    }
+  }
+
+  function addScore(st, player, pts) {
+    st.scores[player] = Math.max(0, st.scores[player] + pts);
+    if (st.scores[player] >= WIN && st.winner === null) {
+      st.winner = player;
+      const loser = st.scores[1-player];
+      st.skunk = loser <= 60 ? 'double' : loser <= 90 ? 'single' : null;
+      st.wins[player]++;
+      st.phase = 'gameover';
+    }
+    finalizeEntry(st);
+  }
+
+  function dealHand(st, rng) {
+    const deck = shuffle(Array.from({length:52}, (_,i) => i), rng);
+    st.handNumber++;
+    st.pone = 1 - st.dealer;
+    st.hands = [deck.slice(0,6), deck.slice(6,12)];
+    st.kept = [[],[]]; st.pegHands = [[],[]];
+    st.crib = []; st.starter = null; st._deck = deck.slice(12);
+    st.discardsDone = [false,false];
+    st.peg = {count:0, pile:[], turn: st.pone, lastPlayer:null};
+    st.countStep = 0; st.lastCount = null; st.winner = null; st.skunk = null;
+    st.ready = [false,false];
+    st.phase = 'discard';
+    if (!st.history) st.history = [];
+    st.history.push({
+      handNumber: st.handNumber, dealer: st.dealer, pone: st.pone,
+      names: st.names.slice(),
+      dealt: [st.hands[0].slice(), st.hands[1].slice()],
+      throws: [[],[]], kept: [[],[]], crib: [],
+      starter: null, heels: 0, pegging: [], counting: [],
+      scoreBefore: st.scores.slice(), scoreAfter: st.scores.slice(),
+      winner: null, skunk: null, complete: false
+    });
+    st.message = st.names[st.dealer] + ' deals — throw 2 cards to the crib';
+    st.detail = 'Crib belongs to ' + st.names[st.dealer] + '.';
+    return st;
+  }
+
+  function startGame(st, rng) {
+    archiveHistory(st);
+    st.scores = [0,0]; st.dealer = 1; st.handNumber = 0;
+    return dealHand(st, rng);
+  }
+  function rematch(st, rng) {
+    archiveHistory(st);
+    st.scores = [0,0];
+    st.dealer = 1 - st.dealer;
+    st.handNumber = 0;
+    return dealHand(st, rng);
+  }
+
+  function applyDiscard(st, player, cardIds) {
+    if (st.phase !== 'discard' || st.discardsDone[player]) return {ok:false, error:'Not discarding now'};
+    if (!Array.isArray(cardIds) || cardIds.length !== 2) return {ok:false, error:'Pick exactly 2 cards'};
+    if (!cardIds.every(c => st.hands[player].includes(c))) return {ok:false, error:'Card not in hand'};
+    st.kept[player] = st.hands[player].filter(c => !cardIds.includes(c));
+    st.pegHands[player] = st.kept[player].slice();
+    st.crib.push.apply(st.crib, cardIds);
+    const entry = currentEntry(st);
+    if (entry) {
+      entry.throws[player] = cardIds.slice();
+      entry.kept[player] = st.kept[player].slice();
+      entry.crib = st.crib.slice();
+    }
+    st.discardsDone[player] = true;
+    st.message = st.names[player] + ' threw 2 to the crib';
+    st.detail = st.discardsDone[1-player] ? '' : 'Waiting for ' + st.names[1-player] + ' to throw to the crib…';
+    if (st.discardsDone[0] && st.discardsDone[1]) {
+      st.starter = st._deck[0];
+      if (entry) entry.starter = st.starter;
+      st.phase = 'pegging';
+      st.peg.turn = st.pone;
+      st.message = 'Starter is ' + cardName(st.starter) + ' — ' + st.names[st.pone] + ' leads';
+      st.detail = 'Peg to 31. Fifteen and thirty-one score 2.';
+      if (rankOf(st.starter) === 11) {
+        if (entry) entry.heels = 2;
+        st.message = 'His heels! Starter is a Jack — ' + st.names[st.dealer] + ' scores 2';
+        st.detail = st.names[st.pone] + ' leads the pegging.';
+        addScore(st, st.dealer, 2);
+      }
+    }
+    return {ok:true};
+  }
+
+  const playable = (st, player) => st.pegHands[player].filter(c => c !== null && st.peg.count + valueOf(c) <= 31);
+
+  function applyPeg(st, player, card) {
+    if (st.phase !== 'pegging') return {ok:false, error:'Not pegging now'};
+    if (st.peg.turn !== player) return {ok:false, error:'Not your turn'};
+    if (!st.pegHands[player].includes(card)) return {ok:false, error:'Card not in hand'};
+    if (st.peg.count + valueOf(card) > 31) return {ok:false, error:'Over 31'};
+    st.pegHands[player] = st.pegHands[player].filter(c => c !== card);
+    const res = peggingPoints(st.peg.pile.map(p => p.card), card);
+    st.peg.pile.push({player: player, card: card});
+    st.peg.count = res.count;
+    st.peg.lastPlayer = player;
+    st.message = st.names[player] + ' plays ' + cardName(card) + ' — count ' + res.count +
+      (res.pts ? ' · +' + res.pts + ' (' + res.why.join(', ') + ')' : '');
+    st.detail = '';
+    const entry = currentEntry(st);
+    const pegRec = {player: player, card: card, count: res.count,
+      pts: res.pts, why: res.why.slice()};
+    if (entry) entry.pegging.push(pegRec);
+    if (res.pts) addScore(st, player, res.pts);
+    if (st.winner !== null) return {ok:true, pts:res.pts};
+    advancePegging(st, player, res.count === 31, pegRec);
+    return {ok:true, pts:res.pts};
+  }
+
+  function advancePegging(st, justPlayed, made31, pegRec) {
+    const other = 1 - justPlayed;
+    const bothOut = st.pegHands[0].length === 0 && st.pegHands[1].length === 0;
+    if (bothOut) {
+      if (!made31) {
+        st.message += ' · last card +1';
+        if (pegRec) { pegRec.pts += 1; pegRec.why.push('Last card'); }
+        addScore(st, justPlayed, 1);
+        if (st.winner !== null) return;
+      }
+      beginCounting(st);
+      return;
+    }
+    const otherCan = playable(st, other).length > 0;
+    const selfCan = playable(st, justPlayed).length > 0;
+    if (!made31 && (otherCan || selfCan)) {
+      if (otherCan) { st.peg.turn = other; }
+      else {
+        st.peg.turn = justPlayed;
+        st.detail = st.names[other] + ' says "Go" — ' + st.names[justPlayed] + ' plays on.';
+      }
+      return;
+    }
+    if (!made31) {
+      st.message += ' · go +1 to ' + st.names[justPlayed];
+      if (pegRec) { pegRec.pts += 1; pegRec.why.push('Go'); }
+      addScore(st, justPlayed, 1);
+      if (st.winner !== null) return;
+    }
+    st.peg.count = 0; st.peg.pile = [];
+    st.peg.turn = st.pegHands[other].length ? other : justPlayed;
+    st.detail = 'New count — ' + st.names[st.peg.turn] + ' leads.';
+  }
+
+  function beginCounting(st) {
+    finalizeEntry(st);
+    st.phase = 'counting';
+    st.countStep = 0;
+    st.message = 'Pegging done — time to count';
+    st.detail = st.names[st.pone] + ' counts first, then ' + st.names[st.dealer] + ', then the crib.';
+  }
+
+  function countingOrder(st) {
+    return [
+      {player: st.pone, cards: st.kept[st.pone], isCrib:false, label: st.names[st.pone] + "'s hand"},
+      {player: st.dealer, cards: st.kept[st.dealer], isCrib:false, label: st.names[st.dealer] + "'s hand"},
+      {player: st.dealer, cards: st.crib, isCrib:true, label: st.names[st.dealer] + "'s crib"}
+    ];
+  }
+  function advanceCounting(st, claim) {
+    if (st.phase !== 'counting') return {ok:false, error:'Not counting'};
+    if (st.countStep >= 3) return {ok:false, error:'Counting finished'};
+    const step = countingOrder(st)[st.countStep];
+    const muggins = !!(st.options && st.options.muggins);
+    let claimVal = null;
+    if (muggins) {
+      if (claim === null || claim === undefined || claim === '' ||
+          !Number.isInteger(Number(claim)) || Number(claim) < 0 || Number(claim) > 29) {
+        return {ok:false, error:'Claim your count first (0–29)'};
+      }
+      claimVal = Number(claim);
+    }
+    const res = scoreHand(step.cards, st.starter, step.isCrib);
+    const actual = res.total;
+    let ownerPts = actual, oppPts = 0, penalty = 0;
+    if (muggins && claimVal < actual) { ownerPts = claimVal; oppPts = actual - claimVal; }
+    if (muggins && claimVal > actual) { penalty = claimVal - actual; ownerPts = actual - penalty; }
+    st.lastCount = {step: st.countStep, player: step.player, label: step.label,
+      cards: step.cards.slice(), starter: st.starter, total: actual, lines: res.lines,
+      claim: claimVal, mugginsPts: oppPts, penalty: penalty, awarded: ownerPts};
+    st.countStep++;
+    const entry = currentEntry(st);
+    if (entry) entry.counting.push({step: st.countStep - 1,
+      player: step.player, isCrib: step.isCrib, label: step.label,
+      cards: step.cards.slice(), starter: st.starter,
+      total: actual, lines: res.lines, claim: claimVal,
+      mugginsPts: oppPts, penalty: penalty, awarded: ownerPts});
+    st.message = step.label + ': ' + actual + (actual === 1 ? ' point' : ' points');
+    st.detail = actual === 0 && !muggins ? 'Nineteen — the hand that never is. Zero.' : '';
+    if (muggins) {
+      if (claimVal === actual) st.detail = st.names[step.player] + ' claimed ' + claimVal + ' — spot on!';
+      else if (oppPts) st.detail = 'Muggins! ' + st.names[step.player] + ' claimed ' + claimVal +
+        ' of ' + actual + ' — ' + st.names[1-step.player] + ' pegs the missing ' + oppPts + '.';
+      else st.detail = 'Over-claimed ' + claimVal + ' vs ' + actual + ' — ' +
+        st.names[step.player] + ' pegs back ' + penalty + '.';
+    }
+    if (ownerPts) addScore(st, step.player, ownerPts);
+    if (st.winner === null && oppPts) addScore(st, 1 - step.player, oppPts);
+    if (st.countStep >= 3 && st.winner === null) {
+      st.detail = (st.detail ? st.detail + ' ' : '') +
+        'Review the counts with ◀ Back if you like, then tap Ready for the next deal.';
+    }
+    finalizeEntry(st);
+    if (st.countStep >= 3 && entry) entry.complete = true;
+    return {ok:true, total: actual, claim: claimVal, mugginsPts: oppPts, penalty: penalty, awarded: ownerPts};
+  }
+
+  function nextHand(st, rng) {
+    if (st.winner !== null) return {ok:false, error:'Game over'};
+    if (st.phase !== 'counting' || st.countStep < 3) return {ok:false, error:'Finish counting first'};
+    const entry = currentEntry(st);
+    if (entry) { entry.complete = true; entry.scoreAfter = st.scores.slice(); }
+    st.dealer = 1 - st.dealer;
+    dealHand(st, rng);
+    return {ok:true};
+  }
+
+  function cribHeuristic(discards, mine) {
+    const a = discards[0], b = discards[1];
+    let v = 0;
+    if (rankOf(a) === rankOf(b)) v += 2;
+    if (valueOf(a) + valueOf(b) === 15) v += 2;
+    if (rankOf(a) === 5) v += 1.6;
+    if (rankOf(b) === 5) v += 1.6;
+    if (Math.abs(rankOf(a) - rankOf(b)) === 1) v += 0.7;
+    if (suitOf(a) === suitOf(b)) v += 0.3;
+    return mine ? v : -v;
+  }
+  function discardValue(hand, disc, mine) {
+    const keep = hand.filter(c => !disc.includes(c));
+    let ev = 0, n = 0;
+    for (let s = 0; s < 52; s++) {
+      if (hand.includes(s)) continue;
+      ev += scoreHand(keep, s, false).total; n++;
+    }
+    const handValue = n ? ev / n : 0;
+    const cribValue = cribHeuristic(disc, mine);
+    return {keep: keep, handValue: handValue, cribValue: cribValue,
+      value: handValue + cribValue};
+  }
+  function hintDiscard(st, player) {
+    const hand = (st.hands[player] || []).filter(c => c !== null && c !== undefined);
+    if (hand.length !== 6) return null;
+    const mine = st.dealer === player;
+    let best = null;
+    for (let i = 0; i < 6; i++) for (let j = i+1; j < 6; j++) {
+      const disc = [hand[i], hand[j]];
+      const scored = discardValue(hand, disc, mine);
+      if (!best || scored.value > best.value) {
+        best = {cards: disc, keep: scored.keep, handValue: scored.handValue,
+          cribValue: scored.cribValue, value: scored.value};
+      }
+    }
+    if (!best) return null;
+    const keepNames = best.keep.map(cardName).join(' ');
+    const throwNames = best.cards.map(cardName).join(' + ');
+    best.reason = 'Keep ' + keepNames + ' (about ' + best.handValue.toFixed(1) +
+      ' points on average) and throw ' + throwNames + (mine
+        ? '; those throws also give your crib a useful start.'
+        : '; that limits what you hand to the other crib.');
+    return best;
+  }
+  function aiChooseDiscard(st, player) {
+    const hint = hintDiscard(st, player);
+    return hint ? hint.cards : [];
+  }
+  function hintPeg(st, player) {
+    // Fair hint: uses only this player's cards and the public pegging pile.
+    // It deliberately never looks at the opponent's remaining cards.
+    const options = playable(st, player);
+    if (!options.length) return null;
+    const pile = st.peg.pile.map(p => p.card);
+    const remaining = st.pegHands[player].filter(c => c !== null && c !== undefined);
+    let best = null;
+    for (const card of options) {
+      const res = peggingPoints(pile, card);
+      let value = res.pts * 4;
+      const notes = [];
+      if (res.pts) notes.push('scores ' + res.pts + ' now (' + res.why.join(' + ').toLowerCase() + ')');
+      if (res.count === 31) notes.push('closes the count at 31');
+      else if (res.count === 21) { value -= 2.4; notes.push('leaves 21, so a 10-card can make 31'); }
+      else if (res.count === 5) { value -= 1.2; notes.push('leaves 5, so a 10-card can make fifteen'); }
+      else if (res.count > 5 && res.count < 15) value -= 0.35;
+      if (rankOf(card) === 5 && res.count < 15 && res.count !== 15) {
+        value -= 0.8; notes.push('spends a flexible 5 early');
+      }
+      // Keeping touching cards / a pair preserves future pegging chances.
+      const others = remaining.filter(c => c !== card);
+      if (others.some(c => rankOf(c) === rankOf(card))) value += 0.35;
+      if (others.some(c => Math.abs(rankOf(c) - rankOf(card)) === 1)) value += 0.25;
+      value += valueOf(card) * 0.04;
+      if (!best || value > best.value) {
+        best = {card: card, pts: res.pts, why: res.why.slice(), count: res.count,
+          value: value, notes: notes};
+      }
+    }
+    if (!best) return null;
+    best.reason = 'Play ' + cardName(best.card) + ' to make ' + best.count +
+      (best.notes.length ? ' — it ' + best.notes.join(' and ') + '.'
+        : ' — it keeps your stronger pegging cards for later.');
+    return best;
+  }
+  function aiChoosePeg(st, player) {
+    const options = playable(st, player);
+    if (!options.length) return null;
+    const pile = st.peg.pile.map(p => p.card);
+    const opp = 1 - player;
+    let best = options[0], bestVal = -Infinity;
+    for (const card of options) {
+      const res = peggingPoints(pile, card);
+      let v = res.pts * 3;
+      const newCount = res.count;
+      if (newCount === 21) v -= 1.2;
+      if (newCount > 4 && newCount < 15) v -= 0.4;
+      const oppOptions = st.pegHands[opp].filter(c => c !== null && newCount + valueOf(c) <= 31);
+      let oppBest = 0;
+      for (const oc of oppOptions) {
+        oppBest = Math.max(oppBest, peggingPoints(pile.concat([card]), oc).pts);
+      }
+      v -= oppBest * 2.2;
+      v += valueOf(card) * 0.06;
+      if (rankOf(card) === 5 && newCount < 15) v -= 0.5;
+      if (v > bestVal) { bestVal = v; best = card; }
+    }
+    return best;
+  }
+
+  function applyReady(st, player) {
+    if (!Array.isArray(st.ready)) st.ready = [false,false];
+    if (st.phase !== 'counting' || st.countStep < 3) {
+      return {ok:false, error:'Finish counting first'};
+    }
+    if (st.ready[player]) return {ok:true, already:true, dealt:false};
+    st.ready[player] = true;
+    st.detail = st.ready[0] && st.ready[1]
+      ? 'Both ready — dealing…'
+      : st.names[player] + ' is ready — waiting for ' + st.names[1-player] + '…';
+    if (st.ready[0] && st.ready[1]) {
+      const res = nextHand(st);
+      return {ok:res.ok, dealt:res.ok, error:res.error};
+    }
+    return {ok:true, dealt:false};
+  }
+
+  function sanitizeForPlayer(st, viewer) {
+    const clone = JSON.parse(JSON.stringify(st, (k,v) => k === '_deck' ? undefined : v));
+    const opp = 1 - viewer;
+    const hide = arr => arr.map(() => null);
+    const counting = st.phase === 'counting' || st.phase === 'gameover';
+    const poneCounted = counting && (st.countStep >= 1 || st.phase === 'gameover');
+    const dealerCounted = counting && (st.countStep >= 2 || st.phase === 'gameover');
+    const cribCounted = counting && (st.countStep >= 3 || st.phase === 'gameover');
+    const oppRevealed = opp === st.pone ? poneCounted : dealerCounted;
+    if (!oppRevealed) {
+      clone.hands[opp] = hide(st.hands[opp]);
+      clone.kept[opp] = hide(st.kept[opp]);
+      clone.pegHands[opp] = hide(st.pegHands[opp]);
+    }
+    const mugginsCribClaim = !!(st.options && st.options.muggins) &&
+      st.phase === 'counting' && st.countStep === 2 && viewer === st.dealer;
+    if (!cribCounted && !mugginsCribClaim) clone.crib = hide(st.crib);
+    if (st.lastCount && st.lastCount.step === 2 && !cribCounted) clone.lastCount = null;
+    // History: redact the in-progress hand's hidden cards for this viewer.
+    // Completed hands and the archived last match are fully revealed.
+    if (Array.isArray(clone.history) && clone.history.length && st.phase !== 'gameover') {
+      const e = clone.history[clone.history.length-1];
+      if (e && e.handNumber === st.handNumber && !e.complete) {
+        if (!cribCounted) {
+          // Dealt/throws reveal the crib cards, so they stay hidden until
+          // the crib is counted — even after a hand itself is counted.
+          e.dealt[opp] = hide(e.dealt[opp]);
+          e.throws[opp] = hide(e.throws[opp]);
+          e.crib = hide(e.crib);
+        }
+        if (!oppRevealed) e.kept[opp] = hide(e.kept[opp]);
+      }
+    }
+    return clone;
+  }
+
+  function applyAction(st, player, action, rng) {
+    if (!action || typeof action.kind !== 'string') return {ok:false, error:'Bad action'};
+    switch (action.kind) {
+      case 'discard': return applyDiscard(st, player, action.cards);
+      case 'peg': return applyPeg(st, player, action.card);
+      case 'count': {
+        if (st.options && st.options.muggins && st.phase === 'counting' && st.countStep < 3) {
+          const owner = countingOrder(st)[st.countStep].player;
+          if (player !== owner) return {ok:false, error: st.names[owner] + ' must claim their own count'};
+        }
+        return advanceCounting(st, action.claim);
+      }
+      case 'next': return nextHand(st, rng);
+      case 'ready': return applyReady(st, player);
+      case 'rematch':
+        if (st.phase !== 'gameover') return {ok:false, error:'Game not over'};
+        rematch(st, rng); return {ok:true};
+      default: return {ok:false, error:'Unknown action'};
+    }
+  }
+
+  return {RANKS:RANKS, SUITS:SUITS, rankOf:rankOf, suitOf:suitOf, valueOf:valueOf,
+    cardName:cardName, WIN:WIN, shuffle:shuffle, scoreHand:scoreHand,
+    peggingPoints:peggingPoints, newGame:newGame, dealHand:dealHand,
+    startGame:startGame, rematch:rematch, applyDiscard:applyDiscard,
+    applyPeg:applyPeg, advanceCounting:advanceCounting, nextHand:nextHand, applyReady:applyReady,
+    countingOrder:countingOrder,
+    playable:playable, aiChooseDiscard:aiChooseDiscard, aiChoosePeg:aiChoosePeg,
+    discardValue:discardValue, hintDiscard:hintDiscard, hintPeg:hintPeg,
+    sanitizeForPlayer:sanitizeForPlayer, applyAction:applyAction, currentEntry:currentEntry};
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = CribClashCore;
+</script>
+<script>
+'use strict';
+/* ===== UI + online (PeerJS) ===== */
+const C = CribClashCore;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+let mode = null;            // 'ai' | 'pass' | 'online'
+let state = null;
+let selected = new Set();
+let selectKey = '';
+let peer = null, conn = null, isHost = false, roomCode = '';
+let netText = '', netClass = '', netRetryVisible = false;
+let reconnectTimer = null, reconnectTries = 0, aiTimer = null;
+let netSeq = 0, netAttempt = 0, hostReady = false, guestConnected = false;
+let joinStartedAt = 0, connectTimer = null, peerLibPromise = null;
+let gateKey = '';           // pass-and-play privacy gate
+let seatComputer = false;   // online host filled empty seat with computer while waiting
+let hintState = null;       // {key, html, cards} local-only hint display
+let hostCodeLocked = false; // restored/retrying host must reclaim same room code
+let restoringOnline = false; // refresh restore: show reconnecting, not lobby
+let myName = localStorage.getItem('cribclash_name') || '';
+/* quickwins:start — prefs, sound, vibration, sort (headless-tested) */
+let prefs = {sound:true, vibrate:true, sort:'rank', muggins:false, pace:'friendly'};
+const AI_PACE_DELAYS = {
+  relaxed:  {discard:1600, peg:1900, claim:2200},
+  friendly: {discard:800,  peg:950,  claim:1100},
+  quick:    {discard:300,  peg:350,  claim:450}
+};
+function aiDelay(kind) {
+  const pace = AI_PACE_DELAYS[prefs.pace] ? prefs.pace : 'friendly';
+  return AI_PACE_DELAYS[pace][kind] || AI_PACE_DELAYS.friendly.peg;
+}
+function syncPaceUI() {
+  document.querySelectorAll('[data-pace]').forEach(el => {
+    const active = el.getAttribute('data-pace') === prefs.pace;
+    if (el.classList) el.classList.toggle('active', active);
+    el.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+}
+try { Object.assign(prefs, JSON.parse(localStorage.getItem('cribclash_prefs_v1') || '{}')); } catch(e) {}
+function savePrefs() { try { localStorage.setItem('cribclash_prefs_v1', JSON.stringify(prefs)); } catch(e) {} }
+let audioCtx = null, audioUnlocked = false;
+function unlockAudio() {
+  audioUnlocked = true;
+  if (!prefs.sound) return;
+  try {
+    const AC = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
+    if (AC && !audioCtx) audioCtx = new AC();
+    if (audioCtx && audioCtx.resume) audioCtx.resume();
+  } catch(e) {}
+}
+function tone(freq, t0, dur, type, vol) {
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol || 0.12, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function playSound(kind) {
+  if (!prefs.sound || !audioUnlocked) return;
+  try {
+    if (!audioCtx) unlockAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime;
+    if (kind === 'card') { tone(520, t, 0.07, 'triangle', 0.06); tone(760, t + 0.04, 0.06, 'triangle', 0.05); }
+    else if (kind === 'peg') { tone(1180, t, 0.05, 'square', 0.05); }
+    else if (kind === 'score') { tone(880, t, 0.12, 'sine', 0.12); tone(1318, t + 0.09, 0.16, 'sine', 0.12); }
+    else if (kind === 'win') { [523,659,784,1046].forEach((f,i) => tone(f, t + i*0.13, 0.28, 'triangle', 0.14)); }
+  } catch(e) {}
+}
+function buzz() {
+  if (!prefs.vibrate) return false;
+  try {
+    if (typeof navigator !== 'undefined' && navigator.vibrate) { navigator.vibrate(70); return true; }
+  } catch(e) {}
+  return false;
+}
+function sortCards(cards, how) {
+  const arr = (cards || []).filter(c => c !== null && c !== undefined).slice();
+  if (how === 'suit') arr.sort((a,b) => (C.suitOf(a)-C.suitOf(b)) || (C.rankOf(a)-C.rankOf(b)));
+  else arr.sort((a,b) => (C.rankOf(a)-C.rankOf(b)) || (C.suitOf(a)-C.suitOf(b)));
+  return arr;
+}
+function myTurnKey(st, me, m) {
+  if (!st || m === 'pass') return '';
+  if (st.phase === 'discard' && !st.discardsDone[me]) return 'discard-' + st.handNumber;
+  if (st.phase === 'pegging' && st.peg.turn === me) return 'peg-' + st.handNumber + '-' +
+    ((st.history[st.history.length-1] || {}).pegging || []).length;
+  if (st.phase === 'counting' && st.countStep < 3) {
+    const owner = st.countStep === 0 ? st.pone : st.dealer;
+    const mine = (st.options && st.options.muggins) ? owner === me : true;
+    if (mine) return 'count-' + st.handNumber + '-' + st.countStep;
+  }
+  if (st.phase === 'counting' && st.countStep >= 3 && !(st.ready && st.ready[me]))
+    return 'ready-' + st.handNumber;
+  return '';
+}
+/* quickwins:end */
+let prevFx = null, prevTurnKey = '';
+function fxDiff() {
+  if (!state) { prevFx = null; prevTurnKey = ''; return {newHand:false, pileChanged:false, lastPeg:null}; }
+  const e = C.currentEntry(state);
+  const pegs = e && e.pegging ? e.pegging : [];
+  const cur = {hand: state.handNumber, pile: state.peg.pile.length, pegs: pegs.length,
+    scores: state.scores.slice(), phase: state.phase, winner: state.winner};
+  const out = {newHand:false, pileChanged:false, lastPeg: pegs.length ? pegs[pegs.length-1] : null};
+  if (prevFx) {
+    out.newHand = cur.hand !== prevFx.hand && state.phase === 'discard';
+    out.pileChanged = cur.pegs !== prevFx.pegs;
+    const scored = cur.scores[0] + cur.scores[1] > prevFx.scores[0] + prevFx.scores[1];
+    if (cur.winner !== null && prevFx.winner === null) playSound('win');
+    else if (scored) { playSound('peg'); setTimeout(() => playSound('score'), 90); }
+    else if (out.pileChanged || out.newHand) playSound('card');
+  }
+  prevFx = cur;
+  const tk = myTurnKey(state, viewer(), mode);
+  if (tk && tk !== prevTurnKey) buzz();
+  prevTurnKey = tk;
+  return out;
+}
+function syncPrefUI() {
+  const st = $('soundToggle'), vt = $('vibrateToggle'), mt = $('mugginsToggle');
+  if (st) st.checked = !!prefs.sound;
+  if (vt) vt.checked = !!prefs.vibrate;
+  if (mt) mt.checked = !!prefs.muggins;
+  const sb = $('soundBtn'), vb = $('vibrateBtn');
+  if (sb) sb.textContent = prefs.sound ? '🔊' : '🔇';
+  if (vb) vb.textContent = prefs.vibrate ? '📳' : '📴';
+  syncPaceUI();
+}
+
+let historyOpen = false;
+// Counting review (◀ Back / Next ▶): purely local view state. It only
+// changes which already-scored counting stage this phone displays; it
+// never mutates game state, scores, or anything sent to an opponent.
+let countReviewStep = null;   // null = live (furthest stage reached)
+let countReviewHand = null;
+function clearCountReview() { countReviewStep = null; countReviewHand = null; }
+function countingStages() {
+  const e = state ? C.currentEntry(state) : null;
+  return e && Array.isArray(e.counting) ? e.counting : [];
+}
+function countViewStep() {
+  if (!state || state.countStep < 1) return -1;
+  const furthest = state.countStep - 1;
+  if (countReviewStep === null || countReviewHand !== state.handNumber) return furthest;
+  return Math.max(0, Math.min(countReviewStep, furthest));
+}
+function setCountReview(step) {
+  if (!state || state.countStep < 1) { clearCountReview(); return; }
+  if (step >= state.countStep - 1) { clearCountReview(); return; }
+  countReviewStep = Math.max(0, step);
+  countReviewHand = state.handNumber;
+}
+let savedHistory = null;
+try { savedHistory = JSON.parse(localStorage.getItem('cribclash_history_v1') || 'null'); } catch(e) {}
+function storageSafeHistory() {
+  // Persist only what is public to BOTH players for the in-progress hand,
+  // so a refreshed/lobby history view can never leak hidden cards.
+  if (!state || (!state.history.length && !(state.lastMatchHistory||[]).length)) return null;
+  const data = JSON.parse(JSON.stringify({
+    names: state.names, history: state.history,
+    lastMatchHistory: state.lastMatchHistory || [], lastMatchMeta: state.lastMatchMeta || null,
+    savedAt: Date.now()
+  }));
+  const e = data.history[data.history.length-1];
+  if (e && !e.complete && state.phase !== 'gameover') {
+    const poneCounted = state.phase === 'counting' && state.countStep >= 1;
+    const dealerCounted = state.phase === 'counting' && state.countStep >= 2;
+    const cribCounted = state.phase === 'counting' && state.countStep >= 3;
+    const hide = a => (a||[]).map(() => null);
+    if (!cribCounted) {
+      e.dealt = [hide(e.dealt[0]), hide(e.dealt[1])];
+      e.throws = [hide(e.throws[0]), hide(e.throws[1])];
+      e.crib = hide(e.crib);
+    }
+    if (!poneCounted) e.kept[e.pone] = hide(e.kept[e.pone]);
+    if (!dealerCounted) e.kept[e.dealer] = hide(e.kept[e.dealer]);
+  }
+  return data;
+}
+function persistHistory() {
+  const data = storageSafeHistory();
+  if (!data) return;
+  savedHistory = data;
+  try { localStorage.setItem('cribclash_history_v1', JSON.stringify(data)); } catch(e) {}
+}
+function attachSavedArchive() {
+  // Keep the previous match viewable in a fresh game.
+  if (!state || (state.lastMatchHistory||[]).length || !savedHistory) return;
+  if ((savedHistory.lastMatchHistory||[]).length) {
+    state.lastMatchHistory = savedHistory.lastMatchHistory;
+    state.lastMatchMeta = savedHistory.lastMatchMeta;
+  } else if ((savedHistory.history||[]).length) {
+    state.lastMatchHistory = savedHistory.history;
+    state.lastMatchMeta = {names: savedHistory.names || state.names, hands: savedHistory.history.length};
+  }
+}
+
+/* session-persist:start — refresh must not dump a player to the lobby.
+   The whole in-progress session (mode, role, room code, name, game state)
+   is saved on every render. Host/local state is saved in full (including
+   the undealt deck, so a refresh mid-discard can still cut the starter);
+   a guest only ever holds the host-sanitized state, so that is all that
+   can be saved on a guest phone. Explicit Leave clears it. */
+const SESSION_KEY = 'cribclash_session_v1';
+const SESSION_VERSION = 1;
+function persistSession() {
+  if (!mode || !state) return;
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({
+      v: SESSION_VERSION, savedAt: Date.now(),
+      mode: mode, isHost: !!isHost, roomCode: roomCode || '',
+      myName: myName || '', state: state,
+      countReviewStep: countReviewStep, countReviewHand: countReviewHand,
+      seatComputer: !!seatComputer
+    }));
+  } catch(e) {}
+}
+function clearSavedSession() {
+  try { localStorage.removeItem(SESSION_KEY); } catch(e) {}
+}
+function validSavedState(st) {
+  if (!st || typeof st !== 'object') return false;
+  if (['waiting','discard','pegging','counting','gameover'].indexOf(st.phase) < 0) return false;
+  const arr2 = a => Array.isArray(a) && a.length === 2;
+  return arr2(st.names) && arr2(st.scores) && arr2(st.hands) && arr2(st.kept) &&
+    arr2(st.pegHands) && Array.isArray(st.crib) && Array.isArray(st.history) &&
+    typeof st.handNumber === 'number' && typeof st.dealer === 'number' &&
+    typeof st.pone === 'number' && st.peg && Array.isArray(st.peg.pile);
+}
+function loadSavedSession() {
+  let raw = null;
+  try { raw = localStorage.getItem(SESSION_KEY); } catch(e) {}
+  if (!raw) return null;
+  let data = null;
+  try { data = JSON.parse(raw); } catch(e) {}
+  if (!data || data.v !== SESSION_VERSION ||
+      ['ai','pass','online'].indexOf(data.mode) < 0 || !validSavedState(data.state) ||
+      (data.mode === 'online' && !isValidRoomCode(normalizeRoomCode(data.roomCode)))) {
+    clearSavedSession();
+    return {invalid: true};
+  }
+  data.roomCode = normalizeRoomCode(data.roomCode);
+  return data;
+}
+/* session-persist:end */
+function viewer() {
+  if (!state) return 0;
+  if (mode === 'online') return isHost ? 0 : 1;
+  if (mode === 'pass') {
+    if (state.phase === 'discard') return state.discardsDone[0] ? 1 : 0;
+    if (state.phase === 'pegging') return state.peg.turn;
+    return 0;
+  }
+  return 0;
+}
+function roomLink() {
+  return location.origin + location.pathname + (roomCode ? '?room=' + roomCode : '');
+}
+function showLobbyErr(msg) { $('lobbyErr').innerHTML = msg ? '<div class="err">' + esc(msg) + '</div>' : ''; }
+function enterGame() { $('lobby').classList.add('hidden'); $('game').classList.remove('hidden'); }
+function leaveGame() {
+  clearSavedSession();
+  hostCodeLocked = false; restoringOnline = false;
+  netSeq++; clearTimeout(aiTimer); clearTimeout(reconnectTimer); clearTimeout(connectTimer);
+  hostReady = false; guestConnected = false; netRetryVisible = false; netAttempt = 0; joinStartedAt = 0;
+  if (conn) { try { conn.close(); } catch(e){} conn = null; }
+  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+  mode = null; state = null; roomCode = ''; isHost = false; seatComputer = false; hintState = null; selected.clear(); gateKey = ''; clearCountReview(); prevFx = null; prevTurnKey = '';
+  $('game').classList.add('hidden'); $('lobby').classList.remove('hidden');
+  if (historyOpen) renderHistory();
+  $('overlay').innerHTML = '';
+  history.replaceState(null, '', location.pathname);
+}
+function saveName() {
+  myName = $('nameInput').value.trim().slice(0,16);
+  if (myName) localStorage.setItem('cribclash_name', myName);
+  return myName || 'Player';
+}
+
+/* ---------- local modes ---------- */
+function startLocal(m) {
+  saveName();
+  netSeq++; clearTimeout(reconnectTimer); clearTimeout(connectTimer);
+  if (conn) { try { conn.close(); } catch(e){} conn = null; }
+  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+  hostReady = false; guestConnected = false; netRetryVisible = false;
+  hostCodeLocked = false; restoringOnline = false;
+  mode = m; isHost = false; roomCode = ''; seatComputer = false; hintState = null;
+  const names = m === 'ai' ? [myName || 'You', 'Computer'] : [myName || 'Player 1', 'Player 2'];
+  state = C.newGame(names, {muggins: !!prefs.muggins});
+  attachSavedArchive();
+  C.startGame(state);
+  selected.clear(); gateKey = ''; clearCountReview();
+  enterGame(); render(); scheduleAI();
+}
+
+/* ---------- actions ---------- */
+function doAction(action) {
+  hintState = null;
+  // Advancing counting / dealing / rematch jumps this phone back to live.
+  if (action && (action.kind === 'count' || action.kind === 'next' || action.kind === 'rematch')) clearCountReview();
+  if (mode === 'online' && !isHost) {
+    if (conn && conn.open) conn.send({type:'action', action: action});
+    else {
+      setNet('Not connected — reconnecting…', 'off', true);
+      if (!reconnectTimer && !connectTimer) { joinStartedAt = Date.now(); netAttempt = 0; connectToHost(netSeq); }
+    }
+    return;
+  }
+  let res;
+  if (action && action.kind === 'ready' && mode === 'ai') {
+    C.applyAction(state, 1, action);          // computer is auto-ready
+    res = C.applyAction(state, 0, action);
+  } else if (action && action.kind === 'ready' && mode === 'pass') {
+    C.applyAction(state, 0, action);          // one phone: single Ready deals
+    res = C.applyAction(state, 1, action);
+  } else {
+    let actor = mode === 'pass' ? viewer() : 0;
+    if (action && action.kind === 'count' && state.options && state.options.muggins &&
+        state.phase === 'counting' && state.countStep < 3) {
+      actor = C.countingOrder(state)[state.countStep].player;
+    }
+    res = C.applyAction(state, actor, action);
+  }
+  if (!res.ok) { state.detail = res.error; }
+  selected.clear();
+  if (mode === 'online' && isHost) broadcast();
+  render(); scheduleAI();
+}
+function scheduleAI() {
+  clearTimeout(aiTimer);
+  if (!state) return;
+  const computerSeat = mode === 'ai' || (mode === 'online' && isHost && seatComputer);
+  if (!computerSeat) return;
+  const afterComputer = () => {
+    if (mode === 'online' && isHost && seatComputer) broadcast();
+    render(); scheduleAI();
+  };
+  if (state.phase === 'discard' && !state.discardsDone[1]) {
+    aiTimer = setTimeout(() => {
+      C.applyAction(state, 1, {kind:'discard', cards: C.aiChooseDiscard(state, 1)});
+      afterComputer();
+    }, aiDelay('discard'));
+  } else if (state.phase === 'counting' && state.options && state.options.muggins &&
+             state.countStep < 3 && C.countingOrder(state)[state.countStep].player === 1) {
+    aiTimer = setTimeout(() => {
+      const step = C.countingOrder(state)[state.countStep];
+      const exact = C.scoreHand(step.cards, state.starter, step.isCrib).total;
+      C.applyAction(state, 1, {kind:'count', claim: exact, step: state.countStep});
+      afterComputer();
+    }, aiDelay('claim'));
+  } else if (state.phase === 'counting' && state.countStep >= 3 &&
+             !(state.ready && state.ready[1])) {
+    aiTimer = setTimeout(() => {
+      C.applyAction(state, 1, {kind:'ready', step:3, hand:state.handNumber});
+      afterComputer();
+    }, aiDelay('claim'));
+  } else if (state.phase === 'pegging' && state.peg.turn === 1) {
+    aiTimer = setTimeout(() => {
+      const card = C.aiChoosePeg(state, 1);
+      if (card !== null) C.applyAction(state, 1, {kind:'peg', card: card});
+      afterComputer();
+    }, aiDelay('peg'));
+  }
+}
+function startComputerWhileWaiting() {
+  if (mode !== 'online' || !isHost || !state || state.phase !== 'waiting' || guestConnected) return;
+  seatComputer = true;
+  state.names[1] = 'Computer';
+  state.message = 'Computer took the empty seat';
+  state.detail = 'Your friend can still join room ' + roomCode + ' and take over this seat.';
+  C.startGame(state);
+  hintState = null;
+  render(); scheduleAI();
+}
+
+/* ---------- online ---------- */
+/* online-net:start — PeerJS loading, ICE config, host/guest state machines.
+   Diagnosis of "Room not found yet" loop (v1.0.6): prefix and code alphabet
+   already matched on both sides, but (1) the host displayed/shared the room
+   code BEFORE PeerJS confirmed registration ('open'), so guests could join
+   a room that did not exist yet; (2) guest retry could double-schedule from
+   conn close+error and burn its tries, with no timeout if 'open' or the
+   data connection hung (ICE failure = infinite spinner); (3) stale events
+   from replaced peers/connections could overwrite live status; (4) a second
+   room-code collision left the host with incomplete handlers; (5) a single
+   CDN (unpkg) was a single point of failure; (6) no TURN relay, so some
+   NAT/carrier combos could never connect phone-to-phone. */
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const PEER_ID_PREFIX = 'crib-clash-';
+const PEER_CDN_URLS = [
+  'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+  'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'
+];
+/* STUN + free TURN relay fallback. OpenRelay's public credentials
+   (openrelayproject / openrelayproject) are best-effort: the free relay can
+   rate-limit or rotate credentials, so treat TURN as a fallback that rescues
+   strict-NAT pairs when available, not a guarantee. */
+const PEER_ICE_SERVERS = [
+  {urls: 'stun:stun.l.google.com:19302'},
+  {urls: 'stun:stun1.l.google.com:19302'},
+  {urls: 'stun:stun2.l.google.com:19302'},
+  {urls: 'stun:stun3.l.google.com:19302'},
+  {urls: 'stun:stun4.l.google.com:19302'},
+  {urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject'},
+  {urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject'},
+  {urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject'},
+  {urls: 'turns:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject'}
+];
+function peerOptions() {
+  return {debug: 0, config: {
+    iceServers: PEER_ICE_SERVERS.map(s => Object.assign({}, s)),
+    iceCandidatePoolSize: 10
+  }};
+}
+function makeCode() {
+  let s = '';
+  for (let i = 0; i < 6; i++) s += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+  return s;
+}
+function normalizeRoomCode(code) {
+  return String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+function isValidRoomCode(code) {
+  return code.length === 6 && code.split('').every(ch => CODE_ALPHABET.indexOf(ch) >= 0);
+}
+function peerIdForCode(code) { return PEER_ID_PREFIX + normalizeRoomCode(code); }
+function peerUnavailable() { return typeof Peer === 'undefined'; }
+function setNet(text, cls, retry) {
+  netText = text; netClass = cls || ''; netRetryVisible = !!retry; renderNet();
+}
+function failNet(text) { setNet(text, 'off', true); }
+function peerErrorText(err) {
+  const t = (err && err.type) || '';
+  const plain = {
+    'peer-unavailable': 'the room was not found (host may not have finished creating it, or the code is wrong)',
+    'network': 'the connection service could not be reached (check internet)',
+    'server-error': 'the connection service had an error',
+    'socket-error': 'the connection to the room service dropped',
+    'socket-closed': 'the connection to the room service closed',
+    'unavailable-id': 'that room code was already taken',
+    'invalid-id': 'that room code is not valid',
+    'invalid-key': 'the connection service rejected the app key',
+    'browser-incompatible': 'this browser does not support phone-to-phone play — try Chrome or Safari',
+    'ssl-unavailable': 'a secure connection is required for online play',
+    'timeout': 'it timed out',
+    'ice-failed': 'the phones found each other but could not connect directly or through the relay'
+  }[t];
+  return (plain || 'something went wrong') + (t ? ' [' + t + ']' : '');
+}
+function loadPeerScript(url) {
+  return new Promise(resolve => {
+    let done = false;
+    const s = document.createElement('script');
+    const finish = ok => {
+      if (done) return; done = true; clearTimeout(timer);
+      if (!ok && s.parentNode) { try { s.parentNode.removeChild(s); } catch(e){} }
+      resolve(!!ok && !peerUnavailable());
+    };
+    const timer = setTimeout(() => finish(false), 8000);
+    s.src = url; s.async = true;
+    s.onload = () => finish(true);
+    s.onerror = () => finish(false);
+    (document.head || document.documentElement).appendChild(s);
+  });
+}
+async function loadPeerLibrary() {
+  if (!peerUnavailable()) return true;
+  if (peerLibPromise) return peerLibPromise;
+  peerLibPromise = (async () => {
+    for (const url of PEER_CDN_URLS) {
+      if (await loadPeerScript(url)) return true;
+    }
+    return false;
+  })();
+  const ok = await peerLibPromise;
+  if (!ok) peerLibPromise = null;   // next tap retries all CDNs from scratch
+  return ok;
+}
+function destroyPeerAndConn() {
+  clearTimeout(connectTimer); connectTimer = null;
+  if (conn) { try { conn.close(); } catch(e){} conn = null; }
+  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+}
+function watchIce(c, onFailed) {
+  try {
+    const pc = c && c.peerConnection;
+    if (pc && pc.addEventListener) pc.addEventListener('iceconnectionstatechange', () => {
+      if (pc.iceConnectionState === 'failed') onFailed();
+    });
+  } catch(e){}
+}
+function retryOnline() {
+  if (mode !== 'online') return;
+  if (isHost) createOnline(true);
+  else joinOnline(roomCode, true);
+}
+
+async function createOnline(reuseCode) {
+  saveName();
+  const preserve = !!(reuseCode && state && mode === 'online' && isHost && roomCode);
+  const seq = ++netSeq;
+  clearTimeout(reconnectTimer); reconnectTimer = null;
+  destroyPeerAndConn();
+  mode = 'online'; isHost = true;
+  hostCodeLocked = preserve;   // refresh/retry: reclaim the SAME code
+  if (!preserve) restoringOnline = false;
+  roomCode = preserve ? roomCode : makeCode();
+  hostReady = false; guestConnected = false; netAttempt = 0; clearCountReview(); hintState = null;
+  if (!preserve) seatComputer = false;
+  if (!preserve) {
+    state = C.newGame([myName || 'Host', 'Friend'], {muggins: !!prefs.muggins});
+    attachSavedArchive();
+    state.message = 'Waiting for your friend to join…';
+    state.detail = 'Share the room code or link once the room is ready.';
+  }
+  enterGame(); render();
+  setNet(restoringOnline ? 'Reconnecting to room ' + roomCode + '…'
+                         : 'Loading connection library…');
+  if (!(await loadPeerLibrary())) {
+    if (seq !== netSeq) return;
+    failNet('Could not load the online connection library from any source. Check your internet, then tap Try again — Computer and Pass & Play still work.');
+    return;
+  }
+  if (seq !== netSeq || mode !== 'online' || !isHost) return;
+  startHostPeer(seq, 1);
+}
+function startHostPeer(seq, attempt, collisions) {
+  collisions = collisions || 0;
+  if (seq !== netSeq) return;
+  hostReady = false;
+  setNet(restoringOnline ? 'Reconnecting to room ' + roomCode + '…'
+        : attempt > 1 ? 'Creating room… (try ' + attempt + ')'
+                     : 'Creating room… registering code ' + roomCode);
+  let p;
+  try { p = new Peer(peerIdForCode(roomCode), peerOptions()); }
+  catch(e) { failNet('Could not start online play: ' + peerErrorText(e) + '. Tap Try again.'); return; }
+  peer = p;
+  let opened = false, settled = false;
+  clearTimeout(connectTimer);
+  connectTimer = setTimeout(() => {
+    if (seq !== netSeq || opened || settled) return;
+    settled = true;
+    if (peer === p) destroyPeerAndConn();
+    failNet('Room could not register [timeout] — the connection service did not answer. Check your internet, then tap Try again.');
+  }, 15000);
+  p.on('open', () => {
+    if (seq !== netSeq || peer !== p) return;
+    opened = true; clearTimeout(connectTimer); connectTimer = null;
+    hostReady = true;
+    const wasRestoring = restoringOnline; restoringOnline = false;
+    setNet(wasRestoring && state.phase !== 'waiting'
+      ? 'Reconnected ✓ room ' + roomCode + ' — waiting for friend to rejoin'
+      : 'Room ready ✓ code ' + roomCode + ' — share the link, waiting for friend', 'on');
+    render();
+  });
+  p.on('connection', c => {
+    if (seq !== netSeq || peer !== p) { try { c.close(); } catch(e){} return; }
+    const old = conn;
+    conn = c;                       // newest connection wins (guest retry/reconnect)
+    setupHostConn(c, seq);
+    if (old && old !== c) { try { old.close(); } catch(e){} }
+    if (!guestConnected) setNet('Friend connecting…');
+  });
+  p.on('error', err => {
+    if (seq !== netSeq || peer !== p || settled) return;
+    const type = err && err.type;
+    if (type === 'unavailable-id' && !opened) {
+      settled = true; clearTimeout(connectTimer); connectTimer = null;
+      if (peer === p) { try { p.destroy(); } catch(e){} peer = null; }
+      if (hostCodeLocked) {
+        // Refresh restore: the old peer may still hold this code for a few
+        // seconds. Never mint a new code (the friend has the old one) —
+        // back off and reclaim the same code until the zombie expires.
+        if (collisions >= 15) {
+          failNet('Room ' + roomCode + ' is still held by your previous session. Wait a few seconds, then tap Try again.');
+          return;
+        }
+        const delay = Math.min(8000, 1000 * Math.pow(2, Math.min(collisions, 3)));
+        setNet('Reconnecting to room ' + roomCode + '… previous session still closing, retrying same code in ' +
+          Math.round(delay/1000) + 's', 'off', true);
+        clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(() => startHostPeer(seq, attempt, collisions + 1), delay);
+        return;
+      }
+      if (attempt >= 6) { failNet('Could not create a room: ' + peerErrorText(err) + '. Tap Try again.'); return; }
+      roomCode = makeCode();        // collision: mint a new code, full handlers
+      setNet('That room code was taken — creating a new room…');
+      render();
+      startHostPeer(seq, attempt + 1);
+    } else if (!opened && (type === 'network' || type === 'server-error' ||
+                           type === 'socket-error' || type === 'socket-closed')) {
+      settled = true; clearTimeout(connectTimer); connectTimer = null;
+      if (attempt >= 4) { failNet('Could not create the room: ' + peerErrorText(err) + '. Tap Try again.'); return; }
+      const delay = attempt * 2000;
+      setNet('Creating room failed: ' + peerErrorText(err) + ' — retrying in ' + (delay/1000) + 's (try ' + (attempt+1) + ')', 'off', true);
+      if (peer === p) { try { p.destroy(); } catch(e){} peer = null; }
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => startHostPeer(seq, attempt, collisions), delay);
+    } else if (opened) {
+      setNet('Connection trouble: ' + peerErrorText(err) + ' — room ' + roomCode + ' is still open.', 'off', true);
+      try { if (p.disconnected) p.reconnect(); } catch(e){}
+    } else {
+      settled = true; clearTimeout(connectTimer); connectTimer = null;
+      failNet('Could not create the room: ' + peerErrorText(err) + '. Tap Try again.');
+    }
+  });
+  p.on('disconnected', () => {
+    if (seq !== netSeq || peer !== p) return;
+    if (hostReady) setNet('Lost contact with the room service — reconnecting…', 'off');
+    try { p.reconnect(); } catch(e){}
+  });
+}
+function setupHostConn(c, seq) {
+  watchIce(c, () => {
+    if (seq !== netSeq || c !== conn || guestConnected) return;
+    setNet('Friend found the room but the phones could not connect [ice-failed] — ask them to tap Try again.', 'off', true);
+  });
+  c.on('data', msg => {
+    if (seq !== netSeq || c !== conn || !msg) return;
+    if (msg.type === 'hello') {
+      const tookOverComputer = seatComputer;
+      seatComputer = false;
+      clearTimeout(aiTimer); aiTimer = null;
+      guestConnected = true;
+      state.names[1] = String(msg.name || 'Friend').slice(0,16);
+      setNet(state.names[1] + ' connected ✓' +
+        (tookOverComputer ? ' — took over the computer seat' : ''), 'on');
+      if (state.phase === 'waiting') C.startGame(state);
+      broadcast(); render();
+    } else if (msg.type === 'action') {
+      const a = msg.action || {};
+      // Guard double-taps on counting/next/rematch.
+      if ((a.kind === 'count' || a.kind === 'next') && typeof a.step === 'number' &&
+          !(state.phase === 'counting' && a.step === state.countStep)) { broadcast(); return; }
+      if (a.kind === 'rematch' && state.phase !== 'gameover') { broadcast(); return; }
+      if (a.kind === 'ready' && typeof a.hand === 'number' && a.hand !== state.handNumber) { broadcast(); return; }
+      const res = C.applyAction(state, 1, a);
+      if (!res.ok && c.open) c.send({type:'error', error: res.error});
+      broadcast(); render();
+    }
+  });
+  c.on('close', () => {
+    if (seq !== netSeq || c !== conn) return;   // stale duplicate: ignore
+    guestConnected = false; conn = null;
+    setNet('Friend disconnected — room ' + roomCode + ' is still open, waiting for them to reconnect…', 'off');
+  });
+  c.on('error', err => {
+    if (seq !== netSeq || c !== conn) return;
+    setNet('Connection hiccup: ' + peerErrorText(err) + ' — waiting for friend to reconnect…', 'off');
+  });
+}
+function broadcast() {
+  if (conn && conn.open) conn.send({type:'state', state: C.sanitizeForPlayer(state, 1)});
+}
+
+async function joinOnline(code, preserveState) {
+  saveName();
+  code = normalizeRoomCode(code);
+  if (!isValidRoomCode(code)) {
+    showLobbyErr('Enter the 6-character room code from your friend (letters and numbers, no spaces needed).');
+    return;
+  }
+  showLobbyErr('');
+  const preserve = !!(preserveState && state && mode === 'online' && !isHost && roomCode === code);
+  if (!preserve) { restoringOnline = false; hostCodeLocked = false; }
+  const seq = ++netSeq;
+  clearTimeout(reconnectTimer); reconnectTimer = null;
+  destroyPeerAndConn();
+  mode = 'online'; isHost = false; roomCode = code;
+  hostReady = false; guestConnected = false; netAttempt = 0; reconnectTries = 0;
+  joinStartedAt = Date.now(); clearCountReview(); seatComputer = false; hintState = null;
+  if (!preserve) {
+    state = C.newGame(['Host', myName || 'Friend']);
+    state.message = 'Joining room ' + code + '…';
+    state.detail = 'Connecting phone-to-phone…';
+  }
+  enterGame(); render();
+  setNet(restoringOnline ? 'Reconnecting to room ' + roomCode + '…'
+                         : 'Loading connection library…');
+  if (!(await loadPeerLibrary())) {
+    if (seq !== netSeq) return;
+    failNet('Could not load the online connection library from any source. Check your internet, then tap Try again — Computer and Pass & Play still work.');
+    return;
+  }
+  if (seq !== netSeq || mode !== 'online' || isHost) return;
+  connectToHost(seq);
+}
+function connectToHost(seq) {
+  if (seq !== netSeq || mode !== 'online' || isHost) return;
+  clearTimeout(reconnectTimer); reconnectTimer = null;
+  destroyPeerAndConn();
+  netAttempt++; reconnectTries = netAttempt;
+  const attempt = netAttempt;
+  setNet(attempt === 1 ? (restoringOnline ? 'Reconnecting to room ' + roomCode + '…'
+                                          : 'Connecting to room ' + roomCode + '…')
+                       : 'Retrying connection to room ' + roomCode + '… (try ' + attempt + ')');
+  let p;
+  try { p = new Peer(peerOptions()); }
+  catch(e) { failNet('Could not start online play: ' + peerErrorText(e) + '. Tap Try again.'); return; }
+  peer = p;
+  let settled = false;
+  const failAttempt = err => {
+    if (settled || seq !== netSeq || peer !== p) return;
+    settled = true;
+    scheduleGuestRetry(seq, err);
+  };
+  clearTimeout(connectTimer);
+  const remainMs = joinStartedAt ? 60000 - (Date.now() - joinStartedAt) : 15000;
+  connectTimer = setTimeout(() => failAttempt({type:'timeout'}),
+    Math.max(1000, Math.min(15000, remainMs)));
+  p.on('open', () => {
+    if (seq !== netSeq || peer !== p || settled) return;
+    setNet('Connecting to your friend… (try ' + attempt + ')');
+    let c;
+    try { c = p.connect(peerIdForCode(roomCode), {reliable: true, serialization: 'json'}); }
+    catch(e) { failAttempt(e); return; }
+    conn = c;
+    watchIce(c, () => failAttempt({type:'ice-failed'}));
+    c.on('open', () => {
+      if (seq !== netSeq || conn !== c) return;
+      settled = true; clearTimeout(connectTimer); connectTimer = null;
+      guestConnected = true; netAttempt = 0; reconnectTries = 0; joinStartedAt = 0;
+      restoringOnline = false;
+      setNet('Connected ✓ — waiting for the game…', 'on');
+      try { c.send({type:'hello', name: myName || 'Friend'}); } catch(e){}
+    });
+    c.on('data', msg => {
+      if (seq !== netSeq || conn !== c || !msg) return;
+      if (msg.type === 'state') { state = msg.state; setNet('Connected ✓', 'on'); render(); }
+      else if (msg.type === 'error') { state.detail = msg.error; render(); }
+    });
+    c.on('close', () => {
+      if (seq !== netSeq || conn !== c) return;
+      if (guestConnected) { guestConnected = false; joinStartedAt = Date.now(); netAttempt = 0; }
+      failAttempt({type:'socket-closed'});
+    });
+    c.on('error', err => { if (conn === c) failAttempt(err); });
+  });
+  p.on('error', err => {
+    const type = err && err.type;
+    if (type === 'browser-incompatible' || type === 'invalid-id' ||
+        type === 'invalid-key' || type === 'ssl-unavailable') {
+      if (settled || seq !== netSeq || peer !== p) return;
+      settled = true; clearTimeout(connectTimer); connectTimer = null;
+      failNet('Could not connect: ' + peerErrorText(err) + '. Tap Try again.');
+      return;
+    }
+    failAttempt(err);
+  });
+  p.on('disconnected', () => {
+    if (seq !== netSeq || peer !== p || settled) return;
+    if (guestConnected) {
+      setNet('Lost contact with the room service — reconnecting…', 'off');
+      try { p.reconnect(); } catch(e){}
+    } else {
+      failAttempt({type:'socket-closed'});
+    }
+  });
+}
+function scheduleGuestRetry(seq, err) {
+  if (seq !== netSeq || mode !== 'online' || isHost) return;
+  destroyPeerAndConn();
+  if (!joinStartedAt) joinStartedAt = Date.now();
+  const elapsed = Date.now() - joinStartedAt;
+  if (elapsed >= 60000) {
+    failNet('Could not connect to room ' + roomCode + ' after 60 seconds: ' + peerErrorText(err) +
+      '. Check the code, make sure your friend is in the game with "Room ready ✓" showing and keeps it open, then tap Try again.');
+    return;
+  }
+  const delay = Math.min(8000, 1500 * Math.pow(2, Math.min(Math.max(netAttempt - 1, 0), 3)),
+    Math.max(500, 60000 - elapsed));   // never schedule past the 60s deadline
+  const why = (err && err.type) === 'peer-unavailable'
+    ? 'Room ' + roomCode + ' not found yet — your friend may still be creating it'
+    : 'Connection failed: ' + peerErrorText(err);
+  setNet(why + ' — retrying in ' + Math.round(delay/1000) + 's (try ' + (netAttempt + 1) + ')', 'off', true);
+  clearTimeout(reconnectTimer);
+  reconnectTimer = setTimeout(() => connectToHost(seq), delay);
+}
+/* online-net:end */
+
+/* ---------- card faces ---------- */
+/* card-face:start — pure rendering, extracted by headless tests.
+   Classic layout: rank+suit index top-left and rotated bottom-right,
+   body pips in the traditional arrangement for the rank (bottom-half
+   pips mirrored, as on real cards). Ace = one large pip; J/Q/K =
+   framed court letter with suit symbols. No external images. */
+const PIP_LAYOUTS = {
+  2:  [[50,15],[50,85]],
+  3:  [[50,15],[50,50],[50,85]],
+  4:  [[20,16],[80,16],[20,84],[80,84]],
+  5:  [[20,16],[80,16],[50,50],[20,84],[80,84]],
+  6:  [[20,16],[80,16],[20,50],[80,50],[20,84],[80,84]],
+  7:  [[20,16],[80,16],[50,33],[20,50],[80,50],[20,84],[80,84]],
+  8:  [[20,16],[80,16],[50,33],[20,50],[80,50],[50,67],[20,84],[80,84]],
+  9:  [[20,14],[80,14],[20,38],[80,38],[50,50],[20,62],[80,62],[20,86],[80,86]],
+  10: [[20,14],[80,14],[50,26],[20,38],[80,38],[20,62],[80,62],[50,74],[20,86],[80,86]]
+};
+function cardFaceHTML(card) {
+  const rank = C.rankOf(card), suit = C.SUITS[C.suitOf(card)];
+  const r = C.RANKS[rank-1];
+  const corner = pos => '<span class="corner ' + pos + '"><span class="cr">' + r +
+    '</span><span class="cs">' + suit + '</span></span>';
+  let body;
+  if (rank === 1) {
+    body = '<span class="acepip">' + suit + '</span>';
+  } else if (rank >= 11) {
+    body = '<span class="court"><span class="fs">' + suit + suit + '</span>' +
+      '<span class="fl">' + r + '</span>' +
+      '<span class="fs">' + suit + suit + '</span></span>';
+  } else {
+    body = '<span class="pips">' + PIP_LAYOUTS[rank].map(p =>
+      '<span class="pip' + (p[1] > 50 ? ' flip' : '') + '" style="left:' + p[0] +
+      '%;top:' + p[1] + '%">' + suit + '</span>').join('') + '</span>';
+  }
+  return corner('tl') + body + corner('br');
+}
+/* card-face:end */
+
+/* ---------- history ---------- */
+function chipHTML(card) {
+  if (card === null || card === undefined) return '<span class="chip hidden-card" title="Hidden until counted">🂠</span>';
+  const red = C.suitOf(card) === 1 || C.suitOf(card) === 2;
+  return '<span class="chip cardchip' + (red ? ' red' : '') + '" title="' + C.cardName(card) + '">' +
+    cardFaceHTML(card) + '</span>';
+}
+const chipsHTML = cards => '<span class="chips">' + ((cards||[]).length ? cards.map(chipHTML).join('') : '<span style="opacity:.6">—</span>') + '</span>';
+function handEntryHTML(e, names, open) {
+  const nm = e.names || names || ['Player 1','Player 2'];
+  const label = p => esc(nm[p]) + (e.dealer === p ? ' 🂡 dealer' : '');
+  let h = '<details' + (open ? ' open' : '') + '><summary>Hand ' + e.handNumber + ' · ' +
+    esc(nm[e.dealer]) + ' dealt · ' + e.scoreBefore[0] + '–' + e.scoreBefore[1] +
+    ' → ' + e.scoreAfter[0] + '–' + e.scoreAfter[1] + (e.complete ? '' : ' · in progress') + '</summary>';
+  h += '<div class="hsec">Dealt</div>';
+  for (const p of [0,1]) h += '<div class="hrow"><span class="who">' + label(p) + '</span>' + chipsHTML(e.dealt[p]) + '</div>';
+  h += '<div class="hsec">Threw to crib</div>';
+  for (const p of [0,1]) h += '<div class="hrow"><span class="who">' + esc(nm[p]) + '</span>' + chipsHTML(e.throws[p]) + '</div>';
+  h += '<div class="hsec">Kept</div>';
+  for (const p of [0,1]) h += '<div class="hrow"><span class="who">' + esc(nm[p]) + '</span>' + chipsHTML(e.kept[p]) + '</div>';
+  h += '<div class="hrow"><span class="who">Crib (' + esc(nm[e.dealer]) + ')</span>' + chipsHTML(e.crib) + '</div>';
+  h += '<div class="hrow"><span class="who">Starter</span>' +
+    (e.starter === null || e.starter === undefined ? '<span style="opacity:.7">not cut yet</span>'
+      : chipsHTML([e.starter]) + (e.heels ? ' <span class="pts">his heels +' + e.heels + ' to ' + esc(nm[e.dealer]) + '</span>' : '')) + '</div>';
+  h += '<div class="hsec">Pegging</div>';
+  if (!e.pegging.length) h += '<div class="empty">No cards pegged yet.</div>';
+  e.pegging.forEach((r, i) => {
+    h += '<div class="pegline">' + (i+1) + '. ' + esc(nm[r.player]) + ' played ' + chipHTML(r.card) +
+      ' · count <b>' + r.count + '</b>' +
+      (r.pts ? ' · <span class="pts">+' + r.pts + '</span> (' + esc(r.why.join(', ')) + ')' : '') + '</div>';
+  });
+  h += '<div class="hsec">Counting</div>';
+  if (!e.counting.length) h += '<div class="empty">Not counted yet — hands and crib reveal here as they are counted.</div>';
+  e.counting.forEach(cn => {
+    h += '<div class="hrow"><span class="who">' + esc(cn.label) + '</span>' + chipsHTML(cn.cards) +
+      '<span>+ starter</span>' + chipsHTML([cn.starter]) + '</div>';
+    if (cn.lines.length) cn.lines.forEach(l => {
+      h += '<div class="hrow"><span>' + esc(l.label) + '</span><span class="pts">+' + l.pts + '</span></div>';
+    });
+    else h += '<div class="hrow"><span>No points — nineteen!</span><span class="pts">0</span></div>';
+    h += '<div class="hrow"><b>Total</b><span class="pts">' + cn.total + '</span></div>';
+    if (cn.claim !== null && cn.claim !== undefined) {
+      h += '<div class="hrow"><span>🃏 Claimed ' + cn.claim + '</span><span class="pts">' +
+        (cn.mugginsPts ? 'muggins +' + cn.mugginsPts + ' to opponent'
+          : cn.penalty ? 'peg back ' + cn.penalty : 'spot on') + '</span></div>';
+    }
+  });
+  h += '<div class="hsec">Score</div><div class="pegline">' + esc(nm[0]) + ' ' + e.scoreBefore[0] + ' → ' + e.scoreAfter[0] +
+    ' · ' + esc(nm[1]) + ' ' + e.scoreBefore[1] + ' → ' + e.scoreAfter[1] + '</div>';
+  if (e.winner !== null && e.winner !== undefined) {
+    h += '<div class="pegline">🏆 ' + esc(nm[e.winner]) + ' won the game this hand' +
+      (e.skunk === 'double' ? ' · 💀 double skunk' : e.skunk === 'single' ? ' · 🦨 skunk' : '') + '</div>';
+  }
+  return h + '</details>';
+}
+function renderHistory() {
+  const panel = $('historyPanel');
+  if (!historyOpen) { panel.classList.add('hidden'); panel.innerHTML = ''; return; }
+  panel.classList.remove('hidden');
+  let data = null;
+  if (state && ((state.history||[]).length || (state.lastMatchHistory||[]).length)) {
+    // Always view through the viewer's sanitized lens: no hidden-card leaks
+    // in any mode (online guest is already sanitized; host/pass/AI get
+    // redacted here too).
+    const view = (mode === 'online' && !isHost) ? state : C.sanitizeForPlayer(state, viewer());
+    data = {names: view.names, history: view.history || [],
+      lastMatchHistory: view.lastMatchHistory || [], lastMatchMeta: view.lastMatchMeta};
+  } else if (savedHistory) {
+    data = savedHistory;
+  }
+  if (!data || (!(data.history||[]).length && !(data.lastMatchHistory||[]).length)) {
+    panel.innerHTML = '<h3>📜 History</h3><div class="empty">No hands yet. Deal a game and every hand — what was dealt, thrown, pegged and counted — will be recorded here.</div>';
+    return;
+  }
+  let h = '<h3>📜 History</h3>';
+  if ((data.history||[]).length) {
+    h += '<div class="hsec">This match · ' + esc((data.names||[]).join(' vs ')) + '</div>';
+    const hands = data.history.slice().reverse();
+    hands.forEach((e, i) => { h += handEntryHTML(e, data.names, i === 0); });
+  }
+  if ((data.lastMatchHistory||[]).length) {
+    const meta = data.lastMatchMeta || {};
+    h += '<div class="hsec">Last match' + (meta.names ? ' · ' + esc(meta.names.join(' vs ')) : '') +
+      (meta.scores ? ' · final ' + meta.scores[0] + '–' + meta.scores[1] : '') + '</div>';
+    data.lastMatchHistory.slice().reverse().forEach(e => { h += handEntryHTML(e, meta.names || data.names, false); });
+  }
+  panel.innerHTML = h;
+}
+
+/* ---------- rendering ---------- */
+function cardHTML(card, opts) {
+  opts = opts || {};
+  if (card === null || card === undefined) {
+    return '<div class="pcard back' + (opts.mini ? ' mini' : '') + '" aria-label="face down card"></div>';
+  }
+  const red = C.suitOf(card) === 1 || C.suitOf(card) === 2;
+  const cls = 'pcard' + (red ? ' red' : '') + (opts.mini ? ' mini' : '') +
+    (opts.sel ? ' sel' : '') + (opts.playable ? ' playable' : '') + (opts.dim ? ' dim' : '') +
+    (opts.anim ? ' ' + opts.anim : '') + (opts.scored ? ' scored' : '') + (opts.hint ? ' hintcard' : '');
+  const style = opts.delay ? ' style="animation-delay:' + opts.delay + 'ms"' : '';
+  const inner = cardFaceHTML(card);
+  if (opts.clickable) {
+    return '<button type="button" class="' + cls + '"' + style + ' data-card="' + card + '" aria-label="' + C.cardName(card) + '">' + inner + '</button>';
+  }
+  return '<div class="' + cls + '"' + style + ' aria-label="' + C.cardName(card) + '">' + inner + '</div>';
+}
+function backsHTML(n, mini, anim) {
+  let s = '';
+  for (let i = 0; i < n; i++) s += cardHTML(null, {mini: mini, anim: anim, delay: anim ? i*60 : 0});
+  return s || '<div style="opacity:.6;padding:18px">—</div>';
+}
+function laneHTML(p) {
+  const pct = Math.min(100, state.scores[p] / 121 * 100);
+  let holes = '';
+  for (let i = 0; i <= 120; i += 5) holes += '<span class="hole" style="left:' + (i/121*100) + '%"></span>';
+  return '<div class="lane"><div class="who">' + esc(state.names[p]) + (state.dealer === p && state.phase !== 'waiting' ? ' 🂡' : '') + '</div>' +
+    '<div class="track"><div class="rail"></div>' + holes +
+    '<span class="skunk" style="left:' + (61/121*100) + '%"><i>DS</i></span>' +
+    '<span class="skunk" style="left:' + (91/121*100) + '%"><i>S</i></span>' +
+    '<span class="peg p' + p + '" style="left:' + pct + '%"></span></div>' +
+    '<div class="pts">' + state.scores[p] + '</div></div>';
+}
+function renderNet() {
+  if (mode !== 'online') { $('netbar').innerHTML = ''; return; }
+  const pending = isHost && !hostReady;
+  $('netbar').innerHTML = '<div class="statusbar"><span class="dot ' + netClass + '"></span>' +
+    '<span>' + esc(netText) + '</span><span style="flex:1"></span>' +
+    '<span>Room <span class="code">' + (pending ? 'pending…' : esc(roomCode)) + '</span></span>' +
+    (netRetryVisible ? '<button class="btn small" id="netRetry" type="button">Try again</button>' : '') +
+    '<button class="btn ghost small" id="shareRoom" type="button"' + (pending ? ' disabled' : '') + '>↗ Share link</button></div>';
+  const b = $('shareRoom');
+  if (b) b.addEventListener('click', shareRoom);
+  const r = $('netRetry');
+  if (r) r.addEventListener('click', retryOnline);
+}
+async function shareRoom() {
+  if (isHost && !hostReady) { setNet('Creating room… wait for "Room ready ✓" before sharing.'); return; }
+  const url = roomLink();
+  const text = 'Play Crib Clash with me! Join room ' + roomCode + ': ' + url;
+  try {
+    if (navigator.share) { await navigator.share({title:'Crib Clash', text: text, url: url}); return; }
+    throw new Error('no share');
+  } catch(e) {
+    try { await navigator.clipboard.writeText(url); netText = 'Link copied — paste it to your friend'; }
+    catch(e2) { netText = 'Copy this link: ' + url; }
+    renderNet();
+  }
+}
+async function copyInvite() {
+  if (isHost && !hostReady) { setNet('Creating room… wait for "Room ready ✓" before copying the invite.'); return; }
+  const url = roomLink();
+  const text = 'Play Crib Clash with me! Join room ' + roomCode + ': ' + url;
+  try {
+    await navigator.clipboard.writeText(text);
+    setNet('Invite copied ✓ — paste it to your friend. Room ' + roomCode + ' is open.', 'on');
+  } catch(e) {
+    setNet('Copy this invite: ' + text, 'off', true);
+  }
+  render();
+}
+function waitingRoomHTML() {
+  if (mode !== 'online' || !isHost || !state || state.phase !== 'waiting') return '';
+  const pending = !hostReady;
+  return '<div class="waiting-room"><div class="big-emoji">🪑</div>' +
+    '<h2>' + (pending ? 'Creating your table…' : 'Waiting for your friend…') + '</h2>' +
+    '<div>Room code</div><div class="big-code">' + (pending ? '······' : esc(roomCode)) + '</div>' +
+    '<p style="opacity:.9;line-height:1.45">Send your friend the invite. The game starts as soon as they join — keep this screen open.</p>' +
+    '<div class="actions">' +
+      '<button class="btn" id="copyInviteBtn" type="button"' + (pending ? ' disabled' : '') + '>📋 Copy invite</button>' +
+      '<button class="btn ghost" id="shareInviteBtn" type="button"' + (pending ? ' disabled' : '') + '>↗ Share</button>' +
+    '</div>' +
+    '<div class="actions"><button class="btn ghost" id="computerSeatBtn" type="button">🤖 Play computer while I wait</button>' +
+    '<button class="btn ghost" id="cancelRoomBtn" type="button">Cancel</button></div>' +
+    '<p style="font-size:13px;opacity:.85">If your friend joins during a computer game, they take over the computer seat.</p></div>';
+}
+function revealed(player) {
+  if (state.phase === 'gameover') return true;
+  if (state.phase !== 'counting') return false;
+  return player === state.pone ? state.countStep >= 1 : state.countStep >= 2;
+}
+
+/* end-hands:start — both hands + crib + starter together at hand end.
+   Only rendered once counting is complete (countStep 3) or the game is
+   over, so hidden-card rules during counting are unchanged. */
+function endHandsHTML() {
+  if (!state) return '';
+  const handDone = state.phase === 'counting' && state.countStep >= 3;
+  if (!handDone && state.phase !== 'gameover') return '';
+  const stages = countingStages();
+  const sections = [
+    {step:0, title: state.names[state.pone] + "'s hand", cards: state.kept[state.pone], isCrib:false},
+    {step:1, title: state.names[state.dealer] + "'s hand", cards: state.kept[state.dealer], isCrib:false},
+    {step:2, title: state.names[state.dealer] + "'s crib", cards: state.crib, isCrib:true}
+  ];
+  let h = '<div class="endhands"><h3>🃏 Both hands</h3>' +
+    '<div class="endsub">Starter ' + (state.starter !== null && state.starter !== undefined
+      ? esc(C.cardName(state.starter)) : '—') +
+    ' · score ' + esc(state.names[0]) + ' ' + state.scores[0] +
+    ' – ' + state.scores[1] + ' ' + esc(state.names[1]) + '</div><div class="endgrid">';
+  sections.forEach(sec => {
+    const rec = stages.filter(c => c.step === sec.step)[0] || null;
+    const computed = (!rec && state.starter !== null && state.starter !== undefined &&
+      sec.cards.every(c => c !== null && c !== undefined))
+      ? C.scoreHand(sec.cards, state.starter, sec.isCrib) : null;
+    const lines = rec ? rec.lines : (computed ? computed.lines : []);
+    const total = rec ? rec.total : (computed ? computed.total : 0);
+    h += '<div class="endsec' + (sec.isCrib ? ' cribsec' : '') + '"><h4>' + esc(sec.title) + '</h4>' +
+      '<div class="hand">' + sec.cards.map(c => cardHTML(c, {mini:true})).join('') +
+      '<div style="align-self:center;font-weight:900">+ starter</div>' +
+      cardHTML(state.starter, {mini:true}) + '</div>' +
+      (lines.length ? lines.map(l => '<div class="li"><span>' + esc(l.label) + '</span><b>+' + l.pts + '</b></div>').join('')
+                    : '<div class="li"><span>No points — nineteen!</span><b>0</b></div>') +
+      (rec && rec.claim !== null && rec.claim !== undefined
+        ? '<div class="li"><span>🃏 Claimed ' + rec.claim + '</span><b>' +
+          (rec.mugginsPts ? 'muggins +' + rec.mugginsPts : rec.penalty ? 'peg back ' + rec.penalty : 'spot on') + '</b></div>'
+        : '') +
+      (!rec && state.phase === 'gameover'
+        ? '<div class="li"><span>Not counted — game ended first</span><b>—</b></div>' : '') +
+      '<div class="tot"><span>Total</span><span>' + total + '</span></div></div>';
+  });
+  return h + '</div></div>';
+}
+/* end-hands:end */
+function hintKey() {
+  if (!state) return '';
+  return [mode, state.handNumber, state.phase, viewer(), state.peg.pile.length,
+    state.discardsDone.join('')].join('-');
+}
+function showHint() {
+  if (!state) return;
+  const me = viewer();
+  let hint = null, title = '';
+  if (state.phase === 'discard' && !state.discardsDone[me]) {
+    hint = C.hintDiscard(state, me);
+    if (hint) {
+      selected = new Set(hint.cards);
+      title = '💡 Throw ' + hint.cards.map(C.cardName).join(' + ');
+    }
+  } else if (state.phase === 'pegging' && state.peg.turn === me) {
+    hint = C.hintPeg(state, me);
+    if (hint) title = '💡 Play ' + C.cardName(hint.card);
+  }
+  hintState = hint ? {key: hintKey(), title: title, reason: hint.reason,
+    cards: hint.cards || [hint.card]} : null;
+  render();
+}
+function render() {
+  if (!state) return;
+  // Review ends when a new hand is dealt or counting is left behind.
+  if ((state.phase !== 'counting' && state.phase !== 'gameover') ||
+      (countReviewHand !== null && countReviewHand !== state.handNumber)) clearCountReview();
+  const fx = fxDiff();
+  persistHistory();
+  persistSession();
+  if (historyOpen) renderHistory();
+  renderNet();
+  $('board').innerHTML = '<div class="scoreboard">' +
+    '<div><div class="sname">' + esc(state.names[0]) + (state.dealer === 0 && state.phase !== 'waiting' ? ' 🂡' : '') + '</div><div class="sscore">' + state.scores[0] + '</div></div>' +
+    '<div class="smid">First to<br>121' + (state.handNumber ? '<br>Hand ' + state.handNumber : '') + '</div>' +
+    '<div><div class="sname">' + esc(state.names[1]) + (state.dealer === 1 && state.phase !== 'waiting' ? ' 🂡' : '') + '</div><div class="sscore">' + state.scores[1] + '</div></div></div>' +
+    '<div class="board">' + laneHTML(0) + laneHTML(1) +
+    '<div class="scale"><span>0</span><span>61 double skunk</span><span>91 skunk</span><span>121 🏆</span></div></div>';
+  $('banner').textContent = state.message || '';
+  $('sub').textContent = state.detail || '';
+  $('wins').textContent = 'Games won — ' + state.names[0] + ': ' + state.wins[0] + ' · ' + state.names[1] + ': ' + state.wins[1] +
+    (state.handNumber ? ' · Hand ' + state.handNumber : '') +
+    (state.options && state.options.muggins ? ' · 🃏 Muggins on' : '');
+
+  const me = viewer(), opp = 1 - me;
+  if (hintState && hintState.key !== hintKey()) hintState = null;
+  // Pass-and-play privacy gate
+  const gateNow = mode === 'pass' && (state.phase === 'discard' || state.phase === 'pegging')
+    ? state.handNumber + '-' + state.phase + '-' + me + '-' + state.peg.pile.length + '-' + state.discardsDone.join('')
+    : '';
+  if (gateNow && gateKey !== gateNow) {
+    $('overlay').innerHTML = '<div class="overlay"><div class="box"><div class="big-emoji">🤲</div>' +
+      '<h2>Pass to ' + esc(state.names[me]) + '</h2><p>Hand is hidden. Tap when you are holding the phone.</p>' +
+      '<button class="btn" id="gateBtn" type="button">I\'m ' + esc(state.names[me]) + ' — show my hand</button></div></div>';
+    $('gateBtn').addEventListener('click', () => { gateKey = gateNow; $('overlay').innerHTML = ''; render(); });
+  } else {
+    $('overlay').innerHTML = '';
+  }
+
+  // Reset selection when context changes
+  const sk = state.handNumber + '-' + state.phase + '-' + me;
+  if (sk !== selectKey) { selectKey = sk; selected.clear(); }
+
+  let table = '';
+  // Opponent zone
+  let oppCards, oppLabel = state.names[opp] + (state.dealer === opp ? ' · dealer' : '');
+  if (state.phase === 'waiting') oppCards = backsHTML(0);
+  else if (state.phase === 'discard') oppCards = backsHTML(state.discardsDone[opp] ? 4 : 6, false, fx.newHand ? 'dealin' : '');
+  else if (state.phase === 'pegging') oppCards = backsHTML(state.pegHands[opp].length);
+  else oppCards = revealed(opp)
+    ? state.kept[opp].map(c => cardHTML(c, {mini:true})).join('')
+    : backsHTML(state.kept[opp].length, true);
+  table += '<div class="zone table-zone"><div class="zlabel"><span>👤 ' + esc(oppLabel) + '</span><span>' + state.scores[opp] + ' pts</span></div>' +
+    '<div class="hand" style="min-height:70px">' + oppCards + '</div></div>';
+
+  // Center: starter, crib, pegging pile
+  const cribRevealed = state.phase === 'gameover' || (state.phase === 'counting' && state.countStep >= 3) ||
+    (!!(state.options && state.options.muggins) && state.phase === 'counting' && state.countStep === 2 &&
+     (mode === 'pass' || state.dealer === me));
+  let center = '<div class="center">';
+  center += '<div class="slot">' + (state.starter !== null && state.starter !== undefined
+      ? cardHTML(state.starter, {mini:true}) : cardHTML(null, {mini:true})) +
+    '<div class="cap">Starter</div></div>';
+  center += '<div class="slot"><div class="hand" style="min-height:64px">' +
+    (cribRevealed ? state.crib.map(c => cardHTML(c, {mini:true})).join('') : backsHTML(Math.max(state.crib.length, 0), true)) +
+    '</div><div class="cap">Crib (' + esc(state.names[state.dealer]) + ')</div></div>';
+  center += '</div>';
+  if (state.phase === 'pegging' || state.peg.pile.length) {
+    const lp = fx.lastPeg;
+    const badge = (fx.pileChanged && lp && lp.pts)
+      ? '<div class="scorebadge">+' + lp.pts + ' ' + esc(lp.why.join(' + ')) + '</div>' : '';
+    center += '<div style="text-align:center"><span class="countbubble">Count ' + state.peg.count + ' / 31</span></div>' +
+      '<div class="pilewrap">' + badge + '<div class="pile">' +
+      state.peg.pile.map((p, i) => cardHTML(p.card, {mini:true,
+        anim: (fx.pileChanged && i === state.peg.pile.length - 1) ? 'playin' : '',
+        scored: !!(fx.pileChanged && lp && lp.pts && i === state.peg.pile.length - 1)})).join('') +
+      '</div></div>';
+  }
+  table += center;
+
+  // My zone
+  const myTurnPeg = state.phase === 'pegging' && state.peg.turn === me &&
+    (mode === 'pass' || mode === 'ai' || mode === 'online');
+  let myCardsHTML = '', myLabel = state.names[me] + (state.dealer === me ? ' · dealer' : '') + ' (you)';
+  if (mode === 'pass') myLabel = state.names[me] + (state.dealer === me ? ' · dealer' : '');
+  if (state.phase === 'waiting') {
+    myCardsHTML = '<div style="opacity:.85;padding:16px;text-align:center">Waiting for the game to start…</div>';
+  } else if (state.phase === 'discard') {
+    if (state.discardsDone[me]) {
+      myCardsHTML = sortCards(state.kept[me], prefs.sort).map(c => cardHTML(c)).join('');
+    } else {
+      myCardsHTML = sortCards(state.hands[me], prefs.sort).map((c,i) => cardHTML(c, {clickable:true, sel:selected.has(c), hint:!!(hintState && hintState.cards.includes(c)), anim: fx.newHand ? 'dealin' : '', delay: fx.newHand ? i*60 : 0})).join('');
+    }
+  } else if (state.phase === 'pegging') {
+    const can = C.playable(state, me);
+    myCardsHTML = sortCards(state.pegHands[me], prefs.sort).map(c => cardHTML(c, {
+      clickable: myTurnPeg && can.includes(c),
+      playable: myTurnPeg && can.includes(c),
+      dim: myTurnPeg && !can.includes(c),
+      hint: !!(hintState && hintState.cards.includes(c))
+    })).join('') || '<div style="opacity:.7;padding:16px">No cards left</div>';
+  } else if (mode === 'pass' && state.phase === 'counting') {
+    myCardsHTML = backsHTML(state.kept[me].length);
+  } else {
+    myCardsHTML = sortCards(state.kept[me], prefs.sort).map(c => cardHTML(c)).join('');
+  }
+  table += '<div class="zone table-zone you-zone"><div class="zlabel"><span>🙂 ' + esc(myLabel) + '</span>' +
+    '<button class="sortbtn" id="sortBtn" type="button">⇅ Sort: ' + (prefs.sort === 'suit' ? 'Suit' : 'Rank') + '</button>' +
+    '<span>' + state.scores[me] + ' pts</span></div>' +
+    '<div class="hand">' + myCardsHTML + '</div></div>';
+  $('table').innerHTML = table;
+
+  // Counting breakdown panel. Shows the stage this phone is viewing:
+  // the furthest scored stage normally, or an earlier one when the
+  // player tapped ◀ Back to re-read it (scores/pegs stay at furthest).
+  let panel = waitingRoomHTML();
+  const viewStep = countViewStep();
+  const reviewing = viewStep >= 0 && viewStep < state.countStep - 1;
+  if (viewStep >= 0 && (state.phase === 'counting' || state.phase === 'gameover')) {
+    const stages = countingStages();
+    const lc = stages[viewStep] || state.lastCount;
+    panel = '<div class="breakdown"><h3>' + esc(lc.label) +
+      ' <span class="reviewing">· count ' + (viewStep + 1) + ' of 3' +
+      (reviewing ? ' · reviewing' : '') + '</span></h3>' +
+      '<div class="hand" style="min-height:70px;justify-content:flex-start">' +
+      lc.cards.map(c => cardHTML(c, {mini:true})).join('') +
+      '<div style="align-self:center;font-weight:900">+ starter</div>' + cardHTML(lc.starter, {mini:true}) + '</div>' +
+      (lc.lines.length ? lc.lines.map(l => '<div class="li"><span>' + esc(l.label) + '</span><b>+' + l.pts + '</b></div>').join('')
+                       : '<div class="li"><span>No points — nineteen!</span><b>0</b></div>') +
+      '<div class="tot"><span>Total</span><span>' + lc.total + '</span></div></div>';
+  }
+  panel += endHandsHTML();
+  if (state.phase === 'gameover' && state.winner !== null) {
+    const w = state.winner;
+    panel += '<div class="breakdown" style="text-align:center"><div class="big-emoji">🏆</div>' +
+      '<h3>' + esc(state.names[w]) + ' wins ' + state.scores[w] + '–' + state.scores[1-w] + '!</h3>' +
+      (state.skunk === 'double' ? '<p>💀 Double skunk! Loser never passed 60.</p>'
+        : state.skunk === 'single' ? '<p>🦨 Skunk! Loser never passed 90.</p>' : '') + '</div>';
+  }
+  $('panel').innerHTML = panel;
+
+  // Actions
+  let actions = '';
+  if (state.phase === 'discard' && !state.discardsDone[me]) {
+    actions = '<button class="btn" id="discardBtn" type="button" ' + (selected.size === 2 ? '' : 'disabled') +
+      '>Throw ' + selected.size + '/2 to crib</button>' +
+      '<button class="btn ghost" id="hintBtn" type="button">💡 Hint</button>';
+    if (!state.detail) $('sub').textContent = 'Tap 2 cards to throw to ' + state.names[state.dealer] + "'s crib.";
+  } else if (state.phase === 'discard') {
+    actions = '<span style="opacity:.9">Waiting for ' + esc(state.names[opp]) + ' to throw to the crib…</span>';
+  } else if (state.phase === 'pegging') {
+    actions = myTurnPeg
+      ? '<span style="font-weight:800">👆 Your turn — tap a glowing card</span>' +
+        '<button class="btn ghost" id="hintBtn" type="button">💡 Hint</button>'
+      : '<span style="opacity:.9">Waiting for ' + esc(state.names[state.peg.turn]) + '…</span>';
+  } else if (state.phase === 'counting' || state.phase === 'gameover') {
+    // ◀ Back / Next ▶ review already-scored stages on this phone only.
+    // The forward button only scores/deals once back at the live stage.
+    const labels = ['Count ' + state.names[state.pone] + "'s hand",
+                    'Count ' + state.names[state.dealer] + "'s hand",
+                    'Count the crib'];
+    const backBtn = state.countStep >= 1
+      ? '<button class="btn ghost" id="countBackBtn" type="button"' +
+        (viewStep <= 0 ? ' disabled' : '') + '>◀ Back</button>'
+      : '';
+    const dealReady = state.phase === 'counting' && state.countStep >= 3;
+    const readyOf = p => !!(state.ready && state.ready[p]) || (mode === 'ai' && p === 1);
+    const myReady = readyOf(me);
+    const readyLabel = mode === 'online'
+      ? (myReady ? '✓ You\'re ready' : '✓ Ready for next deal')
+      : '✓ Ready — deal next hand';
+    const readyBtn = '<button class="btn" id="readyBtn" type="button"' +
+      (myReady && mode === 'online' ? ' disabled' : '') + '>' + readyLabel + '</button>';
+    let fwdBtn;
+    if (reviewing) {
+      fwdBtn = '<button class="btn" id="countFwdBtn" type="button">Next ▶</button>';
+    } else if (state.phase === 'gameover') {
+      fwdBtn = '<button class="btn" id="rematchBtn" type="button">🔁 Rematch</button>';
+    } else if (state.countStep < 3 && state.options && state.options.muggins) {
+      const owner = C.countingOrder(state)[state.countStep].player;
+      const canClaim = mode === 'pass' || owner === me;
+      fwdBtn = canClaim
+        ? '<div class="claimbox"><input type="number" id="claimInput" min="0" max="29" inputmode="numeric" placeholder="Claim" aria-label="Your claimed count">' +
+          '<button class="btn" id="claimBtn" type="button">Claim &amp; count ' + esc(labels[state.countStep].replace(/^Count /, '')) + '</button></div>'
+        : '<button class="btn" type="button" disabled>🃏 Muggins — ' + esc(state.names[owner]) + ' claims their count…</button>';
+    } else if (state.countStep < 3) {
+      fwdBtn = '<button class="btn" id="countBtn" type="button">' + esc(labels[state.countStep]) + '</button>';
+    } else {
+      fwdBtn = readyBtn;
+    }
+    actions = '<div class="countnav">' + backBtn + fwdBtn + '</div>';
+    if (dealReady) {
+      // Ready indicator: shared state online (synced via host); each
+      // player readies on their own phone. Reviewing never auto-readies.
+      const row = p => {
+        const who = mode === 'pass' ? esc(state.names[p])
+          : (p === me ? 'You (' + esc(state.names[p]) + ')' : esc(state.names[p]));
+        const status = readyOf(p)
+          ? '<span class="yes">✓ Ready</span>'
+          : '<span class="no">… ' + (mode === 'online' ? 'still counting / reviewing' : 'not ready yet') + '</span>';
+        return '<div class="readyrow"><span>' + who + '</span>' + status + '</div>';
+      };
+      actions += '<div class="readybox"><div class="rtitle">Ready for next deal?</div>' +
+        (mode === 'pass'
+          ? '<div class="readyrow"><span>Both players</span><span class="no">… tap Ready when done counting</span></div>'
+          : row(me) + row(opp)) +
+        '</div>';
+      if (reviewing && !myReady) {
+        actions += '<div class="countnav">' + readyBtn + '</div>';
+      } else if (mode === 'online' && myReady && !readyOf(opp)) {
+        actions += '<div class="reviewnote">Waiting for ' + esc(state.names[opp]) +
+          ' to tap Ready — next hand deals as soon as you\'re both ready.</div>';
+      }
+    }
+    actions += reviewing
+      ? '<div class="reviewnote">Reviewing on your phone only — tap Next ▶ to catch up. Pegs show the latest score.</div>' : '';
+  } else if (state.phase === 'waiting' && mode === 'online' && !isHost) {
+    actions = '<span style="opacity:.9">Joining your friend\'s table…</span>';
+  }
+  if (hintState) {
+    actions += '<div class="hintbox"><b>' + esc(hintState.title) + '</b><br>' + esc(hintState.reason) + '</div>';
+  }
+  $('actions').innerHTML = actions;
+
+  const db = $('discardBtn');
+  if (db) db.addEventListener('click', () => doAction({kind:'discard', cards:[...selected]}));
+  // Back/Next review: local view only — never doAction, never sent online.
+  const bb = $('countBackBtn');
+  if (bb) bb.addEventListener('click', () => { setCountReview(countViewStep() - 1); render(); });
+  const fb = $('countFwdBtn');
+  if (fb) fb.addEventListener('click', () => { setCountReview(countViewStep() + 1); render(); });
+  const cb = $('countBtn');
+  if (cb) cb.addEventListener('click', () => doAction({kind:'count', step: state.countStep}));
+  const clb = $('claimBtn');
+  if (clb) clb.addEventListener('click', () => {
+    const v = $('claimInput').value;
+    if (v === '' || !Number.isInteger(Number(v)) || Number(v) < 0 || Number(v) > 29) {
+      state.detail = 'Enter your claimed count (0–29) first — muggins rules!';
+      render(); return;
+    }
+    doAction({kind:'count', step: state.countStep, claim: Number(v)});
+  });
+  const sob = $('sortBtn');
+  if (sob) sob.addEventListener('click', () => {
+    prefs.sort = prefs.sort === 'suit' ? 'rank' : 'suit';
+    savePrefs(); render();
+  });
+  const rdb = $('readyBtn');
+  if (rdb) rdb.addEventListener('click', () => doAction({kind:'ready', step: 3, hand: state.handNumber}));
+  const rb = $('rematchBtn');
+  if (rb) rb.addEventListener('click', () => doAction({kind:'rematch'}));
+  const sb = $('shareRoom2');
+  if (sb) sb.addEventListener('click', shareRoom);
+  const hb = $('hintBtn');
+  if (hb) hb.addEventListener('click', showHint);
+  const cib = $('copyInviteBtn');
+  if (cib) cib.addEventListener('click', copyInvite);
+  const sib = $('shareInviteBtn');
+  if (sib) sib.addEventListener('click', shareRoom);
+  const csb = $('computerSeatBtn');
+  if (csb) csb.addEventListener('click', startComputerWhileWaiting);
+  const crb = $('cancelRoomBtn');
+  if (crb) crb.addEventListener('click', leaveGame);
+
+  // Card taps
+  document.querySelectorAll('#table [data-card]').forEach(el => {
+    el.addEventListener('click', () => {
+      const card = Number(el.getAttribute('data-card'));
+      if (state.phase === 'discard' && !state.discardsDone[viewer()]) {
+        if (selected.has(card)) selected.delete(card);
+        else if (selected.size < 2) selected.add(card);
+        render();
+      } else if (state.phase === 'pegging' && state.peg.turn === viewer()) {
+        doAction({kind:'peg', card: card});
+      }
+    });
+  });
+}
+
+/* ---------- wiring ---------- */
+$('nameInput').value = myName;
+syncPrefUI();
+document.addEventListener('pointerdown', unlockAudio);
+$('soundToggle').addEventListener('change', e => { prefs.sound = e.target.checked; savePrefs(); syncPrefUI(); if (prefs.sound) { unlockAudio(); playSound('score'); } });
+$('vibrateToggle').addEventListener('change', e => { prefs.vibrate = e.target.checked; savePrefs(); syncPrefUI(); if (prefs.vibrate) buzz(); });
+$('mugginsToggle').addEventListener('change', e => { prefs.muggins = e.target.checked; savePrefs(); });
+$('soundBtn').addEventListener('click', () => { prefs.sound = !prefs.sound; savePrefs(); syncPrefUI(); if (prefs.sound) { unlockAudio(); playSound('score'); } });
+$('vibrateBtn').addEventListener('click', () => { prefs.vibrate = !prefs.vibrate; savePrefs(); syncPrefUI(); if (prefs.vibrate) buzz(); });
+document.querySelectorAll('[data-pace]').forEach(el => {
+  el.addEventListener('click', () => {
+    prefs.pace = el.getAttribute('data-pace');
+    savePrefs(); syncPaceUI();
+  });
+});
+$('nameInput').addEventListener('input', () => {
+  myName = $('nameInput').value.trim().slice(0,16);
+  try {
+    if (myName) localStorage.setItem('cribclash_name', myName);
+    else localStorage.removeItem('cribclash_name');
+  } catch(e) {}
+});
+$('nameInput').addEventListener('change', saveName);
+$('modeAi').addEventListener('click', () => startLocal('ai'));
+$('modePass').addEventListener('click', () => startLocal('pass'));
+$('modeHost').addEventListener('click', createOnline);
+$('modeJoin').addEventListener('click', () => joinOnline($('joinCode').value));
+$('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinOnline($('joinCode').value); });
+$('quitBtn').addEventListener('click', leaveGame);
+$('historyBtn').addEventListener('click', () => { historyOpen = !historyOpen; renderHistory(); });
+$('shareBtn').addEventListener('click', async () => {
+  if (mode === 'online' && roomCode) { shareRoom(); return; }
+  const url = location.origin + location.pathname;
+  try {
+    if (navigator.share) { await navigator.share({title:'Crib Clash', text:'Play Crib Clash with me: ' + url, url: url}); return; }
+    throw new Error('no share');
+  } catch(e) {
+    try { await navigator.clipboard.writeText(url); showLobbyErr(''); alert('Link copied: ' + url); }
+    catch(e2) { alert('Copy this link: ' + url); }
+  }
+});
+
+/* session-restore:start — on load, a saved in-progress session goes
+   straight back into the game screen and reconnects; the lobby only
+   shows when there is no session (or it was explicitly left/cleared).
+   An explicit ?room= invite for a DIFFERENT room wins over a saved
+   session; the same room restores the saved role (host stays host). */
+function restoreSavedSession(saved) {
+  mode = saved.mode;
+  isHost = saved.mode === 'online' ? !!saved.isHost : false;
+  roomCode = saved.mode === 'online' ? saved.roomCode : '';
+  myName = saved.myName || myName;
+  if (myName) { $('nameInput').value = myName; try { localStorage.setItem('cribclash_name', myName); } catch(e){} }
+  state = saved.state;
+  if (!state.options) state.options = {muggins:false};
+  if (!Array.isArray(state.ready)) state.ready = [false,false];
+  if (!Array.isArray(state.lastMatchHistory)) state.lastMatchHistory = [];
+  selected.clear(); gateKey = ''; prevFx = null; prevTurnKey = ''; hintState = null;
+  seatComputer = saved.mode === 'online' && !!saved.isHost && !!saved.seatComputer;
+  countReviewStep = (typeof saved.countReviewStep === 'number') ? saved.countReviewStep : null;
+  countReviewHand = (typeof saved.countReviewHand === 'number') ? saved.countReviewHand : null;
+  enterGame();
+  if (mode === 'online') {
+    restoringOnline = true;
+    try { history.replaceState(null, '', location.pathname + '?room=' + roomCode); } catch(e){}
+    render();
+    setNet('Reconnecting to room ' + roomCode + '…');
+    if (isHost) createOnline(true);       // preserve state, reclaim same code
+    else joinOnline(roomCode, true);      // preserve last state, resync from host
+  } else {
+    restoringOnline = false; hostCodeLocked = false;
+    render(); scheduleAI();               // vs Computer / Pass & Play resume
+  }
+}
+loadPeerLibrary();
+(function boot() {
+  const params = new URLSearchParams(location.search);
+  const room = normalizeRoomCode(params.get('room') || '');
+  const saved = loadSavedSession();
+  if (saved && saved.invalid) {
+    showLobbyErr('A saved game from an older version was cleared — start a new game below.');
+  }
+  if (room && isValidRoomCode(room) &&
+      !(saved && !saved.invalid && saved.mode === 'online' && saved.roomCode === room)) {
+    $('joinCode').value = room;
+    joinOnline(room);
+    return;
+  }
+  if (saved && !saved.invalid) { restoreSavedSession(saved); return; }
+  if (room) { $('joinCode').value = room; joinOnline(room); }
+})();
+/* session-restore:end */
+</script>
+<script>
+// PWA: installable + auto-update. Service worker never intercepts PeerJS/websockets.
+if ('serviceWorker' in navigator) {
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (refreshing || sessionStorage.getItem('cribclash-sw-reloaded')) return;
+    refreshing = true;
+    sessionStorage.setItem('cribclash-sw-reloaded', '1');
+    location.reload();
+  });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      reg.update();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update();
+      });
+      setInterval(() => reg.update(), 30 * 60 * 1000);
+    }).catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
