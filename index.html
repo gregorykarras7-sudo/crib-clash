@@ -206,18 +206,58 @@ details.howto ul{margin:5px 0 8px;padding-left:20px}
 .last-room .actions{margin-top:8px;justify-content:flex-start}
 .rename-row{display:flex;gap:7px;margin-top:7px}
 .rename-row input{flex:1;min-width:0}
+/* iOS keyboard: >=16px inputs stop Safari zoom; rename lives in a
+   static top-anchored modal OUTSIDE the re-rendered status bar, so
+   net re-renders can never destroy the focused input / keyboard. */
+input[type=text],input[type=number]{font-size:17px}
+.name-modal{position:fixed;inset:0;z-index:90;background:rgba(2,20,10,.72);display:flex;align-items:flex-start;justify-content:center;padding:calc(20px + env(safe-area-inset-top)) 16px 16px}
+.name-modal.hidden{display:none!important}
+.name-sheet{width:min(420px,100%);background:#0f4a27;border:2px solid var(--gold);border-radius:18px;padding:18px;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+.name-sheet h2{margin:0 0 4px;font-size:21px}
+.name-sheet p{margin:0 0 6px;opacity:.92;line-height:1.45;font-size:14px}
+.name-sheet input{font-size:17px}
+.name-sheet .actions{justify-content:flex-start}
+.rename-err{color:#fecaca;font-size:14px;font-weight:700;min-height:20px;margin-top:8px}
+.toast{position:fixed;left:16px;right:16px;top:calc(14px + env(safe-area-inset-top));z-index:95;max-width:520px;margin:0 auto;background:#052e16;border:1px solid var(--gold);color:var(--cream);border-radius:14px;padding:13px 15px;font-size:15px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.5);word-break:break-all}
+.toast.hidden{display:none!important}
+.open-screen{text-align:center;padding:18px 4px 8px}
+.open-screen .open-logo{width:118px;height:118px;border-radius:28px;object-fit:cover;box-shadow:0 12px 34px rgba(0,0,0,.5);border:2px solid var(--gold)}
+.open-screen h2{font-size:34px;margin:12px 0 2px;letter-spacing:.5px}
+.open-screen .open-ver{font-size:13px;opacity:.8;font-weight:700}
+.open-screen .open-tag{opacity:.92;margin:8px 0 16px;line-height:1.45}
+.open-screen h3{text-align:left;margin:18px 2px 8px;font-size:16px}
+.saved-game{display:flex;gap:9px;align-items:stretch;margin:9px 0;text-align:left}
+.saved-game .resume{flex:1;text-align:left;padding:15px 16px;font-size:16px;line-height:1.35}
+.saved-game .resume small{display:block;font-weight:700;opacity:.75;font-size:13px;margin-top:2px}
+.saved-game .del{flex:none;width:52px;font-size:20px}
+.new-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.new-grid .btn{padding:16px 10px;font-size:16px}
+.menu-list{display:flex;flex-direction:column;gap:10px;margin:14px 0 4px}
+.menu-btn{width:100%;text-align:left;padding:17px 18px;font-size:18px;border-radius:16px}
+.menu-btn small{display:block;font-size:13px;font-weight:700;opacity:.75;margin-top:2px}
+.menu-btn.active{outline:3px solid var(--gold)}
+.menu-panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0;text-align:left}
+.menu-panel h3{margin:0 0 8px}
+.menu-panel p,.menu-panel li{line-height:1.55;font-size:15px}
+.menu-panel ul{margin:6px 0;padding-left:20px}
+.settings-row{display:flex;align-items:center;gap:10px;padding:11px 2px;font-size:16px;font-weight:700;cursor:pointer}
+.settings-row input{width:22px;height:22px;accent-color:var(--gold);flex:none}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
+.stat-box{background:rgba(0,0,0,.32);border:1px solid var(--line);border-radius:13px;padding:11px;text-align:center}
+.stat-box b{display:block;font-size:24px;color:var(--gold)}
+.stat-box span{font-size:12px;font-weight:800;opacity:.85;text-transform:uppercase;letter-spacing:.5px}
+.stat-row{display:flex;justify-content:space-between;gap:10px;padding:6px 2px;border-bottom:1px dashed rgba(255,255,255,.14);font-size:15px}
+.open-empty{opacity:.85;line-height:1.5;text-align:left;margin:4px 2px}
 footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:1.5}
 @media(max-width:380px){.pcard{width:50px;height:74px}.pcard:not(.mini) .pips{inset:5px 12px}.pcard:not(.mini) .pip{font-size:13px}.pcard:not(.mini) .acepip{font-size:34px}.pcard:not(.mini) .court{inset:7px 13px}.pcard:not(.mini) .court .fl{font-size:27px}.lane .who{width:58px}}
 </style>
 </head>
 <body>
-<script>/* stability: restore straight into the game, never flash the lobby */
-try{var __s=localStorage.getItem('cribclash_session_v1');if(__s){var __d=JSON.parse(__s);if(__d&&__d.state&&__d.mode)document.documentElement.classList.add('restoring-session');}}catch(e){}</script>
-<style>html.restoring-session #lobby{display:none!important}html.restoring-session #game{display:block!important}</style>
+<!-- Open screen first: never auto-drop into a saved room. -->
 <div class="wrap">
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="44" height="44">
-  <div><h1>Crib Clash</h1><div class="ver">v1.0.4 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver">v1.0.5 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="soundBtn" type="button" title="Sound on/off">🔊</button>
   <button class="btn ghost small" id="vibrateBtn" type="button" title="Vibration on/off">📳</button>
@@ -227,13 +267,74 @@ try{var __s=localStorage.getItem('cribclash_session_v1');if(__s){var __d=JSON.pa
 
 <section id="historyPanel" class="hist hidden"></section>
 
-<section id="lobby">
+<section id="openScreen" class="open-screen">
+  <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="118" height="118">
+  <h2>Crib Clash</h2>
+  <div class="open-ver">v1.0.5 · first to 121</div>
+  <p class="open-tag">Pick up a saved game, or start a new one.</p>
+  <div id="openErr"></div>
+  <nav class="menu-list" aria-label="Main menu">
+    <button class="btn menu-btn" id="menuStartBtn" type="button">▶ Start Game<small>Computer, invite a friend, or pass &amp; play</small></button>
+    <button class="btn ghost menu-btn" id="menuResumeBtn" type="button">💾 Resume Saved Game<small id="menuResumeSub">Your saved games</small></button>
+    <button class="btn ghost menu-btn" id="menuRulesBtn" type="button">📖 Rules / How to Play<small>Scoring, pegging and the crib</small></button>
+    <button class="btn ghost menu-btn" id="menuSettingsBtn" type="button">⚙️ Settings<small>Name, sound, vibration, muggins</small></button>
+    <button class="btn ghost menu-btn" id="menuHistoryBtn" type="button">📜 History<small>Last hands and matches</small></button>
+    <button class="btn ghost menu-btn" id="menuStatsBtn" type="button">🏆 Stats<small>Wins, skunks, best hand, records</small></button>
+    <button class="btn ghost menu-btn" id="menuShareBtn" type="button">↗ Share App<small>Send the game to a friend</small></button>
+    <button class="btn ghost menu-btn" id="menuInstallBtn" type="button">📲 Install App<small>Add to your home screen</small></button>
+  </nav>
+  <div id="startPanel" class="menu-panel hidden">
+    <h3>▶ Start Game</h3>
+    <div class="new-grid">
+      <button class="btn" id="newAiBtn" type="button">🤖 Vs Computer</button>
+      <button class="btn" id="newHostBtn" type="button">🌐 Invite Friend</button>
+      <button class="btn ghost" id="newJoinBtn" type="button">🎟️ Have an invite?</button>
+      <button class="btn ghost" id="newPassBtn" type="button">👥 Pass &amp; Play</button>
+    </div>
+    <div class="actions"><button class="btn ghost small" id="openLobbyBtn" type="button">Start fresh / Lobby</button></div>
+  </div>
+  <div id="resumePanel" class="menu-panel hidden">
+    <h3>💾 Resume Saved Game</h3>
+    <div id="savedGames"></div>
+  </div>
+  <div id="rulesPanel" class="menu-panel hidden">
+    <h3>📖 Rules / How to Play</h3>
+    <p><b>Goal:</b> be first to peg <b>121 points</b>. Winning before your opponent reaches 91 is a skunk; before 61 is a double skunk.</p>
+    <ul>
+      <li>Both players get 6 cards and throw 2 into the dealer's <b>crib</b>.</li>
+      <li>A starter card is cut. A Jack starter scores the dealer 2 for <b>his heels</b>.</li>
+      <li>Take turns playing cards toward <b>31</b> without going over. Can't play? Say “go.”</li>
+      <li>Then count in order: non-dealer's hand, dealer's hand, then the crib. The starter counts with every hand.</li>
+    </ul>
+    <p><b>Scoring:</b> fifteens 2 · pairs 2/6/12 · runs 1 per card · flush 4 (5 with starter; crib needs all 5) · nobs 1. Pegging: 15 or 31 scores 2, pairs and runs as above, last card or a go scores 1.</p>
+    <p><b>Tips:</b> keep 5s with ten-value cards, feed your own crib, starve theirs, and watch counts of 5, 15 and 21 while pegging.</p>
+  </div>
+  <div id="settingsPanel" class="menu-panel hidden">
+    <h3>⚙️ Settings</h3>
+    <label for="openName">Your name</label>
+    <input type="text" id="openName" class="name" maxlength="20" placeholder="Your name" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    <label class="settings-row"><input type="checkbox" id="openSoundToggle"> 🔊 Sound</label>
+    <label class="settings-row"><input type="checkbox" id="openVibrateToggle"> 📳 Vibrate on my turn</label>
+    <label class="settings-row"><input type="checkbox" id="openMugginsToggle"> 🃏 Muggins (claim your count)</label>
+  </div>
+  <div id="statsPanel" class="menu-panel hidden">
+    <h3>🏆 Stats</h3>
+    <div id="statsBody"></div>
+    <div class="actions"><button class="btn ghost small" id="resetStatsBtn" type="button">Reset stats</button></div>
+  </div>
+  <div id="installPanel" class="menu-panel hidden">
+    <h3>📲 Install Crib Clash</h3>
+    <div id="installBody"></div>
+  </div>
+</section>
+
+<section id="lobby" class="hidden">
   <div class="card-panel">
     <div id="invitePanel" class="invite-panel hidden">
       <h2>🎟️ You're invited!</h2>
       <p>Join room <b id="inviteRoomCode"></b> — pick the name your opponent will see.</p>
       <label for="inviteName">Your name</label>
-      <input type="text" id="inviteName" class="name" maxlength="20" placeholder="Your name" autocomplete="name">
+      <input type="text" id="inviteName" class="name" maxlength="20" placeholder="Your name" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
       <div id="inviteErr"></div>
       <div class="actions">
         <button class="btn" id="inviteJoinBtn" type="button">Join game</button>
@@ -249,7 +350,7 @@ try{var __s=localStorage.getItem('cribclash_session_v1');if(__s){var __d=JSON.pa
     </div>
     <div class="lobby-intro"><b>Pull up a chair.</b><br>Play the computer, invite a friend to your table, or join with their code.</div>
     <label for="nameInput">Your name</label>
-    <input type="text" id="nameInput" class="name" maxlength="20" placeholder="Your name" autocomplete="name">
+    <input type="text" id="nameInput" class="name" maxlength="20" placeholder="Your name" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
 
     <div class="choice-card">
       <h2>🤖 Play with Computer</h2>
@@ -272,9 +373,9 @@ try{var __s=localStorage.getItem('cribclash_session_v1');if(__s){var __d=JSON.pa
       <h2>🎟️ Have an invite?</h2>
       <p>Enter the 6-character room code your friend sent you.</p>
       <label for="joinName">Your name</label>
-      <input type="text" id="joinName" class="name" maxlength="20" placeholder="Your name" autocomplete="name">
+      <input type="text" id="joinName" class="name" maxlength="20" placeholder="Your name" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
       <div class="row">
-        <input type="text" id="joinCode" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters">
+        <input type="text" id="joinCode" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
         <button class="btn" id="modeJoin" type="button">Join table</button>
       </div>
     </div>
@@ -334,6 +435,20 @@ try{var __s=localStorage.getItem('cribclash_session_v1');if(__s){var __d=JSON.pa
 <footer>Free to play · no account · online games connect through a relay — no account needed</footer>
 </div>
 <div id="overlay"></div>
+<div id="toast" class="toast hidden" role="status"></div>
+<div id="renameModal" class="name-modal hidden" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
+  <form id="renameForm" class="name-sheet">
+    <h2 id="renameTitle">✏️ Your name</h2>
+    <p>This is the name your opponent sees.</p>
+    <label for="renameInput">Your name</label>
+    <input type="text" id="renameInput" class="name" maxlength="20" placeholder="Your name" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    <div id="renameErr" class="rename-err"></div>
+    <div class="actions">
+      <button class="btn" id="renameSaveBtn" type="submit">Save name</button>
+      <button class="btn ghost" id="renameCancelBtn" type="button">Cancel</button>
+    </div>
+  </form>
+</div>
 
 <!-- MQTT relay library is loaded dynamically with CDN fallback (see online section). -->
 <script id="crib-clash-core">
@@ -902,6 +1017,7 @@ const NAME_KEY = 'cribclash_name';
 let myName = sanitizeName(localStorage.getItem(NAME_KEY) || '');
 let pendingInvite = null;   // invite link waiting for guest to pick a name
 let renameOpen = false, renameDraft = '', pendingRenameName = '';
+let claimDraft = '', claimDraftKey = '';
 /* quickwins:start — prefs, sound, vibration, sort (headless-tested) */
 let prefs = {sound:true, vibrate:true, sort:'rank', muggins:false, pace:'friendly'};
 const AI_PACE_DELAYS = {
@@ -1008,6 +1124,12 @@ function syncPrefUI() {
   if (st) st.checked = !!prefs.sound;
   if (vt) vt.checked = !!prefs.vibrate;
   if (mt) mt.checked = !!prefs.muggins;
+  const os = $('openSoundToggle'), ov = $('openVibrateToggle'), om = $('openMugginsToggle');
+  if (os) os.checked = !!prefs.sound;
+  if (ov) ov.checked = !!prefs.vibrate;
+  if (om) om.checked = !!prefs.muggins;
+  const on = $('openName');
+  if (on && document.activeElement !== on && on.value !== myName) on.value = myName;
   const sb = $('soundBtn'), vb = $('vibrateBtn');
   if (sb) sb.textContent = prefs.sound ? '🔊' : '🔇';
   if (vb) vb.textContent = prefs.vibrate ? '📳' : '📴';
@@ -1036,6 +1158,209 @@ function setCountReview(step) {
   if (step >= state.countStep - 1) { clearCountReview(); return; }
   countReviewStep = Math.max(0, step);
   countReviewHand = state.handNumber;
+}
+/* ---------- stats (persisted per app, idempotent updates) ---------- */
+const STATS_KEY = 'cribclash_stats_v1';
+const APP_URL = 'https://gregorykarras7-sudo.github.io/crib-clash/';
+function blankStats() { return {played:0,won:0,lost:0,skunksGiven:0,skunksTaken:0,
+  doubleGiven:0,doubleTaken:0,bestHand:0,handTotal:0,handCount:0,biggestPegRun:0,
+  opponents:{},countedGames:[],countedHands:[],seeded:false}; }
+function loadStats() {
+  let st = blankStats();
+  try { Object.assign(st, JSON.parse(localStorage.getItem(STATS_KEY) || '{}')); } catch(e) {}
+  if (!st.opponents) st.opponents = {};
+  if (!Array.isArray(st.countedGames)) st.countedGames = [];
+  if (!Array.isArray(st.countedHands)) st.countedHands = [];
+  return st;
+}
+function storeStats(st) {
+  st.countedGames = st.countedGames.slice(-200);
+  st.countedHands = st.countedHands.slice(-500);
+  try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch(e) {}
+}
+function statsMe() { return mode === 'online' ? (isHost ? 0 : 1) : 0; }
+function recordHandStat(st, key, total) {
+  if (st.countedHands.indexOf(key) !== -1) return false;
+  st.countedHands.push(key);
+  st.handTotal += total; st.handCount++;
+  if (total > st.bestHand) st.bestHand = total;
+  return true;
+}
+function seedStatsFromHistory(st) {
+  if (st.seeded) return st;
+  st.seeded = true;
+  const h = (typeof savedHistory !== 'undefined' && savedHistory) ? savedHistory : null;
+  if (h) {
+    const names = h.names || (h.lastMatchMeta && h.lastMatchMeta.names) || [];
+    let me = names.indexOf(myName); if (me < 0) me = 0;
+    const entries = (h.lastMatchHistory || []).concat(h.history || []);
+    entries.forEach((e, i) => {
+      (e.counting || []).forEach(c => {
+        if (!c.isCrib && c.player === me)
+          recordHandStat(st, 'seed|' + i + '|' + c.step, c.total || 0);
+      });
+      (e.pegging || []).forEach(pg => {
+        if (pg.player !== me) return;
+        (pg.why || []).forEach(w => {
+          const m = /Run of (\d+)/.exec(w);
+          if (m) st.biggestPegRun = Math.max(st.biggestPegRun, Number(m[1]));
+        });
+      });
+    });
+    const meta = h.lastMatchMeta;
+    if (meta && meta.winner !== null && meta.winner !== undefined) {
+      const opp = names[1-me] || 'Friend';
+      st.played++;
+      const rec = st.opponents[opp] || (st.opponents[opp] = {played:0,won:0,lost:0});
+      rec.played++;
+      if (meta.winner === me) { st.won++; rec.won++;
+        if (meta.skunk === 'double') { st.doubleGiven++; st.skunksGiven++; }
+        else if (meta.skunk === 'single') st.skunksGiven++;
+      } else { st.lost++; rec.lost++;
+        if (meta.skunk === 'double') { st.doubleTaken++; st.skunksTaken++; }
+        else if (meta.skunk === 'single') st.skunksTaken++;
+      }
+    }
+  }
+  storeStats(st);
+  return st;
+}
+function updateStatsFromState() {
+  if (!state || !mode) return;
+  const st = seedStatsFromHistory(loadStats());
+  const me = statsMe(), gid = currentGameId || (mode + ':' + roomCode);
+  let changed = false;
+  (state.history || []).forEach(e => {
+    (e.counting || []).forEach(c => {
+      const mine = mode === 'pass' ? !c.isCrib : (!c.isCrib && c.player === me);
+      if (mine && recordHandStat(st, gid + '|' + e.handNumber + '|' + c.step + '|' + c.player, c.total || 0))
+        changed = true;
+    });
+    (e.pegging || []).forEach(pg => {
+      if (mode !== 'pass' && pg.player !== me) return;
+      (pg.why || []).forEach(w => {
+        const m = /Run of (\d+)/.exec(w);
+        if (m && Number(m[1]) > st.biggestPegRun) { st.biggestPegRun = Number(m[1]); changed = true; }
+      });
+    });
+  });
+  if (state.phase === 'gameover' && state.winner !== null && mode !== 'pass') {
+    const gkey = gid + '|final|' + (state.wins || []).join('-') + '|' + state.scores.join('-');
+    if (st.countedGames.indexOf(gkey) === -1) {
+      st.countedGames.push(gkey);
+      const opp = state.names[1-me] || 'Friend';
+      st.played++;
+      const rec = st.opponents[opp] || (st.opponents[opp] = {played:0,won:0,lost:0});
+      rec.played++;
+      if (state.winner === me) { st.won++; rec.won++;
+        if (state.skunk === 'double') { st.doubleGiven++; st.skunksGiven++; }
+        else if (state.skunk === 'single') st.skunksGiven++;
+      } else { st.lost++; rec.lost++;
+        if (state.skunk === 'double') { st.doubleTaken++; st.skunksTaken++; }
+        else if (state.skunk === 'single') st.skunksTaken++;
+      }
+      changed = true;
+    }
+  }
+  if (changed) storeStats(st);
+}
+function renderStats() {
+  const body = $('statsBody'); if (!body) return;
+  const st = seedStatsFromHistory(loadStats());
+  const avg = st.handCount ? (st.handTotal / st.handCount).toFixed(1) : '—';
+  const winPct = st.played ? Math.round(st.won / st.played * 100) + '%' : '—';
+  let h = '<div class="stat-grid">' +
+    '<div class="stat-box"><b>' + st.played + '</b><span>Games played</span></div>' +
+    '<div class="stat-box"><b>' + st.won + '–' + st.lost + '</b><span>Won–lost (' + winPct + ')</span></div>' +
+    '<div class="stat-box"><b>' + st.skunksGiven + '</b><span>Skunks given</span></div>' +
+    '<div class="stat-box"><b>' + st.skunksTaken + '</b><span>Skunks taken</span></div>' +
+    '<div class="stat-box"><b>' + st.bestHand + '</b><span>Best hand ever</span></div>' +
+    '<div class="stat-box"><b>' + avg + '</b><span>Average hand</span></div>' +
+    '<div class="stat-box"><b>' + (st.biggestPegRun || '—') + '</b><span>Biggest pegging run</span></div>' +
+    '<div class="stat-box"><b>' + st.doubleGiven + ' / ' + st.doubleTaken + '</b><span>Double skunks +/−</span></div></div>';
+  const opps = Object.keys(st.opponents).sort((a,b) => st.opponents[b].played - st.opponents[a].played);
+  h += '<h3>Record by opponent</h3>';
+  h += opps.length ? opps.map(n => '<div class="stat-row"><span>vs ' + esc(n) + '</span><b>' +
+      st.opponents[n].won + '–' + st.opponents[n].lost + '</b></div>').join('')
+    : '<p>No finished games yet — your record vs each opponent will show here.</p>';
+  body.innerHTML = h;
+}
+/* ---------- share + install ---------- */
+async function shareApp() {
+  const text = 'Play Crib Clash with me 🃏 — cribbage on your phone, invite a friend or play the computer: ' + APP_URL;
+  try {
+    if (navigator.share) { await navigator.share({title:'Crib Clash', text:text, url:APP_URL}); return; }
+    throw new Error('no share');
+  } catch(e) {
+    if (e && e.name === 'AbortError') return;
+    try { await navigator.clipboard.writeText(APP_URL); showToast('Link copied: ' + APP_URL); }
+    catch(e2) { showToast('Copy this link: ' + APP_URL); }
+  }
+}
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  refreshInstallUI();
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  refreshInstallUI();
+  showToast('Crib Clash installed ✓');
+});
+function isStandaloneApp() {
+  return !!((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    navigator.standalone);
+}
+function isIOSDevice() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent || '') ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function isInAppWebview() {
+  const ua = navigator.userAgent || '';
+  return /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|MicroMessenger|Snapchat|TikTok/i.test(ua) ||
+    (isIOSDevice() && !/Safari/i.test(ua));
+}
+function refreshInstallUI() {
+  const btn = $('menuInstallBtn'), body = $('installBody');
+  if (!btn) return;
+  if (isStandaloneApp()) {
+    btn.classList.add('hidden');
+    if (body) body.innerHTML = '<p>✅ Crib Clash is already installed on this device.</p>';
+    return;
+  }
+  btn.classList.remove('hidden');
+  if (!body) return;
+  if (deferredInstallPrompt) {
+    body.innerHTML = '<p>Install Crib Clash for a home-screen icon and full-screen play.</p>' +
+      '<div class="actions"><button class="btn" id="installNowBtn" type="button">📲 Install now</button></div>';
+    const b = $('installNowBtn');
+    if (b) b.addEventListener('click', async () => {
+      const promptEvent = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      if (!promptEvent) return;
+      promptEvent.prompt();
+      try { await promptEvent.userChoice; } catch(e) {}
+      refreshInstallUI();
+    });
+  } else if (isInAppWebview()) {
+    body.innerHTML = '<p>Installing works from your browser, not inside this app.</p>' +
+      '<p>Copy the link, open it in <b>Safari</b> (iPhone) or <b>Chrome</b> (Android), then tap Install there.</p>' +
+      '<div class="actions"><button class="btn" id="installCopyBtn" type="button">📋 Copy link</button></div>';
+    const b = $('installCopyBtn');
+    if (b) b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(APP_URL); showToast('Link copied: ' + APP_URL); }
+      catch(e) { showToast('Copy this link: ' + APP_URL); }
+    });
+  } else if (isIOSDevice()) {
+    body.innerHTML = '<p><img src="icon-192.png" alt="" width="44" height="44" style="border-radius:10px;vertical-align:middle;margin-right:8px">' +
+      '<b>Crib Clash</b> on your home screen:</p><ol style="line-height:1.9;font-size:16px;padding-left:22px">' +
+      '<li>Tap <b>Share ⬆️</b> at the bottom of Safari</li>' +
+      '<li>Tap <b>Add to Home Screen</b></li>' +
+      '<li>Tap <b>Add</b> — done!</li></ol>';
+  } else {
+    body.innerHTML = '<p>Open your browser menu (⋮) and tap <b>Install app</b> or <b>Add to Home screen</b>.</p>';
+  }
 }
 let savedHistory = null;
 try { savedHistory = JSON.parse(localStorage.getItem('cribclash_history_v1') || 'null'); } catch(e) {}
@@ -1089,18 +1414,80 @@ function attachSavedArchive() {
    a guest only ever holds the host-sanitized state, so that is all that
    can be saved on a guest phone. Explicit Leave clears it. */
 const SESSION_KEY = 'cribclash_session_v1';
+const SAVED_GAMES_KEY = 'cribclash_saved_games_v1';
+const SAVED_GAMES_MAX = 5;
+let currentGameId = '';
+function savedGameIdFor(rec) {
+  if (rec && rec.id) return rec.id;
+  if (rec && rec.mode === 'online')
+    return 'online:' + normalizeRoomCode(rec.roomCode) + ':' + (rec.roomSessionId || rec.roomToken || '');
+  return 'local:' + (rec ? rec.mode : 'ai') + ':' + (rec && rec.savedAt ? rec.savedAt : Date.now());
+}
+function loadSavedGames() {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(SAVED_GAMES_KEY) || '[]'); } catch(e) {}
+  if (!Array.isArray(list)) list = [];
+  list = list.filter(g => g && g.v === SESSION_VERSION &&
+    ['ai','pass','online'].indexOf(g.mode) >= 0 && validSavedState(g.state) &&
+    (g.mode !== 'online' || isValidRoomCode(normalizeRoomCode(g.roomCode))));
+  list.forEach(g => { g.id = savedGameIdFor(g); g.roomCode = normalizeRoomCode(g.roomCode); });
+  return list.sort((a,b) => (b.savedAt||0) - (a.savedAt||0)).slice(0, SAVED_GAMES_MAX);
+}
+function storeSavedGames(list) {
+  try { localStorage.setItem(SAVED_GAMES_KEY,
+    JSON.stringify(list.slice(0, SAVED_GAMES_MAX))); } catch(e) {}
+}
+function upsertSavedGame(rec) {
+  if (!rec || !rec.state) return;
+  rec.id = savedGameIdFor(rec);
+  const list = loadSavedGames().filter(g => g.id !== rec.id);
+  list.unshift(rec);
+  storeSavedGames(list);
+}
+function deleteSavedGame(id) {
+  const list = loadSavedGames();
+  const rec = list.find(g => g.id === id);
+  storeSavedGames(list.filter(g => g.id !== id));
+  if (rec && rec.mode === 'online') {
+    const last = loadLastRoom();
+    if (last && savedGameIdFor(last) === id) clearLastRoom();
+    clearRetainedRoom(rec);
+  }
+  const sess = loadSavedSession();
+  if (sess && !sess.invalid && savedGameIdFor(sess) === id) clearSavedSession();
+  if (currentGameId === id) currentGameId = '';
+  renderOpenScreen();
+  showToast('Saved game deleted.');
+}
+/* Migrate the old single session / last-room into the saved list. */
+function migrateSavedGames() {
+  const sess = loadSavedSession();
+  if (sess && !sess.invalid) upsertSavedGame(sess);
+  const last = loadLastRoom();
+  if (last) {
+    const list = loadSavedGames();
+    if (!list.some(g => g.id === savedGameIdFor(last))) upsertSavedGame(last);
+  }
+  return sess;
+}
 const SESSION_VERSION = 1;
 function persistSession() {
   if (!mode || !state) return;
   try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify({
-      v: SESSION_VERSION, savedAt: Date.now(),
+    if (!currentGameId) currentGameId = savedGameIdFor({mode: mode,
+      roomCode: roomCode, roomToken: roomToken,
+      roomSessionId: (typeof roomSessionId !== 'undefined' ? roomSessionId : ''),
+      savedAt: Date.now()});
+    const rec = {
+      v: SESSION_VERSION, id: currentGameId, savedAt: Date.now(),
       mode: mode, isHost: !!isHost, roomCode: roomCode || '', roomToken: roomToken || '',
       roomSessionId: (typeof roomSessionId !== 'undefined' ? roomSessionId : '') || '',
       myName: myName || '', state: state,
       countReviewStep: countReviewStep, countReviewHand: countReviewHand,
-      seatComputer: !!seatComputer
-    }));
+      seatComputer: (typeof seatComputer !== 'undefined' ? !!seatComputer : false)
+    };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(rec));
+    upsertSavedGame(rec);   // starting a new game never overwrites others
     if (mode === 'online') saveLastRoom();
   } catch(e) {}
 }
@@ -1203,7 +1590,7 @@ function reopenLastRoom() {
   pendingInvite = null;
   const panel = $('invitePanel');
   if (panel) panel.classList.add('hidden');
-  mode = 'online'; isHost = !!last.isHost;
+  mode = 'online'; isHost = !!last.isHost; currentGameId = savedGameIdFor(last);
   roomCode = last.roomCode; roomToken = last.roomToken || '';
   roomSessionId = last.roomSessionId || '';
   state = sanitizeStateNames(last.state);
@@ -1268,13 +1655,8 @@ function closeLastRoomForGood() {
 /* A brand-new room replaces the last-room record (and its retained
    messages) — unless it IS the last room being reopened. */
 function replaceLastRoomIfDifferent(code, token, sid) {
-  const last = loadLastRoom();
-  if (!last) return;
-  if (last.roomCode === code &&
-      (!token || !last.roomToken || last.roomToken === token) &&
-      (!sid || !last.roomSessionId || last.roomSessionId === sid)) return;
-  clearLastRoom();
-  clearRetainedRoom(last);
+  /* Multi-game: a new room never deletes other saved games. */
+  return;
 }
 /* last-room:end */
 
@@ -1296,7 +1678,61 @@ function roomLink() {
   return location.origin + location.pathname + '?' + q + '#' + q;
 }
 function showLobbyErr(msg) { $('lobbyErr').innerHTML = msg ? '<div class="err">' + esc(msg) + '</div>' : ''; }
-function enterGame() { document.documentElement.classList.remove('restoring-session'); $('lobby').classList.add('hidden'); $('game').classList.remove('hidden'); }
+function enterGame() { const o = $('openScreen'); if (o) o.classList.add('hidden'); $('lobby').classList.add('hidden'); $('game').classList.remove('hidden'); }
+function showLobby() {
+  const o = $('openScreen'); if (o) o.classList.add('hidden');
+  $('game').classList.add('hidden'); $('lobby').classList.remove('hidden');
+  refreshLastRoomUI();
+}
+function showOpenScreen() {
+  openMenuPanel = '';
+  $('game').classList.add('hidden'); $('lobby').classList.add('hidden');
+  const o = $('openScreen'); if (o) o.classList.remove('hidden');
+  renderOpenScreen();
+}
+function savedGameLabel(g) {
+  const me = g.mode === 'online' ? (g.isHost ? 0 : 1) : 0;
+  const oppName = (g.state.names && g.state.names[1-me]) || 'Friend';
+  const mine = g.state.scores ? g.state.scores[me] : 0;
+  const theirs = g.state.scores ? g.state.scores[1-me] : 0;
+  const when = g.savedAt ? new Date(g.savedAt).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '';
+  const kind = g.mode === 'online' ? '🌐 Room ' + g.roomCode
+    : g.mode === 'ai' ? '🤖 Vs Computer' : '👥 Pass & Play';
+  return {title: '▶ Resume — You vs ' + oppName + ', ' + mine + '–' + theirs,
+          sub: kind + (when ? ' · last played ' + when : '') +
+               (g.state.phase === 'gameover' ? ' · finished' : ' · hand ' + (g.state.handNumber || 1))};
+}
+function renderOpenScreen() {
+  const box = $('savedGames'); if (!box) return;
+  const list = loadSavedGames();
+  const sub = $('menuResumeSub');
+  if (sub) sub.textContent = list.length
+    ? list.length + ' saved game' + (list.length === 1 ? '' : 's') + ' — tap to resume'
+    : 'No saved games yet';
+  if (!openMenuPanel) showMenuPanel(list.length ? 'resume' : 'start');
+  if (!list.length) {
+    box.innerHTML = '<p class="open-empty">No saved games yet — start one below. ' +
+      'Games you leave or refresh mid-play will wait for you here.</p>';
+    return;
+  }
+  box.innerHTML = list.map(g => {
+    const l = savedGameLabel(g);
+    return '<div class="saved-game"><button class="btn resume" type="button" data-resume="' +
+      esc(g.id) + '">' + esc(l.title) + '<small>' + esc(l.sub) + '</small></button>' +
+      '<button class="btn ghost del" type="button" data-delete="' + esc(g.id) +
+      '" title="Delete this saved game" aria-label="Delete saved game">🗑</button></div>';
+  }).join('');
+  box.querySelectorAll('[data-resume]').forEach(b =>
+    b.addEventListener('click', () => resumeSavedGame(b.getAttribute('data-resume'))));
+  box.querySelectorAll('[data-delete]').forEach(b =>
+    b.addEventListener('click', () => deleteSavedGame(b.getAttribute('data-delete'))));
+}
+function resumeSavedGame(id) {
+  const rec = loadSavedGames().find(g => g.id === id);
+  if (!rec) { renderOpenScreen(); return; }
+  currentGameId = rec.id;
+  restoreSavedSession(rec);
+}
 function leaveGame() {
   if (mode === 'online') saveLastRoom();   // room stays reopenable for 7 days
   clearSavedSession();
@@ -1306,9 +1742,8 @@ function leaveGame() {
   hostReady = false; guestConnected = false; netRetryVisible = false; netAttempt = 0; joinStartedAt = 0;
   destroyTransport(mode === 'online' ? 'keep' : true);
   mode = null; state = null; roomCode = ''; roomToken = ''; roomSessionId = ''; isHost = false; seatComputer = false; hintState = null; selected.clear(); gateKey = ''; clearCountReview(); prevFx = null; prevTurnKey = '';
-  document.documentElement.classList.remove('restoring-session');
-  $('game').classList.add('hidden'); $('lobby').classList.remove('hidden');
-  refreshLastRoomUI();
+  currentGameId = '';
+  showOpenScreen();
   if (historyOpen) renderHistory();
   $('overlay').innerHTML = '';
   history.replaceState(null, '', location.pathname);
@@ -1318,7 +1753,7 @@ function saveName() {
   return myName || 'Player';
 }
 function syncNameInputs(exceptId) {
-  ['nameInput','joinName','inviteName'].forEach(id => {
+  ['nameInput','joinName','inviteName','openName'].forEach(id => {
     const el = $(id);
     if (el && id !== exceptId && el.value !== myName) el.value = myName;
   });
@@ -1417,7 +1852,8 @@ function startLocal(m) {
   destroyTransport(true);
   hostReady = false; guestConnected = false; netRetryVisible = false;
   hostCodeLocked = false; restoringOnline = false;
-  mode = m; isHost = false; roomCode = ''; roomToken = ''; roomSessionId = ''; seatComputer = false; hintState = null;
+  mode = m; isHost = false; roomCode = ''; roomToken = ''; roomSessionId = '';
+  currentGameId = 'local:' + m + ':' + Date.now() + ':' + Math.floor(Math.random()*1e9).toString(36); seatComputer = false; hintState = null;
   const names = m === 'ai' ? [myName || 'You', 'Computer'] : [myName || 'Player 1', 'Player 2'];
   state = C.newGame(names, {muggins: !!prefs.muggins});
   attachSavedArchive();
@@ -1528,7 +1964,7 @@ function startComputerWhileWaiting() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.0.4';
+const APP_VERSION = 'v1.0.5';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -2025,7 +2461,8 @@ async function createOnline(reuseCode) {
   roomToken = preserve && roomToken ? roomToken : makeToken();
   roomSessionId = preserve && roomSessionId ? roomSessionId : makeToken();
   guestId = '';
-  if (!preserve) replaceLastRoomIfDifferent(roomCode, roomToken, roomSessionId);
+  if (!preserve) { replaceLastRoomIfDifferent(roomCode, roomToken, roomSessionId);
+    currentGameId = 'online:' + roomCode + ':' + roomSessionId; }
   hostReady = false; guestConnected = false; netAttempt = 0; brokerIdx = 0;
   guestAcked = false; guestStateReceived = false; guestSynced = false;
   helloCount = 0; lastGuestMsgAt = 0; lastHostMsgAt = 0;
@@ -2163,6 +2600,7 @@ async function joinOnline(code, preserveState, token, sessionId) {
   roomSessionId = normalizeToken(sessionId) || (preserve ? roomSessionId : '');
   guestId = preserve && guestId ? guestId : newMsgId();
   invitePinned = !!(roomToken && roomSessionId);
+  if (!preserve) currentGameId = 'online:' + roomCode + ':' + (roomSessionId || roomToken || code);
   hostReady = false; guestConnected = false;
   guestAcked = false; guestStateReceived = false; guestSynced = false;
   helloId = newMsgId(); helloCount = 0;
@@ -2630,14 +3068,58 @@ function laneHTML(p) {
     '<span class="peg p' + p + '" style="left:' + pct + '%"></span></div>' +
     '<div class="pts">' + state.scores[p] + '</div></div>';
 }
+let toastTimer = null;
+function showToast(msg) {
+  const t = $('toast'); if (!t) return;
+  t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), 5000);
+}
+/* Rename modal is static DOM, never re-rendered. Open + focus happen
+   synchronously inside the tap handler — iOS Safari only opens the
+   keyboard for focus() during a user gesture, and the old inline row
+   was destroyed by status-bar re-renders, killing focus/keyboard. */
+function openRenameModal() {
+  renameOpen = true;
+  renameDraft = myName;
+  const modal = $('renameModal'), ri = $('renameInput'), err = $('renameErr');
+  if (err) err.textContent = '';
+  if (ri) ri.value = myName;
+  if (modal) modal.classList.remove('hidden');
+  if (ri && ri.focus) { ri.focus(); if (ri.select) ri.select(); }
+}
+function closeRenameModal() {
+  renameOpen = false;
+  const modal = $('renameModal');
+  if (modal) modal.classList.add('hidden');
+  const ri = $('renameInput');
+  if (ri && ri.blur) ri.blur();
+}
 function saveRenameFromUI() {
   const ri = $('renameInput');
   const name = sanitizeName(ri ? ri.value : renameDraft);
-  if (!name) { if (ri && ri.focus) ri.focus(); return; }
-  renameOpen = false;
+  if (!name) {
+    const err = $('renameErr');
+    if (err) err.textContent = 'Type a name first.';
+    if (ri && ri.focus) ri.focus();
+    return;
+  }
+  closeRenameModal();
   changeMyName(name);
   setNet('You are now playing as ' + name + ' ✓', 'on');
+  showToast('You are now playing as ' + name + ' ✓');
 }
+(function wireRenameModal() {
+  const form = $('renameForm'), modal = $('renameModal'), ri = $('renameInput');
+  if (form) form.addEventListener('submit', e => { e.preventDefault(); saveRenameFromUI(); });
+  const cancel = $('renameCancelBtn');
+  if (cancel) cancel.addEventListener('click', closeRenameModal);
+  if (modal) modal.addEventListener('click', e => { if (e.target === modal) closeRenameModal(); });
+  if (ri) ri.addEventListener('input', () => { renameDraft = ri.value; });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && renameOpen) closeRenameModal();
+  });
+})();
 function renderNet() {
   if (mode !== 'online') { $('netbar').innerHTML = ''; return; }
   const pending = isHost && !hostReady;
@@ -2648,10 +3130,6 @@ function renderNet() {
     '<button class="btn ghost small" id="shareRoom" type="button"' + (pending ? ' disabled' : '') + '>↗ Share link</button>' +
     '<button class="btn ghost small" id="renameBtn" type="button" title="Change your name">✏️ Name</button>' +
     '<button class="btn ghost small" id="netDiagBtn" type="button" title="Connection details">ⓘ</button></div>' +
-    (renameOpen
-      ? '<div class="rename-row"><input type="text" id="renameInput" class="name" maxlength="20" placeholder="Your name" value="' +
-        esc(renameDraft || myName) + '"><button class="btn small" id="renameSaveBtn" type="button">Save name</button></div>'
-      : '') +
     (versionNotice ? '<div class="netdiag">⚠️ ' + esc(versionNotice) + '</div>' : '') +
     (diagExpanded ? '<div class="netdiag" id="netDiag">' + esc(netDiagText()) + '</div>' : '');
   const b = $('shareRoom');
@@ -2661,20 +3139,7 @@ function renderNet() {
   const d = $('netDiagBtn');
   if (d) d.addEventListener('click', () => { diagExpanded = !diagExpanded; renderNet(); });
   const rnb = $('renameBtn');
-  if (rnb) rnb.addEventListener('click', () => {
-    renameOpen = !renameOpen;
-    renameDraft = myName;
-    renderNet();
-    const ri = $('renameInput');
-    if (renameOpen && ri && ri.focus) ri.focus();
-  });
-  const ri = $('renameInput');
-  if (ri) {
-    ri.addEventListener('input', () => { renameDraft = ri.value; });
-    ri.addEventListener('keydown', e => { if (e.key === 'Enter') saveRenameFromUI(); });
-  }
-  const rsb = $('renameSaveBtn');
-  if (rsb) rsb.addEventListener('click', saveRenameFromUI);
+  if (rnb) rnb.addEventListener('click', openRenameModal);
 }
 async function shareRoom() {
   if (isHost && !hostReady) { setNet('Creating room… wait for "Room ready ✓" before sharing.'); return; }
@@ -2793,6 +3258,7 @@ function render() {
   if ((state.phase !== 'counting' && state.phase !== 'gameover') ||
       (countReviewHand !== null && countReviewHand !== state.handNumber)) clearCountReview();
   const fx = fxDiff();
+  updateStatsFromState();
   persistHistory();
   persistSession();
   if (historyOpen) renderHistory();
@@ -2967,7 +3433,7 @@ function render() {
       const owner = C.countingOrder(state)[state.countStep].player;
       const canClaim = mode === 'pass' || owner === me;
       fwdBtn = canClaim
-        ? '<div class="claimbox"><input type="number" id="claimInput" min="0" max="29" inputmode="numeric" placeholder="Claim" aria-label="Your claimed count">' +
+        ? '<div class="claimbox"><input type="number" id="claimInput" min="0" max="29" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" placeholder="Claim" aria-label="Your claimed count" value="' + esc(claimDraftKey === state.handNumber + '-' + state.countStep ? claimDraft : '') + '">' +
           '<button class="btn" id="claimBtn" type="button">Claim &amp; count ' + esc(labels[state.countStep].replace(/^Count /, '')) + '</button></div>'
         : '<button class="btn" type="button" disabled>🃏 Muggins — ' + esc(state.names[owner]) + ' claims their count…</button>';
     } else if (state.countStep < 3) {
@@ -3007,26 +3473,44 @@ function render() {
   if (hintState) {
     actions += '<div class="hintbox"><b>' + esc(hintState.title) + '</b><br>' + esc(hintState.reason) + '</div>';
   }
-  $('actions').innerHTML = actions;
+  /* Never rebuild the actions box under a focused claim input —
+     removing it closes the iOS keyboard mid-typing. */
+  const claimFocused = !!(document.activeElement && document.activeElement.id === 'claimInput' &&
+    $('claimInput') && actions.indexOf('claimInput') !== -1);
+  if (!claimFocused) $('actions').innerHTML = actions;
 
   const db = $('discardBtn');
   if (db) db.addEventListener('click', () => doAction({kind:'discard', cards:[...selected]}));
   // Back/Next review: local view only — never doAction, never sent online.
   const bb = $('countBackBtn');
-  if (bb) bb.addEventListener('click', () => { setCountReview(countViewStep() - 1); render(); });
+  if (bb && !bb.dataset.wired) { bb.dataset.wired = '1'; bb.addEventListener('click', () => { setCountReview(countViewStep() - 1); render(); }); }
   const fb = $('countFwdBtn');
-  if (fb) fb.addEventListener('click', () => { setCountReview(countViewStep() + 1); render(); });
+  if (fb && !fb.dataset.wired) { fb.dataset.wired = '1'; fb.addEventListener('click', () => { setCountReview(countViewStep() + 1); render(); }); }
   const cb = $('countBtn');
   if (cb) cb.addEventListener('click', () => doAction({kind:'count', step: state.countStep}));
+  const cli = $('claimInput');
+  if (cli && !cli.dataset.wired) {
+    cli.dataset.wired = '1';
+    cli.addEventListener('input', () => {
+      claimDraft = cli.value;
+      claimDraftKey = state.handNumber + '-' + state.countStep;
+    });
+    cli.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); const b = $('claimBtn'); if (b) b.click(); }
+    });
+  }
   const clb = $('claimBtn');
-  if (clb) clb.addEventListener('click', () => {
+  if (clb && !clb.dataset.wired) { clb.dataset.wired = '1'; clb.addEventListener('click', () => {
     const v = $('claimInput').value;
     if (v === '' || !Number.isInteger(Number(v)) || Number(v) < 0 || Number(v) > 29) {
       state.detail = 'Enter your claimed count (0–29) first — muggins rules!';
-      render(); return;
+      $('sub').textContent = state.detail;
+      const ci = $('claimInput'); if (ci && ci.focus) ci.focus();
+      return;
     }
+    claimDraft = ''; claimDraftKey = '';
     doAction({kind:'count', step: state.countStep, claim: Number(v)});
-  });
+  }); }
   const sob = $('sortBtn');
   if (sob) sob.addEventListener('click', () => {
     prefs.sort = prefs.sort === 'suit' ? 'rank' : 'suit';
@@ -3114,6 +3598,7 @@ $('joinName').addEventListener('keydown', e => { if (e.key === 'Enter') manualJo
   el.addEventListener('change', () => setMyName(el.value));
 });
 function showInviteLanding(room, tok, sid) {
+  showLobby();
   pendingInvite = {room: room, t: tok || '', s: sid || ''};
   $('joinCode').value = room;
   $('inviteRoomCode').textContent = room;
@@ -3158,17 +3643,18 @@ $('shareBtn').addEventListener('click', async () => {
     if (navigator.share) { await navigator.share({title:'Crib Clash', text:'Play Crib Clash with me: ' + url, url: url}); return; }
     throw new Error('no share');
   } catch(e) {
-    try { await navigator.clipboard.writeText(url); showLobbyErr(''); alert('Link copied: ' + url); }
-    catch(e2) { alert('Copy this link: ' + url); }
+    try { await navigator.clipboard.writeText(url); showLobbyErr(''); showToast('Link copied: ' + url); }
+    catch(e2) { showToast('Copy this link: ' + url); }
   }
 });
 
-/* session-restore:start — on load, a saved in-progress session goes
-   straight back into the game screen and reconnects; the lobby only
-   shows when there is no session (or it was explicitly left/cleared).
+/* session-restore:start — on load the OPEN screen shows first:
+   saved games wait in a list, tap one to resume it exactly.
+   Nothing auto-joins a room.
    An explicit ?room= invite for a DIFFERENT room wins over a saved
    session; the same room restores the saved role (host stays host). */
 function restoreSavedSession(saved) {
+  currentGameId = savedGameIdFor(saved);
   mode = saved.mode;
   isHost = saved.mode === 'online' ? !!saved.isHost : false;
   roomCode = saved.mode === 'online' ? saved.roomCode : '';
@@ -3198,13 +3684,80 @@ function restoreSavedSession(saved) {
     render(); scheduleAI();               // vs Computer / Pass & Play resume
   }
 }
+let openMenuPanel = '';
+function showMenuPanel(which) {
+  openMenuPanel = which;
+  const panels = {start:'startPanel', resume:'resumePanel', rules:'rulesPanel', settings:'settingsPanel', stats:'statsPanel', install:'installPanel'};
+  Object.keys(panels).forEach(k => {
+    const el = $(panels[k]);
+    if (el) el.classList.toggle('hidden', k !== which);
+  });
+  const btns = {start:'menuStartBtn', resume:'menuResumeBtn', rules:'menuRulesBtn', settings:'menuSettingsBtn', stats:'menuStatsBtn', install:'menuInstallBtn'};
+  Object.keys(btns).forEach(k => {
+    const b = $(btns[k]);
+    if (b) b.classList.toggle('active', k === which);
+  });
+  if (which === 'resume') renderOpenScreen();
+  if (which === 'settings') syncPrefUI();
+  if (which === 'stats') renderStats();
+  if (which === 'install') refreshInstallUI();
+}
+$('menuStartBtn').addEventListener('click', () => showMenuPanel('start'));
+$('menuResumeBtn').addEventListener('click', () => showMenuPanel('resume'));
+$('menuRulesBtn').addEventListener('click', () => showMenuPanel('rules'));
+$('menuSettingsBtn').addEventListener('click', () => showMenuPanel('settings'));
+$('menuStatsBtn').addEventListener('click', () => showMenuPanel('stats'));
+$('menuShareBtn').addEventListener('click', shareApp);
+$('menuInstallBtn').addEventListener('click', () => showMenuPanel('install'));
+let resetStatsArmed = false;
+$('resetStatsBtn').addEventListener('click', () => {
+  if (!resetStatsArmed) {
+    resetStatsArmed = true;
+    $('resetStatsBtn').textContent = 'Tap again to reset all stats';
+    setTimeout(() => { resetStatsArmed = false;
+      const b = $('resetStatsBtn'); if (b) b.textContent = 'Reset stats'; }, 4000);
+    return;
+  }
+  resetStatsArmed = false;
+  const fresh = blankStats(); fresh.seeded = true;
+  storeStats(fresh);
+  $('resetStatsBtn').textContent = 'Reset stats';
+  renderStats();
+  showToast('Stats reset.');
+});
+refreshInstallUI();
+$('menuHistoryBtn').addEventListener('click', () => {
+  historyOpen = !historyOpen; renderHistory();
+  const hp = $('historyPanel');
+  if (historyOpen && hp && hp.scrollIntoView) hp.scrollIntoView({behavior:'smooth', block:'start'});
+});
+$('openSoundToggle').addEventListener('change', e => { prefs.sound = e.target.checked; savePrefs(); syncPrefUI(); if (prefs.sound) { unlockAudio(); playSound('score'); } });
+$('openVibrateToggle').addEventListener('change', e => { prefs.vibrate = e.target.checked; savePrefs(); syncPrefUI(); if (prefs.vibrate) buzz(); });
+$('openMugginsToggle').addEventListener('change', e => { prefs.muggins = e.target.checked; savePrefs(); syncPrefUI(); });
+$('openName').addEventListener('input', e => { setMyName(e.target.value); syncNameInputs('openName'); });
+$('openName').addEventListener('change', e => setMyName(e.target.value));
+$('openLobbyBtn').addEventListener('click', showLobby);
+$('newAiBtn').addEventListener('click', () => startLocal('ai'));
+$('newPassBtn').addEventListener('click', () => startLocal('pass'));
+$('newHostBtn').addEventListener('click', () => {
+  if (myName) { createOnline(); return; }
+  showLobby(); const el = $('nameInput'); if (el && el.focus) el.focus();
+  showLobbyErr('Pick your name first, then tap Invite Friend.');
+});
+$('newJoinBtn').addEventListener('click', () => {
+  showLobby();
+  const el = myName ? $('joinCode') : $('joinName');
+  if (el && el.focus) el.focus();
+});
 loadMqttLibrary();
 (function boot() {
   const invite = parseInviteParams(location.search, location.hash);
   const room = invite.room, roomTok = invite.t, roomSid = invite.s;
-  const saved = loadSavedSession();
+  const saved = migrateSavedGames();
   if (saved && saved.invalid) {
     showLobbyErr('A saved game from an older version was cleared — start a new game below.');
+    const oe = $('openErr');
+    if (oe) oe.innerHTML = '<div class="err">A saved game from an older version was cleared — start a new game below.</div>';
   }
   const savedSameRoom = !!(saved && !saved.invalid && saved.mode === 'online' && saved.roomCode === room);
   // Same room + same (or unspecified) session restores our role;
@@ -3218,14 +3771,15 @@ loadMqttLibrary();
     if (last && last.roomCode === room &&
         (!roomTok || !last.roomToken || last.roomToken === roomTok) &&
         (!roomSid || !last.roomSessionId || last.roomSessionId === roomSid)) {
-      reopenLastRoom();
+      showOpenScreen();   // your room waits in the list — tap to resume
       return;
     }
     // Invite landing: opponent picks their name before entering.
     showInviteLanding(room, roomTok, roomSid);
     return;
   }
-  if (saved && !saved.invalid) { restoreSavedSession(saved); return; }
+  showOpenScreen();   // choose which game — nothing auto-joins
+  return;
   if (room) { showInviteLanding(room, roomTok, roomSid); return; }
   refreshLastRoomUI();
 })();
