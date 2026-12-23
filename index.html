@@ -237,6 +237,22 @@ input[type=text],input[type=number]{font-size:17px}
 .menu-btn{width:100%;text-align:left;padding:17px 18px;font-size:18px;border-radius:16px}
 .menu-btn small{display:block;font-size:13px;font-weight:700;opacity:.75;margin-top:2px}
 .menu-btn.active{outline:3px solid var(--gold)}
+.menu-btn.has-saves{background:linear-gradient(180deg,#f5c451,#d99a26);color:#2b1d00;border-color:#ffe29a;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.menu-btn.has-saves small{opacity:.85}
+.start-sheet{width:min(460px,100%);max-height:calc(100dvh - 40px);overflow:auto;background:#0f4a27;border:2px solid var(--gold);border-radius:18px;padding:18px;box-shadow:0 14px 40px rgba(0,0,0,.55);text-align:left}
+.start-sheet h2{margin:0 0 6px;font-size:22px}
+.start-sheet p{margin:0 0 10px;opacity:.94;line-height:1.45;font-size:15px}
+.start-saved-list{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.start-saved{display:flex;gap:8px;align-items:stretch;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:13px;padding:11px 12px}
+.start-saved .grow{flex:1;min-width:0;line-height:1.35}
+.start-saved b{display:block;font-size:16px}
+.start-saved small{display:block;opacity:.8;font-weight:700;margin-top:2px}
+.start-saved .warn{color:#fecaca;font-size:13px;font-weight:800;margin-top:4px}
+.start-actions{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.start-actions .btn{width:100%;padding:15px 14px;font-size:16px;text-align:left}
+.start-actions .btn small{display:block;font-size:13px;font-weight:700;opacity:.78;margin-top:2px}
+.start-actions .btn:disabled{opacity:.45;cursor:not-allowed}
+.start-cap{color:#fde68a;font-weight:800;font-size:14px;line-height:1.4}
 .menu-panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0;text-align:left}
 .menu-panel h3{margin:0 0 8px}
 .menu-panel p,.menu-panel li{line-height:1.55;font-size:15px}
@@ -259,7 +275,7 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="44" height="44">
-  <div><h1>Crib Clash</h1><div class="ver">v1.0.6 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver">v1.0.7 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="soundBtn" type="button" title="Sound on/off">🔊</button>
   <button class="btn ghost small" id="vibrateBtn" type="button" title="Vibration on/off">📳</button>
@@ -272,7 +288,7 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="118" height="118">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.0.6 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.0.7 · first to 121</div>
   <p class="open-tag">Pick up a saved game, or start a new one.</p>
   <div id="openErr"></div>
   <nav class="menu-list" aria-label="Main menu">
@@ -450,6 +466,21 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
       <button class="btn ghost" id="renameCancelBtn" type="button">Cancel</button>
     </div>
   </form>
+</div>
+
+<div id="startPromptModal" class="name-modal hidden" role="dialog" aria-modal="true" aria-labelledby="startPromptTitle">
+  <div class="start-sheet">
+    <h2 id="startPromptTitle">▶ Start a new game?</h2>
+    <p id="startPromptIntro">You have saved games waiting.</p>
+    <div id="startSavedList" class="start-saved-list"></div>
+    <p id="startCapNote" class="start-cap hidden"></p>
+    <div class="start-actions">
+      <button class="btn" id="startCloseAllBtn" type="button">🗑 Close old games &amp; start new<small>Deletes every saved game above</small></button>
+      <button class="btn" id="startKeepBtn" type="button">➕ Keep saved games &amp; start new<small>Adds a new game alongside them</small></button>
+      <button class="btn ghost" id="startResumeBtn" type="button">💾 Resume a saved game instead</button>
+      <button class="btn ghost" id="startCancelBtn" type="button">Cancel</button>
+    </div>
+  </div>
 </div>
 
 <!-- MQTT relay library is loaded dynamically with CDN fallback (see online section). -->
@@ -1635,6 +1666,11 @@ async function clearRetainedRoom(rec) {
     let done = false;
     const finish = () => { if (!done) { done = true; try { client.end(true); } catch(e){} } };
     client.on('connect', () => {
+      // Tell a still-connected opponent plainly, then clear retained.
+      try { client.publish(rec.isHost ? t.hostPresence : t.guestPresence,
+        JSON.stringify({type:'presence', online:false, closed:true,
+          sid: rec.roomSessionId || '', code: rec.roomCode, ts: Date.now(),
+          ver: APP_VERSION, name: rec.myName || ''}), {qos:1, retain:false}); } catch(e) {}
       let pending = clears.length;
       clears.forEach(topic => {
         try {
@@ -1716,13 +1752,21 @@ function renderOpenScreen() {
   const box = $('savedGames'); if (!box) return;
   const list = loadSavedGames();
   const sub = $('menuResumeSub');
-  if (sub) sub.textContent = list.length
-    ? list.length + ' saved game' + (list.length === 1 ? '' : 's') + ' — tap to resume'
-    : 'No saved games yet';
+  const resumeBtn = $('menuResumeBtn');
+  if (resumeBtn) resumeBtn.classList.toggle('has-saves', !!list.length);
+  if (sub) {
+    if (list.length) {
+      const l = savedGameLabel(list[0]);
+      sub.textContent = list.length + ' saved game' + (list.length === 1 ? '' : 's') +
+        ' — most recent: ' + l.title.replace('▶ Resume — ','') + ' · tap to choose';
+    } else sub.textContent = 'No saved games yet';
+  }
   if (!openMenuPanel) showMenuPanel(list.length ? 'resume' : 'start');
   if (!list.length) {
-    box.innerHTML = '<p class="open-empty">No saved games yet — start one below. ' +
-      'Games you leave or refresh mid-play will wait for you here.</p>';
+    box.innerHTML = '<p class="open-empty">No saved games yet.</p>' +
+      '<div class="actions"><button class="btn" type="button" id="resumeEmptyStartBtn">▶ Start Game</button></div>';
+    const eb = $('resumeEmptyStartBtn');
+    if (eb) eb.addEventListener('click', onStartGameTap);
     return;
   }
   box.innerHTML = list.map(g => {
@@ -1736,6 +1780,68 @@ function renderOpenScreen() {
     b.addEventListener('click', () => resumeSavedGame(b.getAttribute('data-resume'))));
   box.querySelectorAll('[data-delete]').forEach(b =>
     b.addEventListener('click', () => deleteSavedGame(b.getAttribute('data-delete'))));
+}
+/* Start Game prompt: never silently pile up or wipe saved games.
+   With saves present Gregory chooses close-all / keep / resume. */
+function closeSavedGames(records) {
+  const ids = new Set((records || []).map(g => g.id));
+  if (!ids.size) return;
+  storeSavedGames(loadSavedGames().filter(g => !ids.has(g.id)));
+  const last = loadLastRoom();
+  if (last && ids.has(savedGameIdFor(last))) clearLastRoom();
+  const sess = loadSavedSession();
+  if (sess && !sess.invalid && ids.has(savedGameIdFor(sess))) clearSavedSession();
+  if (ids.has(currentGameId)) currentGameId = '';
+  (records || []).forEach(g => { if (g.mode === 'online') clearRetainedRoom(g); });
+}
+function renderStartPrompt() {
+  const list = loadSavedGames();
+  const box = $('startSavedList'); if (!box) return list;
+  $('startPromptIntro').textContent = 'You have ' + list.length + ' saved game' +
+    (list.length === 1 ? '' : 's') + ' waiting:';
+  box.innerHTML = list.map(g => {
+    const l = savedGameLabel(g);
+    const me = g.mode === 'online' ? (g.isHost ? 0 : 1) : 0;
+    const opp = (g.state.names && g.state.names[1-me]) || 'Your opponent';
+    const warn = g.mode === 'online'
+      ? '<div class="warn">Closing this: ' + esc(opp) + " won't be able to rejoin this room.</div>" : '';
+    return '<div class="start-saved"><div class="grow"><b>' +
+      esc(l.title.replace('▶ Resume — ','')) + '</b><small>' + esc(l.sub) + '</small>' + warn +
+      '</div><button class="btn ghost small" type="button" data-close-saved="' + esc(g.id) +
+      '">Close</button></div>';
+  }).join('');
+  box.querySelectorAll('[data-close-saved]').forEach(b =>
+    b.addEventListener('click', () => {
+      const rec = loadSavedGames().find(g => g.id === b.getAttribute('data-close-saved'));
+      if (rec) closeSavedGames([rec]);
+      const left = loadSavedGames();
+      renderOpenScreen();
+      if (!left.length) { closeStartPrompt(); showMenuPanel('start'); showToast('Old games closed — start a new one.'); }
+      else renderStartPrompt();
+    }));
+  const full = list.length >= SAVED_GAMES_MAX;
+  const keep = $('startKeepBtn'), cap = $('startCapNote');
+  if (keep) keep.disabled = full;
+  if (cap) {
+    cap.classList.toggle('hidden', !full);
+    cap.textContent = full
+      ? 'Saved games are full (' + SAVED_GAMES_MAX + ' of ' + SAVED_GAMES_MAX +
+        '). Close at least one saved game above before starting another alongside them.'
+      : '';
+  }
+  return list;
+}
+function openStartPrompt() {
+  renderStartPrompt();
+  const m = $('startPromptModal'); if (m) m.classList.remove('hidden');
+}
+function closeStartPrompt() {
+  const m = $('startPromptModal'); if (m) m.classList.add('hidden');
+}
+function onStartGameTap() {
+  const list = loadSavedGames();
+  if (!list.length) { showMenuPanel('start'); return; }
+  openStartPrompt();
 }
 function resumeSavedGame(id) {
   const rec = loadSavedGames().find(g => g.id === id);
@@ -1974,7 +2080,7 @@ function startComputerWhileWaiting() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.0.6';
+const APP_VERSION = 'v1.0.7';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -3707,12 +3813,30 @@ function showMenuPanel(which) {
     const b = $(btns[k]);
     if (b) b.classList.toggle('active', k === which);
   });
-  if (which === 'resume') renderOpenScreen();
+  if (which === 'resume') {
+    renderOpenScreen();
+    const rp = $('resumePanel');
+    if (rp && rp.scrollIntoView) rp.scrollIntoView({behavior:'smooth', block:'start'});
+  }
   if (which === 'settings') syncPrefUI();
   if (which === 'stats') renderStats();
   if (which === 'install') refreshInstallUI();
 }
-$('menuStartBtn').addEventListener('click', () => showMenuPanel('start'));
+$('menuStartBtn').addEventListener('click', onStartGameTap);
+$('startCancelBtn').addEventListener('click', closeStartPrompt);
+$('startResumeBtn').addEventListener('click', () => { closeStartPrompt(); showMenuPanel('resume'); });
+$('startKeepBtn').addEventListener('click', () => {
+  if (loadSavedGames().length >= SAVED_GAMES_MAX) { renderStartPrompt(); return; }
+  closeStartPrompt(); showMenuPanel('start');
+});
+$('startCloseAllBtn').addEventListener('click', () => {
+  closeSavedGames(loadSavedGames());
+  closeStartPrompt(); renderOpenScreen(); showMenuPanel('start');
+  showToast('Old games closed — start a new one.');
+});
+$('startPromptModal').addEventListener('click', e => {
+  if (e.target === $('startPromptModal')) closeStartPrompt();
+});
 $('menuResumeBtn').addEventListener('click', () => showMenuPanel('resume'));
 $('menuRulesBtn').addEventListener('click', () => showMenuPanel('rules'));
 $('menuSettingsBtn').addEventListener('click', () => showMenuPanel('settings'));
