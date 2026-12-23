@@ -365,7 +365,23 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .you-zone{position:relative;z-index:1}
 @keyframes cardShake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .pcard.shake{animation:cardShake .28s ease 2}
-@media (prefers-reduced-motion: reduce){.pcard.shake{animation:none}}
+
+/* v1.1.4 game-over bubble: static DOM, so table re-renders cannot
+   replace it or its buttons while it is showing. It sits under the
+   header with its caret pointing up toward the ☰ Menu button. */
+.gameover-bubble{position:fixed;top:calc(72px + env(safe-area-inset-top));right:max(12px,calc(50vw - 268px));z-index:85;width:min(360px,calc(100vw - 24px));background:#0f4a27;border:2px solid var(--gold);border-radius:18px;padding:16px 16px 14px;box-shadow:0 16px 42px rgba(0,0,0,.62);animation:gameOverPop .28s ease both}
+.gameover-bubble:before{content:"";position:absolute;top:-10px;right:42px;width:16px;height:16px;background:#0f4a27;border-left:2px solid var(--gold);border-top:2px solid var(--gold);transform:rotate(45deg)}
+.gameover-bubble h2{margin:0 34px 4px 0;font-size:23px;line-height:1.15;color:var(--gold)}
+.gameover-bubble p{margin:5px 0;line-height:1.45}
+.gameover-score{font-size:16px;font-weight:850}
+.gameover-note{font-size:14px;opacity:.92}
+.gameover-close{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.12);color:var(--cream);border:1px solid var(--line);font-size:17px;font-weight:900}
+.gameover-actions{display:flex;flex-direction:column;gap:9px;margin-top:13px}
+.gameover-actions .btn{width:100%;padding:13px 14px;font-size:16px}
+#gameMenuBtn.menu-highlight{background:var(--gold);color:#3a2a00;border-color:#ffe29a;box-shadow:0 0 0 3px rgba(245,196,81,.45),0 0 22px rgba(245,196,81,.95);animation:menuHighlightPulse .55s ease-in-out 4}
+@keyframes gameOverPop{from{opacity:0;transform:translateY(-10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes menuHighlightPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@media (prefers-reduced-motion: reduce){.pcard.shake,.gameover-bubble,#gameMenuBtn.menu-highlight{animation:none}}
 </style>
 </head>
 <body>
@@ -374,7 +390,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
-  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.3 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.4 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="musicBtn" type="button" aria-label="Background music: Calm Piano. Tap to change style" title="Background music — tap to cycle: Calm Piano, Cabin Guitar, Night Jazz, Off">🎵 Piano</button>
   <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
@@ -390,13 +406,23 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
     <button class="btn ghost small" id="quitBtn" type="button">← Leave game</button>
   </div>
 </div>
+<div id="gameOverBubble" class="gameover-bubble hidden" role="dialog" aria-modal="false" aria-labelledby="gameOverTitle" aria-describedby="gameOverScore">
+  <button class="gameover-close" id="gameOverCloseBtn" type="button" aria-label="Dismiss game over message">✕</button>
+  <h2 id="gameOverTitle">🏆 Game over</h2>
+  <p class="gameover-score" id="gameOverScore"></p>
+  <p class="gameover-note hidden" id="gameOverNote"></p>
+  <div class="gameover-actions">
+    <button class="btn" id="gameOverRematchBtn" type="button">🔁 Rematch</button>
+    <button class="btn ghost" id="gameOverMenuHintBtn" type="button">Leave game is in the ☰ Menu <span aria-hidden="true">↑</span></button>
+  </div>
+</div>
 
 <section id="historyPanel" class="hist hidden"></section>
 
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.1.3 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.1.4 · first to 121</div>
   <div id="openErr"></div>
   <div class="home-name">
     <label for="startName">Your name</label>
@@ -1725,15 +1751,25 @@ function renderStats() {
   body.innerHTML = h;
 }
 /* ---------- share + install ---------- */
+/* Share text is deliberately just this phrase plus the link — no
+   player name, room code, emoji or sales copy in the message. */
+const SHARE_TEXT = 'Play Crib Clash with me';
+function sharePayload(url) {
+  return {title:'Crib Clash', text:SHARE_TEXT, url:url};
+}
+function shareClipboardText(url) {
+  return SHARE_TEXT + ' ' + url;
+}
 async function shareApp() {
-  const text = 'Play Crib Clash with me 🃏 — cribbage on your phone, invite a friend or play the computer: ' + APP_URL;
   try {
-    if (navigator.share) { await navigator.share({title:'Crib Clash', text:text, url:APP_URL}); return; }
+    if (navigator.share) { await navigator.share(sharePayload(APP_URL)); return; }
     throw new Error('no share');
   } catch(e) {
     if (e && e.name === 'AbortError') return;
-    try { await navigator.clipboard.writeText(APP_URL); showToast('Link copied: ' + APP_URL); }
-    catch(e2) { showToast('Copy this link: ' + APP_URL); }
+    try {
+      await navigator.clipboard.writeText(shareClipboardText(APP_URL));
+      showToast('Share text copied: ' + shareClipboardText(APP_URL));
+    } catch(e2) { showToast('Copy this: ' + shareClipboardText(APP_URL)); }
   }
 }
 let deferredInstallPrompt = null;
@@ -2201,12 +2237,14 @@ function enterGame(explicit) {
 }
 function showLobby() {
   closeChat();
+  hideGameOverBubble();
   const o = $('openScreen'); if (o) o.classList.add('hidden');
   $('game').classList.add('hidden'); $('lobby').classList.remove('hidden');
   refreshLastRoomUI();
 }
 function showOpenScreen() {
   closeChat();
+  hideGameOverBubble();
   explicitEntry = false;
   openMenuPanel = '';
   $('game').classList.add('hidden'); $('lobby').classList.add('hidden');
@@ -2390,6 +2428,9 @@ function resumeSavedGame(id) {
   }
 }
 function leaveGame() {
+  // They found Leave game, so this finished game's bubble has done its job.
+  if (state && state.phase === 'gameover') dismissGameOverBubble();
+  else hideGameOverBubble();
   if (mode === 'online') saveLastRoom();   // room stays reopenable for 7 days
   clearSavedSession();
   renameOpen = false; pendingRenameName = '';
@@ -2404,6 +2445,106 @@ function leaveGame() {
   if (historyOpen) renderHistory();
   $('overlay').innerHTML = '';
   history.replaceState(null, '', location.pathname);
+}
+
+/* Game-over bubble (v1.1.4): pop up once for each finished game,
+   explain where Leave game lives, and offer Rematch. Dismissal is
+   remembered on this phone, so re-renders, counting review, refresh
+   and resuming the same finished game do not pop it up again. A
+   rematch changes the wins tally, so the next finished game gets a
+   fresh bubble. */
+const GAME_OVER_BUBBLE_SEEN_KEY = 'cribclash_gameover_bubble_seen_v1';
+let gameOverBubbleOpenKey = '';
+let gameOverBubblePresentedKey = '';
+let gameOverBubbleDismissedKey = '';
+let gameMenuHighlightTimer = null;
+function gameOverBubbleKey() {
+  if (!state || state.phase !== 'gameover' ||
+      state.winner === null || state.winner === undefined) return '';
+  const id = currentGameId ||
+    [mode || 'local', roomCode || '', roomSessionId || ''].join(':');
+  return [id, pCount(), (state.wins || []).join('-'),
+    state.handNumber || 0].join('|');
+}
+function loadGameOverBubbleSeen() {
+  try {
+    const seen = JSON.parse(localStorage.getItem(GAME_OVER_BUBBLE_SEEN_KEY) || '[]');
+    return Array.isArray(seen) ? seen.filter(x => typeof x === 'string') : [];
+  } catch(e) { return []; }
+}
+function markGameOverBubbleSeen(key) {
+  if (!key) return;
+  try {
+    const seen = loadGameOverBubbleSeen().filter(x => x !== key);
+    seen.push(key);
+    localStorage.setItem(GAME_OVER_BUBBLE_SEEN_KEY,
+      JSON.stringify(seen.slice(-50)));
+  } catch(e) {}
+}
+function hideGameOverBubble() {
+  const bubble = $('gameOverBubble');
+  if (bubble) bubble.classList.add('hidden');
+  gameOverBubbleOpenKey = '';
+}
+function dismissGameOverBubble() {
+  const key = gameOverBubbleOpenKey || gameOverBubbleKey();
+  if (key) {
+    gameOverBubbleDismissedKey = key;
+    gameOverBubblePresentedKey = key;
+    markGameOverBubbleSeen(key);
+  }
+  hideGameOverBubble();
+}
+function highlightGameMenu() {
+  const btn = $('gameMenuBtn');
+  if (!btn) return;
+  btn.classList.remove('menu-highlight');
+  void btn.offsetWidth; // restart the pulse on repeated hint taps
+  btn.classList.add('menu-highlight');
+  clearTimeout(gameMenuHighlightTimer);
+  gameMenuHighlightTimer = setTimeout(() =>
+    btn.classList.remove('menu-highlight'), 2600);
+  if (btn.scrollIntoView) {
+    try { btn.scrollIntoView({behavior:'smooth', block:'start'}); } catch(e) {}
+  }
+}
+function syncGameOverBubble() {
+  const bubble = $('gameOverBubble');
+  if (!bubble) return;
+  const key = gameOverBubbleKey();
+  const gameVisible = explicitEntry && !$('game').classList.contains('hidden');
+  if (!key || !gameVisible) {
+    // A rematch/new game moved on from the finished game that was
+    // showing: that bubble counts as seen. Merely hiding the game
+    // screen does not, so resuming it can still explain Leave game.
+    if (!key && gameOverBubblePresentedKey)
+      markGameOverBubbleSeen(gameOverBubblePresentedKey);
+    if (!key) gameOverBubblePresentedKey = '';
+    hideGameOverBubble();
+    return;
+  }
+  if (key === gameOverBubbleDismissedKey ||
+      loadGameOverBubbleSeen().indexOf(key) >= 0) {
+    gameOverBubblePresentedKey = key;
+    hideGameOverBubble();
+    return;
+  }
+  if (gameOverBubbleOpenKey !== key) {
+    gameOverBubbleOpenKey = key;
+    gameOverBubblePresentedKey = key;
+    $('gameMenu').classList.add('hidden');
+    bubble.classList.remove('hidden');
+  }
+  const nP = pCount(), w = state.winner;
+  const winner = nP === 4 ? teamNames(state, C.teamOf(state, w)) : state.names[w];
+  $('gameOverTitle').textContent = '🏆 ' + winner + (nP === 4 ? ' win!' : ' wins!');
+  $('gameOverScore').textContent = 'Final score: ' + scoreLine(state);
+  const note = $('gameOverNote');
+  note.textContent = state.skunk === 'double'
+    ? '💀 Double skunk! The loser never passed 60.'
+    : state.skunk === 'single'
+      ? '🦨 Skunk! The loser never passed 90.' : '';
+  note.classList.toggle('hidden', !note.textContent);
 }
 function saveName() {
   setMyName(nameFromInputs());
@@ -2655,7 +2796,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.1.3';
+const APP_VERSION = 'v1.1.4';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -3983,20 +4124,21 @@ function renderNet() {
 async function shareRoom() {
   if (isHost && !hostReady) { setNet('Creating room… wait for "Room ready ✓" before sharing.'); return; }
   const url = roomLink();
-  const text = 'Play Crib Clash with me! Join room ' + roomCode + ': ' + url;
   try {
-    if (navigator.share) { await navigator.share({title:'Crib Clash', text: text, url: url}); return; }
+    if (navigator.share) { await navigator.share(sharePayload(url)); return; }
     throw new Error('no share');
   } catch(e) {
-    try { await navigator.clipboard.writeText(url); netText = 'Link copied — paste it to your friend'; }
-    catch(e2) { netText = 'Copy this link: ' + url; }
+    try {
+      await navigator.clipboard.writeText(shareClipboardText(url));
+      netText = 'Invite copied — paste it to your friend';
+    } catch(e2) { netText = 'Copy this: ' + shareClipboardText(url); }
     renderNet();
   }
 }
 async function copyInvite() {
   if (isHost && !hostReady) { setNet('Creating room… wait for "Room ready ✓" before copying the invite.'); return; }
   const url = roomLink();
-  const text = 'Play Crib Clash with me! Join room ' + roomCode + ': ' + url;
+  const text = shareClipboardText(url);
   try {
     await navigator.clipboard.writeText(text);
     setNet('Invite copied ✓ — paste it to your friend. Room ' + roomCode + ' is open.', 'on');
@@ -4450,6 +4592,7 @@ function render() {
   const crb = $('cancelRoomBtn');
   if (crb) crb.addEventListener('click', leaveGame);
 
+  syncGameOverBubble();
   installCardTapHandler();
 }
 
@@ -4898,18 +5041,28 @@ $('inviteCancelBtn').addEventListener('click', () => {
 $('reopenLastRoomBtn').addEventListener('click', reopenLastRoom);
 $('closeLastRoomBtn').addEventListener('click', closeLastRoomForGood);
 $('quitBtn').addEventListener('click', () => { $('gameMenu').classList.add('hidden'); leaveGame(); });
-$('gameMenuBtn').addEventListener('click', () => { $('gameMenu').classList.toggle('hidden'); });
+$('gameMenuBtn').addEventListener('click', () => {
+  // Opening the menu proves the hint landed; dismiss the bubble so it
+  // cannot cover the dropdown (and its Leave game button).
+  if (gameOverBubbleOpenKey) dismissGameOverBubble();
+  $('gameMenu').classList.toggle('hidden');
+});
+$('gameOverCloseBtn').addEventListener('click', dismissGameOverBubble);
+$('gameOverRematchBtn').addEventListener('click', () => {
+  dismissGameOverBubble();
+  doAction({kind:'rematch'});
+});
+$('gameOverMenuHintBtn').addEventListener('click', () => {
+  dismissGameOverBubble();
+  highlightGameMenu();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && gameOverBubbleOpenKey) dismissGameOverBubble();
+});
 $('historyBtn').addEventListener('click', () => { historyOpen = !historyOpen; renderHistory(); });
-$('shareBtn').addEventListener('click', async () => {
+$('shareBtn').addEventListener('click', () => {
   if (mode === 'online' && roomCode) { shareRoom(); return; }
-  const url = location.origin + location.pathname;
-  try {
-    if (navigator.share) { await navigator.share({title:'Crib Clash', text:'Play Crib Clash with me: ' + url, url: url}); return; }
-    throw new Error('no share');
-  } catch(e) {
-    try { await navigator.clipboard.writeText(url); showLobbyErr(''); showToast('Link copied: ' + url); }
-    catch(e2) { showToast('Copy this link: ' + url); }
-  }
+  shareApp();
 });
 
 /* session-restore:start — on load the OPEN screen shows first:
