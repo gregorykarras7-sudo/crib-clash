@@ -199,6 +199,13 @@ details.howto summary{cursor:pointer;font-weight:900;font-size:16px}
 details.howto h3{margin:14px 0 4px;font-size:15px;color:var(--gold)}
 details.howto ul{margin:5px 0 8px;padding-left:20px}
 .netdiag{white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.55;background:rgba(0,0,0,.42);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-top:7px;text-align:left}
+.invite-panel{background:rgba(245,196,81,.12);border:2px solid var(--gold);border-radius:16px;padding:14px;margin:0 0 14px}
+.invite-panel h2{margin:2px 0 6px;font-size:19px}
+.invite-panel p{margin:4px 0 10px;line-height:1.45;opacity:.95}
+.last-room{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin:0 0 12px}
+.last-room .actions{margin-top:8px;justify-content:flex-start}
+.rename-row{display:flex;gap:7px;margin-top:7px}
+.rename-row input{flex:1;min-width:0}
 footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:1.5}
 @media(max-width:380px){.pcard{width:50px;height:74px}.pcard:not(.mini) .pips{inset:5px 12px}.pcard:not(.mini) .pip{font-size:13px}.pcard:not(.mini) .acepip{font-size:34px}.pcard:not(.mini) .court{inset:7px 13px}.pcard:not(.mini) .court .fl{font-size:27px}.lane .who{width:58px}}
 </style>
@@ -207,7 +214,7 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
 <div class="wrap">
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="44" height="44">
-  <div><h1>Crib Clash</h1><div class="ver">v1.0.2 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver">v1.0.3 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="soundBtn" type="button" title="Sound on/off">🔊</button>
   <button class="btn ghost small" id="vibrateBtn" type="button" title="Vibration on/off">📳</button>
@@ -219,9 +226,27 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
 
 <section id="lobby">
   <div class="card-panel">
+    <div id="invitePanel" class="invite-panel hidden">
+      <h2>🎟️ You're invited!</h2>
+      <p>Join room <b id="inviteRoomCode"></b> — pick the name your opponent will see.</p>
+      <label for="inviteName">Your name</label>
+      <input type="text" id="inviteName" class="name" maxlength="20" placeholder="Your name" autocomplete="name">
+      <div id="inviteErr"></div>
+      <div class="actions">
+        <button class="btn" id="inviteJoinBtn" type="button">Join game</button>
+        <button class="btn ghost" id="inviteCancelBtn" type="button">Not now</button>
+      </div>
+    </div>
+    <div id="lastRoomBox" class="last-room hidden">
+      <div id="lastRoomText" style="line-height:1.45"></div>
+      <div class="actions">
+        <button class="btn" id="reopenLastRoomBtn" type="button">↩ Reopen my last room</button>
+        <button class="btn ghost small" id="closeLastRoomBtn" type="button">Close room for good</button>
+      </div>
+    </div>
     <div class="lobby-intro"><b>Pull up a chair.</b><br>Play the computer, invite a friend to your table, or join with their code.</div>
     <label for="nameInput">Your name</label>
-    <input type="text" id="nameInput" class="name" maxlength="16" placeholder="Your name" autocomplete="name">
+    <input type="text" id="nameInput" class="name" maxlength="20" placeholder="Your name" autocomplete="name">
 
     <div class="choice-card">
       <h2>🤖 Play with Computer</h2>
@@ -243,6 +268,8 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
     <div class="choice-card">
       <h2>🎟️ Have an invite?</h2>
       <p>Enter the 6-character room code your friend sent you.</p>
+      <label for="joinName">Your name</label>
+      <input type="text" id="joinName" class="name" maxlength="20" placeholder="Your name" autocomplete="name">
       <div class="row">
         <input type="text" id="joinCode" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters">
         <button class="btn" id="modeJoin" type="button">Join table</button>
@@ -864,7 +891,14 @@ let seatComputer = false;   // online host filled empty seat with computer while
 let hintState = null;       // {key, html, cards} local-only hint display
 let hostCodeLocked = false; // restored/retrying host must reclaim same room code
 let restoringOnline = false; // refresh restore: show reconnecting, not lobby
-let myName = localStorage.getItem('cribclash_name') || '';
+function sanitizeName(raw) {
+  return String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ').trim().slice(0, 20);
+}
+const NAME_KEY = 'cribclash_name';
+let myName = sanitizeName(localStorage.getItem(NAME_KEY) || '');
+let pendingInvite = null;   // invite link waiting for guest to pick a name
+let renameOpen = false, renameDraft = '', pendingRenameName = '';
 /* quickwins:start — prefs, sound, vibration, sort (headless-tested) */
 let prefs = {sound:true, vibrate:true, sort:'rank', muggins:false, pace:'friendly'};
 const AI_PACE_DELAYS = {
@@ -1064,6 +1098,7 @@ function persistSession() {
       countReviewStep: countReviewStep, countReviewHand: countReviewHand,
       seatComputer: !!seatComputer
     }));
+    if (mode === 'online') saveLastRoom();
   } catch(e) {}
 }
 function clearSavedSession() {
@@ -1096,6 +1131,150 @@ function loadSavedSession() {
   return data;
 }
 /* session-persist:end */
+/* last-room:start — leaving a room no longer destroys it. The last
+   room (role, code, token, session, game state) is kept for 24h so
+   the same code/link works again after reopening. Retained
+   discovery/state stay on the relays while reopenable (presence
+   shows the player away); explicit Close, a brand-new room, or the
+   24h expiry ends it for good. */
+const LAST_ROOM_KEY = 'cribclash_last_room_v1';
+const LAST_ROOM_TTL_MS = 24 * 60 * 60 * 1000;
+function saveLastRoom() {
+  if (mode !== 'online' || !state || !roomCode) return;
+  try {
+    localStorage.setItem(LAST_ROOM_KEY, JSON.stringify({
+      v: SESSION_VERSION, savedAt: Date.now(),
+      mode: 'online', isHost: !!isHost, roomCode: roomCode,
+      roomToken: roomToken || '', roomSessionId: roomSessionId || '',
+      myName: myName || '', state: state,
+      countReviewStep: countReviewStep, countReviewHand: countReviewHand,
+      seatComputer: (typeof seatComputer !== 'undefined' ? !!seatComputer : false)
+    }));
+  } catch(e) {}
+}
+function clearLastRoom() {
+  try { localStorage.removeItem(LAST_ROOM_KEY); } catch(e) {}
+  refreshLastRoomUI();
+}
+function loadLastRoom() {
+  let raw = null;
+  try { raw = localStorage.getItem(LAST_ROOM_KEY); } catch(e) {}
+  if (!raw) return null;
+  let data = null;
+  try { data = JSON.parse(raw); } catch(e) {}
+  if (!data || data.v !== SESSION_VERSION || data.mode !== 'online' ||
+      !validSavedState(data.state) ||
+      !isValidRoomCode(normalizeRoomCode(data.roomCode)) ||
+      !data.savedAt || Date.now() - data.savedAt > LAST_ROOM_TTL_MS) {
+    try { localStorage.removeItem(LAST_ROOM_KEY); } catch(e) {}
+    return null;
+  }
+  data.roomCode = normalizeRoomCode(data.roomCode);
+  data.roomToken = normalizeToken(data.roomToken);
+  data.roomSessionId = normalizeToken(data.roomSessionId);
+  data.myName = sanitizeName(data.myName);
+  return data;
+}
+function refreshLastRoomUI() {
+  const box = $('lastRoomBox');
+  if (!box) return;
+  const last = loadLastRoom();
+  if (!last || mode === 'online') { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  $('lastRoomText').textContent = 'Your last room ' + last.roomCode + ' is still open — ' +
+    (last.isHost ? 'reopen it and the same invite link/code works for your friend.'
+                 : 'rejoin it and pick up where you left off.');
+  $('reopenLastRoomBtn').textContent = '↩ Reopen my last room (' + last.roomCode + ')';
+}
+function reopenLastRoom() {
+  const last = loadLastRoom();
+  if (!last) { refreshLastRoomUI(); return false; }
+  const chosen = nameFromInputs() || last.myName;
+  if (!chosen) {
+    showLobbyErr('Pick your name first, then reopen room ' + last.roomCode + '.');
+    const el = $('joinName') || $('nameInput');
+    if (el && el.focus) el.focus();
+    return false;
+  }
+  setMyName(chosen);
+  pendingInvite = null;
+  const panel = $('invitePanel');
+  if (panel) panel.classList.add('hidden');
+  mode = 'online'; isHost = !!last.isHost;
+  roomCode = last.roomCode; roomToken = last.roomToken || '';
+  roomSessionId = last.roomSessionId || '';
+  state = sanitizeStateNames(last.state);
+  if (!state.options) state.options = {muggins:false};
+  if (!Array.isArray(state.ready)) state.ready = [false,false];
+  if (!Array.isArray(state.lastMatchHistory)) state.lastMatchHistory = [];
+  if (typeof seatComputer !== 'undefined')
+    seatComputer = !!last.isHost && !!last.seatComputer;
+  applyNameToState(isHost ? 0 : 1, myName);
+  selected.clear(); gateKey = ''; prevFx = null; prevTurnKey = '';
+  countReviewStep = (typeof last.countReviewStep === 'number') ? last.countReviewStep : null;
+  countReviewHand = (typeof last.countReviewHand === 'number') ? last.countReviewHand : null;
+  restoringOnline = true;
+  enterGame(); render();
+  setNet('Reopening room ' + roomCode + '…');
+  try { history.replaceState(null, '', roomLink()); } catch(e){}
+  if (isHost) createOnline(true);        // same code/token/session, state restored
+  else joinOnline(roomCode, true, roomToken, roomSessionId);   // rejoin + resync
+  return true;
+}
+/* Clear a room's retained messages on the relays (explicit Close /
+   replaced by a brand-new room), even from the lobby with no live
+   transport. Fire-and-forget; the local record goes either way. */
+async function clearRetainedRoom(rec) {
+  if (!rec || !rec.roomCode || !rec.roomToken) return;
+  if (!(await loadMqttLibrary())) return;
+  const t = topicsFor(rec.roomCode, rec.roomToken);
+  const clears = [rec.isHost ? t.hostPresence : t.guestPresence];
+  if (rec.isHost) { clears.push(t.discover); clears.push(t.host); }
+  MQTT_BROKERS.forEach((url, idx) => {
+    let client;
+    try {
+      client = mqtt.connect(url, {
+        clientId: 'crib-' + MQTT_APP_ID + '-close-' + rec.roomCode + '-' + idx +
+          '-' + Math.floor(Math.random() * 1e12).toString(36),
+        clean: true, connectTimeout: 8000, reconnectPeriod: 0
+      });
+    } catch(e) { return; }
+    let done = false;
+    const finish = () => { if (!done) { done = true; try { client.end(true); } catch(e){} } };
+    client.on('connect', () => {
+      let pending = clears.length;
+      clears.forEach(topic => {
+        try {
+          client.publish(topic, '', {qos: 1, retain: true}, () => {
+            if (--pending <= 0) finish();
+          });
+        } catch(e) { if (--pending <= 0) finish(); }
+      });
+      setTimeout(finish, 1500);
+    });
+    client.on('error', finish);
+    setTimeout(finish, 10000);
+  });
+}
+function closeLastRoomForGood() {
+  const last = loadLastRoom();
+  clearLastRoom();
+  if (last) clearRetainedRoom(last);
+  showLobbyErr(last ? 'Room ' + last.roomCode + ' closed for good.' : '');
+}
+/* A brand-new room replaces the last-room record (and its retained
+   messages) — unless it IS the last room being reopened. */
+function replaceLastRoomIfDifferent(code, token, sid) {
+  const last = loadLastRoom();
+  if (!last) return;
+  if (last.roomCode === code &&
+      (!token || !last.roomToken || last.roomToken === token) &&
+      (!sid || !last.roomSessionId || last.roomSessionId === sid)) return;
+  clearLastRoom();
+  clearRetainedRoom(last);
+}
+/* last-room:end */
+
 function viewer() {
   if (!state) return 0;
   if (mode === 'online') return isHost ? 0 : 1;
@@ -1116,22 +1295,116 @@ function roomLink() {
 function showLobbyErr(msg) { $('lobbyErr').innerHTML = msg ? '<div class="err">' + esc(msg) + '</div>' : ''; }
 function enterGame() { $('lobby').classList.add('hidden'); $('game').classList.remove('hidden'); }
 function leaveGame() {
+  if (mode === 'online') saveLastRoom();   // room stays reopenable for 24h
   clearSavedSession();
+  renameOpen = false; pendingRenameName = '';
   hostCodeLocked = false; restoringOnline = false;
   netSeq++; clearTimeout(aiTimer); clearTimeout(reconnectTimer); clearTimeout(connectTimer);
   hostReady = false; guestConnected = false; netRetryVisible = false; netAttempt = 0; joinStartedAt = 0;
-  destroyTransport(true);
+  destroyTransport(mode === 'online' ? 'keep' : true);
   mode = null; state = null; roomCode = ''; roomToken = ''; roomSessionId = ''; isHost = false; seatComputer = false; hintState = null; selected.clear(); gateKey = ''; clearCountReview(); prevFx = null; prevTurnKey = '';
   $('game').classList.add('hidden'); $('lobby').classList.remove('hidden');
+  refreshLastRoomUI();
   if (historyOpen) renderHistory();
   $('overlay').innerHTML = '';
   history.replaceState(null, '', location.pathname);
 }
 function saveName() {
-  myName = $('nameInput').value.trim().slice(0,16);
-  if (myName) localStorage.setItem('cribclash_name', myName);
+  setMyName(nameFromInputs());
   return myName || 'Player';
 }
+function syncNameInputs(exceptId) {
+  ['nameInput','joinName','inviteName'].forEach(id => {
+    const el = $(id);
+    if (el && id !== exceptId && el.value !== myName) el.value = myName;
+  });
+  updateInviteJoinLabel();
+}
+function setMyName(raw) {
+  myName = sanitizeName(raw);
+  try {
+    if (myName) localStorage.setItem(NAME_KEY, myName);
+    else localStorage.removeItem(NAME_KEY);
+  } catch(e) {}
+  syncNameInputs();
+  return myName;
+}
+function nameFromInputs() {
+  // Prefer whichever name field the player actually typed in.
+  for (const id of ['inviteName','joinName','nameInput']) {
+    const el = $(id);
+    if (el && sanitizeName(el.value)) return sanitizeName(el.value);
+  }
+  return myName;
+}
+function updateInviteJoinLabel() {
+  const b = $('inviteJoinBtn');
+  if (!b) return;
+  const el = $('inviteName');
+  const n = sanitizeName(el ? el.value : myName);
+  b.textContent = n ? 'Join as ' + n : 'Join game';
+}
+/* Rename in place: scoreboard, status, history entries and counting
+   labels all follow the player's chosen name. */
+function applyNameToState(player, rawName) {
+  const name = sanitizeName(rawName);
+  if (!state || !name || !Array.isArray(state.names)) return false;
+  const old = state.names[player];
+  if (old === name) return false;
+  state.names[player] = name;
+  (state.history || []).forEach(e => {
+    if (Array.isArray(e.names)) e.names[player] = name;
+    (e.counting || []).forEach(cn => {
+      if (cn.player === player) cn.label = name + (cn.isCrib ? "'s crib" : "'s hand");
+    });
+  });
+  if (state.lastCount && state.lastCount.player === player)
+    state.lastCount.label = name + (state.lastCount.step === 2 ? "'s crib" : "'s hand");
+  if (old && old !== 'Friend' && old !== 'Host') {
+    if (state.message) state.message = state.message.split(old).join(name);
+    if (state.detail) state.detail = state.detail.split(old).join(name);
+  }
+  return true;
+}
+function sanitizeStateNames(st) {
+  if (!st || !Array.isArray(st.names)) return st;
+  st.names = [sanitizeName(st.names[0]) || 'Host', sanitizeName(st.names[1]) || 'Friend'];
+  (st.history || []).concat(st.lastMatchHistory || []).forEach(e => {
+    if (Array.isArray(e.names))
+      e.names = [sanitizeName(e.names[0]) || st.names[0], sanitizeName(e.names[1]) || st.names[1]];
+    (e.counting || []).forEach(cn => {
+      if (typeof cn.player === 'number' && st.names[cn.player])
+        cn.label = st.names[cn.player] + (cn.isCrib ? "'s crib" : "'s hand");
+    });
+  });
+  if (st.lastMatchMeta && Array.isArray(st.lastMatchMeta.names))
+    st.lastMatchMeta.names = st.lastMatchMeta.names.map((n,i) => sanitizeName(n) || st.names[i]);
+  return st;
+}
+/* Mid-game rename: update locally at once, then re-sync live —
+   host broadcasts state; guest sends a rename message (presence
+   heartbeat also carries the name, so it lands either way). */
+function changeMyName(raw) {
+  const name = setMyName(raw);
+  if (!name) return '';
+  renameDraft = name;
+  if (mode === 'online' && state) {
+    applyNameToState(isHost ? 0 : 1, name);
+    if (isHost) {
+      publishPresence(true); publishDiscovery(); broadcast();
+    } else {
+      pendingRenameName = name;
+      if (roomToken && mqttConnected) {
+        publish(topics().guest, payloadBase({type:'rename', id: newMsgId(),
+          name: name, guestId: guestId}), {});
+        publishPresence(true);
+      }
+    }
+    render();
+  }
+  return name;
+}
+
 
 /* ---------- local modes ---------- */
 function startLocal(m) {
@@ -1251,7 +1524,7 @@ function startComputerWhileWaiting() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.0.2';
+const APP_VERSION = 'v1.0.3';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -1345,17 +1618,18 @@ function setNet(text, cls, retry, kind) {
   renderNet();
 }
 function failNet(text) { setNet(text, 'off', true); }
-function topics() {
-  const base = 'crib-v1/' + MQTT_APP_ID + '/' + roomCode + '-' + roomToken;
+function topicsFor(code, token) {
+  const base = 'crib-v1/' + MQTT_APP_ID + '/' + code + '-' + token;
   return {
     base: base,
-    discover: 'crib-v1/' + MQTT_APP_ID + '/discover/' + roomCode,
+    discover: 'crib-v1/' + MQTT_APP_ID + '/discover/' + code,
     host: base + '/host-to-guest',
     guest: base + '/guest-to-host',
     hostPresence: base + '/presence/host',
     guestPresence: base + '/presence/guest'
   };
 }
+function topics() { return topicsFor(roomCode, roomToken); }
 function newMsgId() {
   msgCounter++;
   return Date.now().toString(36) + '-' + msgCounter + '-' +
@@ -1540,7 +1814,19 @@ function destroyTransport(clearPresence) {
   const t = (roomCode && roomToken) ? topics() : null;
   entries.forEach(e => {
     const c = e.client;
-    if (clearPresence && e.connected && t) {
+    if (clearPresence === 'keep' && e.connected && t) {
+      // Leaving but reopenable: mark presence away, keep retained
+      // discovery/state so the same code/link works on reopen.
+      let ended = false;
+      const finish = () => { if (!ended) { ended = true; try { c.end(true); } catch(err){} } };
+      try {
+        c.publish(isHost ? t.hostPresence : t.guestPresence,
+          JSON.stringify(payloadBase({type:'presence', online:false,
+            name: myName || '', guestId: isHost ? '' : guestId})),
+          {qos: 1, retain: true}, finish);
+      } catch(err) { finish(); }
+      setTimeout(finish, 900);
+    } else if (clearPresence && e.connected && t) {
       // Clear retained presence/discovery/state so a later room with
       // the same code never resurrects this session. Flush before
       // ending — end(true) immediately can drop the clears.
@@ -1697,6 +1983,7 @@ async function createOnline(reuseCode) {
   roomToken = preserve && roomToken ? roomToken : makeToken();
   roomSessionId = preserve && roomSessionId ? roomSessionId : makeToken();
   guestId = '';
+  if (!preserve) replaceLastRoomIfDifferent(roomCode, roomToken, roomSessionId);
   hostReady = false; guestConnected = false; netAttempt = 0; brokerIdx = 0;
   guestAcked = false; guestStateReceived = false; guestSynced = false;
   helloCount = 0; lastGuestMsgAt = 0; lastHostMsgAt = 0;
@@ -1705,10 +1992,12 @@ async function createOnline(reuseCode) {
   if (!preserve) {
     if (typeof seatComputer !== 'undefined') seatComputer = false;
     state = C.newGame([myName || 'Host', 'Friend'], {muggins: !!prefs.muggins});
+    if (myName) applyNameToState(0, myName);
     attachSavedArchive();
     state.message = 'Waiting for your friend to join…';
     state.detail = 'Share the room code or link once the room is ready.';
   }
+  if (preserve && myName) applyNameToState(0, myName);
   enterGame(); render();
   setNet(restoringOnline ? 'Reconnecting to room ' + roomCode + '…'
                          : 'Connecting…', '', false, 'conn');
@@ -1729,9 +2018,10 @@ function markGuestSeen(msg) {
   if (tookOverComputer) { seatComputer = false; clearTimeout(aiTimer); }
   const wasConnected = guestConnected;
   guestConnected = true;
-  if (msg && msg.name) state.names[1] = String(msg.name).slice(0, 16);
-  if (state.phase === 'waiting') C.startGame(state);
-  if (!wasConnected || tookOverComputer) render();
+  const renamed = !!(msg && msg.name && applyNameToState(1, msg.name));
+  const started = state.phase === 'waiting';
+  if (started) C.startGame(state);
+  if (!wasConnected || tookOverComputer || renamed || started) render();
   refreshNetStatus();
 }
 function onHostMessage(topic, msg, seq) {
@@ -1750,7 +2040,7 @@ function onHostMessage(topic, msg, seq) {
   }
   if (topic !== t.guest) return;
   if (!validSession(msg)) return;
-  if (msg.type === 'hello') {
+  if (msg.type === 'hello' || msg.type === 'rename') {
     markGuestSeen(msg);
     if (msg.id) publish(t.host, payloadBase({type:'ack', ackId: msg.id}), {});
     broadcast(); render();
@@ -1788,8 +2078,28 @@ function broadcast() {
 
 /* ---------- guest ---------- */
 async function joinOnline(code, preserveState, token, sessionId) {
-  saveName();
   code = normalizeRoomCode(code);
+  if (!preserveState) {
+    // Entering your own last room code reopens it with your role,
+    // instead of joining it as a stranger (or failing).
+    const last = loadLastRoom();
+    if (last && last.roomCode === code &&
+        (!normalizeToken(token) || !last.roomToken || last.roomToken === normalizeToken(token)) &&
+        (!normalizeToken(sessionId) || !last.roomSessionId || last.roomSessionId === normalizeToken(sessionId))) {
+      reopenLastRoom();
+      return;
+    }
+    setMyName(nameFromInputs());
+    if (!myName) {
+      showLobbyErr('Pick your name first — that is what your opponent will see.');
+      const el = pendingInvite ? $('inviteName') : ($('joinName') || $('nameInput'));
+      if (el && el.focus) el.focus();
+      return;
+    }
+    replaceLastRoomIfDifferent(code, normalizeToken(token), normalizeToken(sessionId));
+  } else {
+    saveName();
+  }
   if (!isValidRoomCode(code)) {
     showLobbyErr('Enter the 6-character room code from your friend (letters and numbers, no spaces needed).');
     return;
@@ -1813,9 +2123,11 @@ async function joinOnline(code, preserveState, token, sessionId) {
   joinStartedAt = Date.now(); clearCountReview();
   if (!preserve) {
     state = C.newGame(['Host', myName || 'Friend']);
+    if (myName) applyNameToState(1, myName);
     state.message = 'Joining room ' + code + '…';
     state.detail = 'Connecting through the relay…';
   }
+  if (preserve && myName) applyNameToState(1, myName);
   enterGame(); render();
   setNet(restoringOnline ? 'Reconnecting to room ' + roomCode + '…'
                          : 'Connecting…', '', false, 'conn');
@@ -1854,6 +2166,7 @@ function adoptDiscovery(msg, seq) {
   roomToken = normalizeToken(msg.token);
   roomSessionId = normalizeToken(msg.sid) || roomSessionId;
   discoveryTs = typeof msg.ts === 'number' ? msg.ts : Date.now();
+  if (msg.host && state) applyNameToState(0, msg.host);
   if (switching) {
     // Fresher room with the same code: abandon the stale session.
     guestAcked = false; guestStateReceived = false; guestSynced = false;
@@ -1894,7 +2207,10 @@ function onGuestMessage(topic, msg, seq) {
   }
   if (topic === t.hostPresence) {
     if (!validSession(msg)) return;
-    if (msg.online) lastHostMsgAt = Date.now();
+    if (msg.online) {
+      lastHostMsgAt = Date.now();
+      if (msg.name && state && applyNameToState(0, msg.name)) render();
+    }
     return;
   }
   if (topic !== t.host) return;
@@ -1918,7 +2234,18 @@ function onGuestMessage(topic, msg, seq) {
       return;                                   // duplicate across relays
     }
     if (typeof msg.seq === 'number') lastStateSeq = msg.seq;
-    state = msg.state;
+    state = sanitizeStateNames(msg.state);
+    if (pendingRenameName) {
+      if (state.names[1] === pendingRenameName) pendingRenameName = '';
+      else {
+        // Stale state from before our rename: keep our chosen name
+        // on screen and re-send the rename until the host echoes it.
+        applyNameToState(1, pendingRenameName);
+        if (roomToken && mqttConnected)
+          publish(topics().guest, payloadBase({type:'rename', id: newMsgId(),
+            name: pendingRenameName, guestId: guestId}), {});
+      }
+    }
     guestStateReceived = true;
     guestSynced = !!(guestAcked && guestStateReceived);
     guestConnected = guestSynced;
@@ -2118,6 +2445,14 @@ function laneHTML(p) {
     '<span class="peg p' + p + '" style="left:' + pct + '%"></span></div>' +
     '<div class="pts">' + state.scores[p] + '</div></div>';
 }
+function saveRenameFromUI() {
+  const ri = $('renameInput');
+  const name = sanitizeName(ri ? ri.value : renameDraft);
+  if (!name) { if (ri && ri.focus) ri.focus(); return; }
+  renameOpen = false;
+  changeMyName(name);
+  setNet('You are now playing as ' + name + ' ✓', 'on');
+}
 function renderNet() {
   if (mode !== 'online') { $('netbar').innerHTML = ''; return; }
   const pending = isHost && !hostReady;
@@ -2126,7 +2461,12 @@ function renderNet() {
     '<span>Room <span class="code">' + (pending ? 'pending…' : esc(roomCode)) + '</span></span>' +
     (netRetryVisible ? '<button class="btn small" id="netRetry" type="button">Try again</button>' : '') +
     '<button class="btn ghost small" id="shareRoom" type="button"' + (pending ? ' disabled' : '') + '>↗ Share link</button>' +
+    '<button class="btn ghost small" id="renameBtn" type="button" title="Change your name">✏️ Name</button>' +
     '<button class="btn ghost small" id="netDiagBtn" type="button" title="Connection details">ⓘ</button></div>' +
+    (renameOpen
+      ? '<div class="rename-row"><input type="text" id="renameInput" class="name" maxlength="20" placeholder="Your name" value="' +
+        esc(renameDraft || myName) + '"><button class="btn small" id="renameSaveBtn" type="button">Save name</button></div>'
+      : '') +
     (diagExpanded ? '<div class="netdiag" id="netDiag">' + esc(netDiagText()) + '</div>' : '');
   const b = $('shareRoom');
   if (b) b.addEventListener('click', shareRoom);
@@ -2134,6 +2474,21 @@ function renderNet() {
   if (r) r.addEventListener('click', retryOnline);
   const d = $('netDiagBtn');
   if (d) d.addEventListener('click', () => { diagExpanded = !diagExpanded; renderNet(); });
+  const rnb = $('renameBtn');
+  if (rnb) rnb.addEventListener('click', () => {
+    renameOpen = !renameOpen;
+    renameDraft = myName;
+    renderNet();
+    const ri = $('renameInput');
+    if (renameOpen && ri && ri.focus) ri.focus();
+  });
+  const ri = $('renameInput');
+  if (ri) {
+    ri.addEventListener('input', () => { renameDraft = ri.value; });
+    ri.addEventListener('keydown', e => { if (e.key === 'Enter') saveRenameFromUI(); });
+  }
+  const rsb = $('renameSaveBtn');
+  if (rsb) rsb.addEventListener('click', saveRenameFromUI);
 }
 async function shareRoom() {
   if (isHost && !hostReady) { setNet('Creating room… wait for "Room ready ✓" before sharing.'); return; }
@@ -2525,7 +2880,9 @@ function render() {
 
 /* ---------- wiring ---------- */
 $('nameInput').value = myName;
+syncNameInputs();
 syncPrefUI();
+refreshLastRoomUI();
 document.addEventListener('pointerdown', unlockAudio);
 $('soundToggle').addEventListener('change', e => { prefs.sound = e.target.checked; savePrefs(); syncPrefUI(); if (prefs.sound) { unlockAudio(); playSound('score'); } });
 $('vibrateToggle').addEventListener('change', e => { prefs.vibrate = e.target.checked; savePrefs(); syncPrefUI(); if (prefs.vibrate) buzz(); });
@@ -2538,19 +2895,74 @@ document.querySelectorAll('[data-pace]').forEach(el => {
     savePrefs(); syncPaceUI();
   });
 });
-$('nameInput').addEventListener('input', () => {
-  myName = $('nameInput').value.trim().slice(0,16);
-  try {
-    if (myName) localStorage.setItem('cribclash_name', myName);
-    else localStorage.removeItem('cribclash_name');
-  } catch(e) {}
-});
-$('nameInput').addEventListener('change', saveName);
 $('modeAi').addEventListener('click', () => startLocal('ai'));
 $('modePass').addEventListener('click', () => startLocal('pass'));
 $('modeHost').addEventListener('click', createOnline);
-$('modeJoin').addEventListener('click', () => joinOnline($('joinCode').value));
-$('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinOnline($('joinCode').value); });
+function manualJoin() {
+  const code = normalizeRoomCode($('joinCode').value);
+  const last = loadLastRoom();
+  if (last && code && last.roomCode === code) { reopenLastRoom(); return; }
+  setMyName(nameFromInputs());
+  if (!myName) {
+    showLobbyErr('Pick your name first — that is what your opponent will see.');
+    const el = $('joinName') || $('nameInput');
+    if (el && el.focus) el.focus();
+    return;
+  }
+  joinOnline(code);
+}
+$('modeJoin').addEventListener('click', manualJoin);
+$('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') manualJoin(); });
+$('joinName').addEventListener('keydown', e => { if (e.key === 'Enter') manualJoin(); });
+['nameInput','joinName','inviteName'].forEach(id => {
+  const el = $(id);
+  if (!el) return;
+  el.addEventListener('input', () => {
+    myName = sanitizeName(el.value);
+    try {
+      if (myName) localStorage.setItem(NAME_KEY, myName);
+      else localStorage.removeItem(NAME_KEY);
+    } catch(e) {}
+    syncNameInputs(id);
+  });
+  el.addEventListener('change', () => setMyName(el.value));
+});
+function showInviteLanding(room, tok, sid) {
+  pendingInvite = {room: room, t: tok || '', s: sid || ''};
+  $('joinCode').value = room;
+  $('inviteRoomCode').textContent = room;
+  $('inviteName').value = myName;
+  $('inviteErr').innerHTML = '';
+  $('invitePanel').classList.remove('hidden');
+  syncNameInputs();
+  refreshLastRoomUI();
+  if (!myName) { const el = $('inviteName'); if (el && el.focus) el.focus(); }
+}
+$('inviteJoinBtn').addEventListener('click', () => {
+  if (!pendingInvite) return;
+  const name = setMyName($('inviteName').value);
+  if (!name) {
+    $('inviteErr').innerHTML = '<div class="err">Pick your name first — that is what your opponent will see.</div>';
+    $('inviteName').focus();
+    return;
+  }
+  const inv = pendingInvite;
+  pendingInvite = null;
+  $('invitePanel').classList.add('hidden');
+  joinOnline(inv.room, false, inv.t, inv.s);
+});
+$('inviteName').addEventListener('keydown', e => {
+  if (e.key === 'Enter') $('inviteJoinBtn').click();
+});
+$('inviteCancelBtn').addEventListener('click', () => {
+  pendingInvite = null;
+  $('invitePanel').classList.add('hidden');
+  $('joinCode').value = '';
+  try { history.replaceState(null, '', location.pathname); } catch(e){}
+  refreshLastRoomUI();
+});
+$('reopenLastRoomBtn').addEventListener('click', reopenLastRoom);
+$('closeLastRoomBtn').addEventListener('click', closeLastRoomForGood);
 $('quitBtn').addEventListener('click', leaveGame);
 $('historyBtn').addEventListener('click', () => { historyOpen = !historyOpen; renderHistory(); });
 $('shareBtn').addEventListener('click', async () => {
@@ -2576,8 +2988,8 @@ function restoreSavedSession(saved) {
   roomCode = saved.mode === 'online' ? saved.roomCode : '';
   roomToken = saved.mode === 'online' ? (saved.roomToken || '') : '';
   roomSessionId = saved.mode === 'online' ? (saved.roomSessionId || '') : '';
-  myName = saved.myName || myName;
-  if (myName) { $('nameInput').value = myName; try { localStorage.setItem('cribclash_name', myName); } catch(e){} }
+  myName = sanitizeName(saved.myName) || myName;
+  if (myName) { $('nameInput').value = myName; try { localStorage.setItem(NAME_KEY, myName); } catch(e){} }
   state = saved.state;
   if (!state.options) state.options = {muggins:false};
   if (!Array.isArray(state.ready)) state.ready = [false,false];
@@ -2586,6 +2998,7 @@ function restoreSavedSession(saved) {
   seatComputer = saved.mode === 'online' && !!saved.isHost && !!saved.seatComputer;
   countReviewStep = (typeof saved.countReviewStep === 'number') ? saved.countReviewStep : null;
   countReviewHand = (typeof saved.countReviewHand === 'number') ? saved.countReviewHand : null;
+  syncNameInputs();
   enterGame();
   if (mode === 'online') {
     restoringOnline = true;
@@ -2614,12 +3027,21 @@ loadMqttLibrary();
     (!roomSid || !saved.roomSessionId || saved.roomSessionId === roomSid) &&
     (!roomTok || !saved.roomToken || saved.roomToken === roomTok);
   if (room && isValidRoomCode(room) && !inviteIsSaved) {
-    $('joinCode').value = room;
-    joinOnline(room, false, roomTok, roomSid);
+    // Our own last room's link: reopen with our role, don't join as guest.
+    const last = loadLastRoom();
+    if (last && last.roomCode === room &&
+        (!roomTok || !last.roomToken || last.roomToken === roomTok) &&
+        (!roomSid || !last.roomSessionId || last.roomSessionId === roomSid)) {
+      reopenLastRoom();
+      return;
+    }
+    // Invite landing: opponent picks their name before entering.
+    showInviteLanding(room, roomTok, roomSid);
     return;
   }
   if (saved && !saved.invalid) { restoreSavedSession(saved); return; }
-  if (room) { $('joinCode').value = room; joinOnline(room, false, roomTok, roomSid); }
+  if (room) { showInviteLanding(room, roomTok, roomSid); return; }
+  refreshLastRoomUI();
 })();
 /* session-restore:end */
 </script>
