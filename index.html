@@ -303,6 +303,28 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
 #gameMenu .gm-row{display:flex;gap:8px;flex-wrap:wrap}
 #gameMenu .gm-row .btn{flex:1}
 header .ver{font-size:12px;opacity:.8;font-weight:700}
+
+/* in-game chat (v1.0.11): static sheet outside re-rendered areas so
+   board/net re-renders can never destroy the focused input (iOS). */
+.chat-fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:70;width:58px;height:58px;border-radius:50%;background:var(--gold);color:#3a2a00;font-size:27px;box-shadow:0 8px 24px rgba(0,0,0,.5);border:2px solid #ffe29a}
+.chat-fab:active{transform:translateY(2px)}
+.chat-badge{position:absolute;top:-5px;right:-5px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.chat-sheet{position:fixed;left:0;right:0;bottom:0;z-index:80;max-width:560px;margin:0 auto;background:#0a3a20;border:2px solid var(--gold);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.6);padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;max-height:72dvh}
+.chat-head{display:flex;align-items:center;gap:10px}
+.chat-head h2{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-close{background:rgba(255,255,255,.12);color:var(--cream);border:1px solid var(--line);border-radius:10px;padding:8px 13px;font-weight:800}
+.chat-msgs{overflow-y:auto;padding:10px 2px;display:flex;flex-direction:column;gap:8px;min-height:120px}
+.chat-empty{opacity:.85;text-align:center;line-height:1.5;padding:18px 10px}
+.chat-msg{max-width:82%;padding:9px 12px;border-radius:16px;line-height:1.4;word-break:break-word;background:rgba(255,255,255,.13);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:5px}
+.chat-msg.mine{align-self:flex-end;background:var(--gold);color:#3a2a00;border-color:#ffe29a;border-bottom-left-radius:16px;border-bottom-right-radius:5px}
+.chat-msg .chat-meta{display:block;font-size:11px;font-weight:800;opacity:.75;margin-bottom:2px}
+.chat-msg .chat-text{font-size:16px;white-space:pre-wrap}
+.chat-quick{display:flex;gap:7px;flex-wrap:wrap;padding:8px 0;border-top:1px dashed rgba(255,255,255,.2)}
+.chat-quick button{background:rgba(255,255,255,.12);color:var(--cream);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:15px;font-weight:700}
+.chat-quick button:active{background:var(--gold);color:#3a2a00}
+.chat-form{display:flex;gap:9px;align-items:stretch}
+.chat-form input{flex:1;min-width:0;font-size:17px;text-transform:none;letter-spacing:0;text-align:left}
+.chat-form .btn{flex:none;padding:12px 18px}
 </style>
 </head>
 <body>
@@ -311,7 +333,7 @@ header .ver{font-size:12px;opacity:.8;font-weight:700}
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
-  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.0.10 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.0.11 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
 </header>
@@ -332,7 +354,7 @@ header .ver{font-size:12px;opacity:.8;font-weight:700}
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.0.10 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.0.11 · first to 121</div>
   <div id="openErr"></div>
   <div class="home-name">
     <label for="startName">Your name</label>
@@ -432,6 +454,28 @@ header .ver{font-size:12px;opacity:.8;font-weight:700}
 </div>
 <div id="overlay"></div>
 <div id="toast" class="toast hidden" role="status"></div>
+<button id="chatBtn" class="chat-fab hidden" type="button" aria-label="Open chat">💬<span id="chatBadge" class="chat-badge hidden">0</span></button>
+<section id="chatPanel" class="chat-sheet hidden" role="dialog" aria-label="Game chat">
+  <div class="chat-head"><h2 id="chatTitle">💬 Chat</h2>
+    <button class="chat-close" id="chatCloseBtn" type="button">✕ Close</button></div>
+  <div id="chatMsgs" class="chat-msgs" aria-live="polite"></div>
+  <div class="chat-quick" id="chatQuick" aria-label="Quick messages">
+    <button type="button" data-chat-quick="👍">👍</button>
+    <button type="button" data-chat-quick="😂">😂</button>
+    <button type="button" data-chat-quick="😱">😱</button>
+    <button type="button" data-chat-quick="🔥">🔥</button>
+    <button type="button" data-chat-quick="👏">👏</button>
+    <button type="button" data-chat-quick="Good hand!">Good hand!</button>
+    <button type="button" data-chat-quick="Nice peg!">Nice peg!</button>
+    <button type="button" data-chat-quick="Good luck!">Good luck!</button>
+    <button type="button" data-chat-quick="Ouch!">Ouch!</button>
+    <button type="button" data-chat-quick="Rematch?">Rematch?</button>
+  </div>
+  <form id="chatForm" class="chat-form">
+    <input type="text" id="chatInput" maxlength="300" placeholder="Message…" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" aria-label="Chat message">
+    <button class="btn" id="chatSendBtn" type="submit">Send</button>
+  </form>
+</section>
 <div id="renameModal" class="name-modal hidden" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
   <form id="renameForm" class="name-sheet">
     <h2 id="renameTitle">✏️ Your name</h2>
@@ -1078,6 +1122,7 @@ function playSound(kind) {
     if (kind === 'card') { tone(520, t, 0.07, 'triangle', 0.06); tone(760, t + 0.04, 0.06, 'triangle', 0.05); }
     else if (kind === 'peg') { tone(1180, t, 0.05, 'square', 0.05); }
     else if (kind === 'score') { tone(880, t, 0.12, 'sine', 0.12); tone(1318, t + 0.09, 0.16, 'sine', 0.12); }
+    else if (kind === 'chat') { tone(1046, t, 0.09, 'sine', 0.08); tone(1568, t + 0.07, 0.11, 'sine', 0.08); }
     else if (kind === 'win') { [523,659,784,1046].forEach((f,i) => tone(f, t + i*0.13, 0.28, 'triangle', 0.14)); }
   } catch(e) {}
 }
@@ -1483,6 +1528,7 @@ function repairSavedRecord(g) {
   g.roomToken = normalizeToken(g.roomToken);
   g.roomSessionId = normalizeToken(g.roomSessionId);
   g.myName = sanitizeName(g.myName);
+  g.chat = sanitizeChatRecord(g.chat);
   if (typeof g.savedAt !== 'number') g.savedAt = Date.now();
   g.id = savedGameIdFor(g);
   return g;
@@ -1542,7 +1588,8 @@ function persistSession() {
       roomSessionId: (typeof roomSessionId !== 'undefined' ? roomSessionId : '') || '',
       myName: myName || '', state: state,
       countReviewStep: countReviewStep, countReviewHand: countReviewHand,
-      seatComputer: (typeof seatComputer !== 'undefined' ? !!seatComputer : false)
+      seatComputer: (typeof seatComputer !== 'undefined' ? !!seatComputer : false),
+      chat: chatRecord()
     };
     localStorage.setItem(SESSION_KEY, JSON.stringify(rec));
     upsertSavedGame(rec);   // starting a new game never overwrites others
@@ -1581,7 +1628,8 @@ function saveLastRoom() {
       roomToken: roomToken || '', roomSessionId: roomSessionId || '',
       myName: myName || '', state: state,
       countReviewStep: countReviewStep, countReviewHand: countReviewHand,
-      seatComputer: (typeof seatComputer !== 'undefined' ? !!seatComputer : false)
+      seatComputer: (typeof seatComputer !== 'undefined' ? !!seatComputer : false),
+      chat: chatRecord()
     }));
   } catch(e) {}
 }
@@ -1638,6 +1686,7 @@ function reopenLastRoom() {
   if (typeof seatComputer !== 'undefined')
     seatComputer = !!last.isHost && !!last.seatComputer;
   applyNameToState(isHost ? 0 : 1, myName);
+  loadChatRecord(last.chat, currentGameId);
   selected.clear(); gateKey = ''; prevFx = null; prevTurnKey = '';
   countReviewStep = (typeof last.countReviewStep === 'number') ? last.countReviewStep : null;
   countReviewHand = (typeof last.countReviewHand === 'number') ? last.countReviewHand : null;
@@ -1725,13 +1774,16 @@ function enterGame(explicit) {
   if (explicit) explicitEntry = true;
   if (!explicitEntry) { showOpenScreen(); return; } // never auto-drop into a room
   const o = $('openScreen'); if (o) o.classList.add('hidden'); $('lobby').classList.add('hidden'); $('game').classList.remove('hidden');
+  syncChatUI();
 }
 function showLobby() {
+  closeChat();
   const o = $('openScreen'); if (o) o.classList.add('hidden');
   $('game').classList.add('hidden'); $('lobby').classList.remove('hidden');
   refreshLastRoomUI();
 }
 function showOpenScreen() {
+  closeChat();
   explicitEntry = false;
   openMenuPanel = '';
   $('game').classList.add('hidden'); $('lobby').classList.add('hidden');
@@ -1922,6 +1974,7 @@ function leaveGame() {
   destroyTransport(mode === 'online' ? 'keep' : true);
   mode = null; state = null; roomCode = ''; roomToken = ''; roomSessionId = ''; isHost = false; seatComputer = false; hintState = null; selected.clear(); gateKey = ''; clearCountReview(); prevFx = null; prevTurnKey = '';
   currentGameId = '';
+  clearChatContext();
   showOpenScreen();
   if (historyOpen) renderHistory();
   $('overlay').innerHTML = '';
@@ -2038,6 +2091,7 @@ function startLocal(m) {
   attachSavedArchive();
   C.startGame(state);
   selected.clear(); gateKey = ''; clearCountReview();
+  loadChatRecord(null, currentGameId);
   enterGame(true); render(); scheduleAI();
 }
 
@@ -2143,7 +2197,7 @@ function startComputerWhileWaiting() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.0.10';
+const APP_VERSION = 'v1.0.11';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -2571,6 +2625,7 @@ function connectBrokers(seq) {
         scheduleHello(seq, true);
         flushPendingActions();                   // queued moves go out in order
       }
+      flushPendingChat();
       startHeartbeat(seq);
       refreshNetStatus();
       render();
@@ -2657,6 +2712,8 @@ async function createOnline(reuseCode) {
     state.detail = 'Share the room code or link once the room is ready.';
   }
   if (preserve && myName) applyNameToState(0, myName);
+  if (!preserve) loadChatRecord(null, currentGameId);
+  else chatGameId = currentGameId;
   enterGame(true); render();
   setNet(restoringOnline ? 'Reconnecting to room ' + roomCode + '…'
                          : 'Connecting…', '', false, 'conn');
@@ -2705,6 +2762,17 @@ function onHostMessage(topic, msg, seq) {
   }
   if (topic !== t.guest) return;
   if (!validSession(msg)) return;
+  if (msg.type === 'chat') {
+    markGuestSeen(msg);
+    receiveChat(msg, 1);
+    if (msg.id) publish(t.host, payloadBase({type:'ack', ackId: msg.id, chatAck: true}), {});
+    return;
+  }
+  if (msg.type === 'ack') {
+    markGuestSeen(msg);
+    if (msg.ackId) markChatDelivered(msg.ackId);
+    return;
+  }
   if (msg.type === 'hello' || msg.type === 'rename') {
     markGuestSeen(msg);
     if (msg.id) publish(t.host, payloadBase({type:'ack', ackId: msg.id}), {});
@@ -2794,6 +2862,8 @@ async function joinOnline(code, preserveState, token, sessionId) {
     state.detail = 'Connecting through the relay…';
   }
   if (preserve && myName) applyNameToState(1, myName);
+  if (!preserve) loadChatRecord(null, currentGameId);
+  else chatGameId = currentGameId;
   enterGame(true); render();
   setNet(restoringOnline ? 'Reconnecting to room ' + roomCode + '…'
                          : 'Connecting…', '', false, 'conn');
@@ -2894,7 +2964,15 @@ function onGuestMessage(topic, msg, seq) {
   lastHostMsgAt = Date.now();
   opponentAwaySince = 0;
   noteOpponentVersion(msg.ver);
+  if (msg.type === 'chat') {
+    receiveChat(msg, 0);
+    if (msg.id) publish(t.guest, payloadBase({type:'ack', ackId: msg.id,
+      chatAck: true, guestId: guestId, name: myName || 'Friend'}), {});
+    refreshNetStatus();
+    return;
+  }
   if (msg.type === 'ack') {
+    if (msg.ackId) markChatDelivered(msg.ackId);
     if (msg.ackId && pendingActions[msg.ackId]) {
       clearTimeout(pendingActions[msg.ackId].timer);
       delete pendingActions[msg.ackId];
@@ -3442,6 +3520,7 @@ function render() {
   persistSession();
   if (historyOpen) renderHistory();
   renderNet();
+  syncChatUI();
   $('board').innerHTML = '<div class="scoreboard">' +
     '<div><div class="sname">' + esc(state.names[0]) + (state.dealer === 0 && state.phase !== 'waiting' ? ' 🂡' : '') + '</div><div class="sscore">' + state.scores[0] + '</div></div>' +
     '<div class="smid">First to<br>121' + (state.handNumber ? '<br>Hand ' + state.handNumber : '') + '</div>' +
@@ -3727,6 +3806,290 @@ function render() {
   });
 }
 
+
+/* ---------- in-game chat ----------
+   Online: chat rides the existing MQTT room topics (host-to-guest /
+   guest-to-host) with message ids — duplicates across relays are
+   deduped, receivers ack, senders resend until acked (resend-safe).
+   Conversation persists inside the saved-game record, so resume /
+   refresh / reopen keeps it (cap 200). Vs Computer: emotes and
+   messages get occasional canned replies. Pass & Play: no chat. */
+const CHAT_MAX = 200;
+const CHAT_MAX_LEN = 300;
+let chatMessages = [];       // [{id, from, name, text, ts, delivered}]
+let chatUnread = 0;
+let chatOpen = false;
+let chatGameId = '';
+let seenChatIds = {};
+let pendingChat = {};        // id -> timer (own unacked online messages)
+let aiChatTimer = null;
+
+function sanitizeChatText(raw) {
+  return String(raw == null ? '' : raw)
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX_LEN);
+}
+function sanitizeChatMessage(m) {
+  if (!m || typeof m !== 'object') return null;
+  const text = sanitizeChatText(m.text);
+  if (!text) return null;
+  const id = String(m.id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+  if (!id) return null;
+  return {
+    id: id,
+    from: m.from === 1 ? 1 : 0,
+    name: sanitizeName(m.name) || (m.from === 1 ? 'Friend' : 'Host'),
+    text: text,
+    ts: (typeof m.ts === 'number' && isFinite(m.ts)) ? m.ts : Date.now(),
+    delivered: !!m.delivered
+  };
+}
+function sanitizeChatRecord(rec) {
+  const out = {messages: [], unread: 0};
+  if (!rec || typeof rec !== 'object') return out;
+  const seen = {};
+  (Array.isArray(rec.messages) ? rec.messages : []).forEach(m => {
+    const clean = sanitizeChatMessage(m);
+    if (clean && !seen[clean.id]) { seen[clean.id] = true; out.messages.push(clean); }
+  });
+  out.messages.sort((a,b) => a.ts - b.ts);
+  out.messages = out.messages.slice(-CHAT_MAX);
+  out.unread = Math.max(0, Math.min(CHAT_MAX,
+    (typeof rec.unread === 'number' && isFinite(rec.unread)) ? Math.floor(rec.unread) : 0));
+  return out;
+}
+function chatRecord() {
+  return {messages: chatMessages.slice(-CHAT_MAX), unread: chatUnread};
+}
+function loadChatRecord(rec, gameId) {
+  Object.keys(pendingChat).forEach(id => clearTimeout(pendingChat[id]));
+  pendingChat = {};
+  clearTimeout(aiChatTimer); aiChatTimer = null;
+  const clean = sanitizeChatRecord(rec);
+  chatMessages = clean.messages;
+  chatUnread = clean.unread;
+  chatGameId = gameId || '';
+  seenChatIds = {};
+  chatMessages.forEach(m => { seenChatIds[m.id] = true; });
+  chatOpen = false;
+  renderChatMessages();
+  syncChatUI();
+  // Own undelivered online messages resume resending on reconnect.
+  if (mode === 'online') chatMessages.forEach(m => {
+    if (m.from === (isHost ? 0 : 1) && !m.delivered) armPendingChat(m.id);
+  });
+}
+function clearChatContext() {
+  Object.keys(pendingChat).forEach(id => clearTimeout(pendingChat[id]));
+  pendingChat = {};
+  clearTimeout(aiChatTimer); aiChatTimer = null;
+  chatMessages = []; chatUnread = 0; chatGameId = ''; seenChatIds = {};
+  chatOpen = false;
+  renderChatMessages();
+  syncChatUI();
+}
+function chatAvailable() {
+  return !!state && (mode === 'online' || mode === 'ai') &&
+    !$('game').classList.contains('hidden');
+}
+function chatOpponentName() {
+  if (!state || !Array.isArray(state.names)) return 'Chat';
+  const me = mode === 'online' ? (isHost ? 0 : 1) : 0;
+  return state.names[1 - me] || 'Friend';
+}
+function syncChatUI() {
+  const btn = $('chatBtn'), badge = $('chatBadge'), panel = $('chatPanel');
+  if (!btn) return;
+  const show = chatAvailable();
+  btn.classList.toggle('hidden', !show);
+  if (!show && chatOpen) { chatOpen = false; if (panel) panel.classList.add('hidden'); }
+  if (badge) {
+    badge.textContent = chatUnread > 99 ? '99+' : String(chatUnread);
+    badge.classList.toggle('hidden', !chatUnread);
+  }
+  btn.setAttribute('aria-label', chatUnread
+    ? 'Open chat, ' + chatUnread + ' unread' : 'Open chat');
+  const title = $('chatTitle');
+  if (title && show) title.textContent = '💬 Chat with ' + chatOpponentName();
+}
+function chatTimeText(ts) {
+  try {
+    return new Date(ts).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  } catch(e) { return ''; }
+}
+function renderChatMessages() {
+  const box = $('chatMsgs');
+  if (!box) return;
+  const me = mode === 'online' ? (isHost ? 0 : 1) : 0;
+  if (!chatMessages.length) {
+    box.innerHTML = '<div class="chat-empty">No messages yet — say hello, ' +
+      'or tap a quick emote below. 👋</div>';
+    return;
+  }
+  box.innerHTML = chatMessages.map(m =>
+    '<div class="chat-msg' + (m.from === me ? ' mine' : '') + '">' +
+    '<span class="chat-meta">' + esc(m.name) + ' · ' + esc(chatTimeText(m.ts)) +
+    (m.from === me && mode === 'online' && !m.delivered ? ' · sending…' : '') +
+    '</span><span class="chat-text">' + esc(m.text) + '</span></div>'
+  ).join('');
+  box.scrollTop = box.scrollHeight;
+}
+function openChat() {
+  if (!chatAvailable()) return;
+  chatOpen = true;
+  chatUnread = 0;
+  const panel = $('chatPanel');
+  if (panel) panel.classList.remove('hidden');
+  renderChatMessages();
+  syncChatUI();
+  persistSession();
+  const input = $('chatInput');
+  if (input && input.focus) input.focus();   // in tap handler: iOS keyboard
+}
+function closeChat() {
+  chatOpen = false;
+  const panel = $('chatPanel');
+  if (panel) panel.classList.add('hidden');
+  const input = $('chatInput');
+  if (input && input.blur) input.blur();
+  syncChatUI();
+}
+function addChatMessage(msg, opts) {
+  opts = opts || {};
+  if (!msg || seenChatIds[msg.id]) return false;   // dedupe across relays
+  seenChatIds[msg.id] = true;
+  chatMessages.push(msg);
+  chatMessages.sort((a,b) => a.ts - b.ts);
+  if (chatMessages.length > CHAT_MAX) {
+    const dropped = chatMessages.splice(0, chatMessages.length - CHAT_MAX);
+    dropped.forEach(m => { delete seenChatIds[m.id]; });
+  }
+  if (opts.incoming && !chatOpen) {
+    chatUnread++;
+    playSound('chat');       // respects sound toggle
+    buzz();                  // respects vibration toggle
+  }
+  renderChatMessages();
+  syncChatUI();
+  persistSession();          // conversation lives in the saved game
+  return true;
+}
+function publishChat(msg) {
+  if (mode !== 'online' || !roomToken || !mqttConnected) return false;
+  const t = topics();
+  return publish(isHost ? t.host : t.guest,
+    payloadBase({type:'chat', id: msg.id, chat: msg,
+      name: msg.name, guestId: isHost ? '' : guestId}), {});
+}
+function armPendingChat(id) {
+  clearTimeout(pendingChat[id]);
+  pendingChat[id] = setTimeout(() => {
+    const msg = chatMessages.find(m => m.id === id);
+    if (!msg || msg.delivered || mode !== 'online') { delete pendingChat[id]; return; }
+    publishChat(msg);        // resend till ack; receiver dedupes by id
+    armPendingChat(id);
+  }, 3000);
+}
+function flushPendingChat() {
+  if (mode !== 'online') return;
+  chatMessages.forEach(m => {
+    if (m.from === (isHost ? 0 : 1) && !m.delivered) {
+      publishChat(m);
+      armPendingChat(m.id);
+    }
+  });
+}
+function markChatDelivered(id) {
+  const msg = chatMessages.find(m => m.id === id);
+  if (pendingChat[id]) { clearTimeout(pendingChat[id]); delete pendingChat[id]; }
+  if (msg && !msg.delivered) {
+    msg.delivered = true;
+    renderChatMessages();
+    persistSession();
+  }
+}
+function receiveChat(payload, fromPlayer) {
+  const raw = (payload && payload.chat) || {};
+  const msg = sanitizeChatMessage({
+    id: payload && payload.id,
+    from: fromPlayer,
+    name: raw.name || (payload && payload.name) ||
+      (state && state.names ? state.names[fromPlayer] : ''),
+    text: raw.text,
+    ts: (typeof raw.ts === 'number') ? raw.ts : (payload && payload.ts),
+    delivered: true
+  });
+  if (!msg) return false;
+  return addChatMessage(msg, {incoming: true});
+}
+const AI_CHAT_REPLIES = {
+  '👍': ['👍', 'Right back at you.'],
+  '😂': ['😂', 'Ha!'],
+  '😱': ['😱', 'I know, right?'],
+  '🔥': ['🔥', 'Heating up!'],
+  '👏': ['👏', 'Thank you, thank you.'],
+  'Good hand!': ['Thanks! Yours wasn\'t bad either.', '👍'],
+  'Nice peg!': ['Thanks — I saw that coming.', '😎'],
+  'Good luck!': ['You too! 🍀', 'May the best pegger win.'],
+  'Ouch!': ['😬 Sorry about that one.', 'That one stung, eh?'],
+  'Rematch?': ['Absolutely — finish this one first. 🏆', 'You\'re on!']
+};
+const AI_CHAT_GENERIC = ['Ha!', 'Good game so far.', 'Watch that crib…',
+  'Pegging is where it\'s won. 😎', 'Nice one.', 'We\'ll see who gets to 121 first!'];
+function maybeAiChatReply(text) {
+  const known = AI_CHAT_REPLIES[text];
+  const chance = known ? 0.75 : 0.35;
+  if (Math.random() > chance) return;
+  const gameId = chatGameId;
+  clearTimeout(aiChatTimer);
+  aiChatTimer = setTimeout(() => {
+    if (mode !== 'ai' || chatGameId !== gameId) return;
+    const pool = known || AI_CHAT_GENERIC;
+    addChatMessage({
+      id: newMsgId(), from: 1, name: 'Computer',
+      text: pool[Math.floor(Math.random() * pool.length)],
+      ts: Date.now(), delivered: true
+    }, {incoming: true});
+  }, 700 + Math.floor(Math.random() * 800));
+}
+function sendChat(rawText) {
+  const text = sanitizeChatText(rawText);
+  if (!text || !chatAvailable()) return false;
+  const me = mode === 'online' ? (isHost ? 0 : 1) : 0;
+  const msg = {
+    id: newMsgId(), from: me,
+    name: sanitizeName(myName) || (state.names && state.names[me]) || 'You',
+    text: text, ts: Date.now(),
+    delivered: mode !== 'online'
+  };
+  if (!addChatMessage(msg)) return false;
+  if (mode === 'online') {
+    publishChat(msg);        // queued by resend timer if offline
+    armPendingChat(msg.id);
+  } else if (mode === 'ai') {
+    maybeAiChatReply(text);
+  }
+  return true;
+}
+(function wireChat() {
+  const btn = $('chatBtn'), panel = $('chatPanel'), form = $('chatForm'),
+    input = $('chatInput'), close = $('chatCloseBtn');
+  if (btn) btn.addEventListener('click', () => { chatOpen ? closeChat() : openChat(); });
+  if (close) close.addEventListener('click', closeChat);
+  if (form) form.addEventListener('submit', e => {
+    e.preventDefault();
+    if (sendChat(input ? input.value : '')) {
+      if (input) { input.value = ''; input.focus(); }  // keep keyboard up
+    }
+  });
+  document.querySelectorAll('[data-chat-quick]').forEach(b => {
+    b.addEventListener('click', () => sendChat(b.getAttribute('data-chat-quick')));
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && chatOpen) closeChat();
+  });
+})();
+
 /* ---------- wiring ---------- */
 syncNameInputs();
 syncPrefUI();
@@ -3835,6 +4198,7 @@ function restoreSavedSession(saved) {
   countReviewStep = (typeof saved.countReviewStep === 'number') ? saved.countReviewStep : null;
   countReviewHand = (typeof saved.countReviewHand === 'number') ? saved.countReviewHand : null;
   syncNameInputs();
+  loadChatRecord(saved.chat, currentGameId);
   enterGame(true);
   if (mode === 'online') {
     restoringOnline = true;
