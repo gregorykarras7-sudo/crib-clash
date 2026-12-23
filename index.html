@@ -374,9 +374,9 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
-  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.2 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.3 · first to 121</div></div>
   <div class="sp"></div>
-  <button class="btn ghost small" id="musicBtn" type="button" aria-label="Background music on/off" title="Calm background music">🎵 Music</button>
+  <button class="btn ghost small" id="musicBtn" type="button" aria-label="Background music: Calm Piano. Tap to change style" title="Background music — tap to cycle: Calm Piano, Cabin Guitar, Night Jazz, Off">🎵 Piano</button>
   <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
 </header>
 <div id="gameMenu" class="hidden">
@@ -396,7 +396,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.1.2 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.1.3 · first to 121</div>
   <div id="openErr"></div>
   <div class="home-name">
     <label for="startName">Your name</label>
@@ -447,7 +447,11 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
   <div id="settingsPanel" class="menu-panel hidden">
     <h3>⚙️ Settings</h3>
     <label class="settings-row"><input type="checkbox" id="openSoundToggle"> 🔊 Sound</label>
-    <label class="settings-row"><input type="checkbox" id="openMusicToggle"> 🎵 Calm background music</label>
+    <p style="margin:12px 0 4px;font-weight:800">🎵 Background music</p>
+    <label class="settings-row"><input type="radio" name="musicStyle" value="off"> 🔇 Off</label>
+    <label class="settings-row"><input type="radio" name="musicStyle" value="piano"> 🎹 Calm Piano</label>
+    <label class="settings-row"><input type="radio" name="musicStyle" value="cabin"> 🎸 Cabin Guitar</label>
+    <label class="settings-row"><input type="radio" name="musicStyle" value="jazz"> 🎷 Night Jazz</label>
     <label class="settings-row"><input type="checkbox" id="openVibrateToggle"> 📳 Vibrate on my turn</label>
     <label class="settings-row"><input type="checkbox" id="openMugginsToggle"> 🃏 Muggins (claim your count)</label>
     <p style="margin:12px 0 4px;font-weight:800">🤖 Computer pace</p>
@@ -1260,7 +1264,7 @@ let pendingInvite = null;   // invite link waiting for guest to pick a name
 let renameOpen = false, renameDraft = '', pendingRenameName = '';
 let claimDraft = '', claimDraftKey = '';
 /* quickwins:start — prefs, sound, vibration, sort (headless-tested) */
-let prefs = {sound:true, vibrate:true, sort:'rank', muggins:false, pace:'friendly', music:true, playerCount:2};
+let prefs = {sound:true, vibrate:true, sort:'rank', muggins:false, pace:'friendly', music:true, musicStyle:'piano', playerCount:2};
 const AI_PACE_DELAYS = {
   relaxed:  {discard:1600, peg:1900, claim:2200},
   friendly: {discard:800,  peg:950,  claim:1100},
@@ -1277,7 +1281,15 @@ function syncPaceUI() {
     el.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
 }
-try { Object.assign(prefs, JSON.parse(localStorage.getItem('cribclash_prefs_v1') || '{}')); } catch(e) {}
+try {
+  const storedPrefs = JSON.parse(localStorage.getItem('cribclash_prefs_v1') || '{}');
+  Object.assign(prefs, storedPrefs);
+  // Migrate the old on/off music toggle to a style choice: only a
+  // stored style counts — the default above must not mask music:false.
+  if (['off','piano','cabin','jazz'].indexOf(storedPrefs.musicStyle) < 0)
+    prefs.musicStyle = storedPrefs.music === false ? 'off' : 'piano';
+} catch(e) {}
+prefs.music = prefs.musicStyle !== 'off';
 chosenCount = [2,3,4].indexOf(prefs.playerCount) >= 0 ? prefs.playerCount : 2;
 function savePrefs() { try { localStorage.setItem('cribclash_prefs_v1', JSON.stringify(prefs)); } catch(e) {} }
 let audioCtx = null, audioUnlocked = false;
@@ -1320,49 +1332,133 @@ function buzz() {
   } catch(e) {}
   return false;
 }
-/* Calm generative background music: soft plucked notes over a gentle
-   chord progression (Cmaj7 – Am7 – Fmaj7 – G6), pure WebAudio, no
-   files. Starts only after a user tap (autoplay rules), low volume,
-   pauses when the tab is hidden. 🎵 toggle persisted in prefs. */
+/* Calm generative background music — three styles, pure WebAudio,
+   no files. Starts only after a user tap (autoplay rules), low
+   volume, pauses when the tab is hidden. 🎵 header button cycles
+   Calm Piano → Cabin Guitar → Night Jazz → Off; Settings has the
+   same choice as a radio list. Choice persisted in prefs. */
 let musicTimer = null, musicStep = 0, musicGain = null, musicStarted = false;
-const MUSIC_CHORDS = [
-  [261.63, 329.63, 392.00, 493.88],   // Cmaj7
-  [220.00, 261.63, 329.63, 392.00],   // Am7
-  [174.61, 220.00, 261.63, 329.63],   // Fmaj7
-  [196.00, 246.94, 293.66, 329.63]    // G6
-];
-const MUSIC_MELODY = [0,-1,2,-1, 3,-1,2,1, 0,-1,2,-1, 1,-1,-1,-1];
-function musicNote(freq, t, dur, vol) {
+const MUSIC_STYLE_ORDER = ['piano', 'cabin', 'jazz', 'off'];
+const MUSIC_STYLE_LABELS = {
+  off:   {btn:'🔇 Off',   name:'Off'},
+  piano: {btn:'🎵 Piano', name:'Calm Piano'},
+  cabin: {btn:'🎸 Cabin', name:'Cabin Guitar'},
+  jazz:  {btn:'🎷 Jazz',  name:'Night Jazz'}
+};
+const MUSIC_STYLES = {
+  // Soft piano-ish notes over Cmaj7 – Am7 – Fmaj7 – G6.
+  piano: {
+    interval: 460,   // ~65bpm eighth notes
+    chords: [
+      [261.63, 329.63, 392.00, 493.88],   // Cmaj7
+      [220.00, 261.63, 329.63, 392.00],   // Am7
+      [174.61, 220.00, 261.63, 329.63],   // Fmaj7
+      [196.00, 246.94, 293.66, 329.63]    // G6
+    ],
+    melody: [0,-1,2,-1, 3,-1,2,1, 0,-1,2,-1, 1,-1,-1,-1]
+  },
+  // Warm plucked arpeggios over G – C – Em – D, cabin-porch feel.
+  cabin: {
+    interval: 430,
+    chords: [
+      [196.00, 246.94, 293.66, 392.00],   // G
+      [261.63, 329.63, 392.00, 523.25],   // C
+      [164.81, 246.94, 329.63, 392.00],   // Em
+      [146.83, 220.00, 293.66, 369.99]    // D
+    ],
+    arp: [0,1,2,3, 2,1,2,3, 0,1,2,3, 2,3,2,1]
+  },
+  // Soft late-night chords, walking-ish bass, faint brushes:
+  // Dm9 – G13 – Cmaj9 – A7.
+  jazz: {
+    interval: 540,
+    chords: [
+      [146.83, 220.00, 261.63, 329.63],   // Dm9
+      [196.00, 246.94, 329.63, 349.23],   // G13
+      [130.81, 196.00, 246.94, 293.66],   // Cmaj9
+      [110.00, 207.65, 261.63, 329.63]    // A7
+    ],
+    walk: [0, 2, 1, 3]   // bass chord-tone per quarter note
+  }
+};
+function musicStyle() {
+  return MUSIC_STYLES[prefs.musicStyle] ? prefs.musicStyle : 'off';
+}
+function musicNote(freq, t, dur, vol, opts) {
   if (!audioCtx || !musicGain) return;
+  opts = opts || {};
   const o = audioCtx.createOscillator(), o2 = audioCtx.createOscillator();
   const g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
-  o.type = 'sine'; o.frequency.value = freq;
+  o.type = opts.type || 'sine'; o.frequency.value = freq;
   o2.type = 'triangle'; o2.frequency.value = freq * 2;
-  f.type = 'lowpass'; f.frequency.value = 1400;
+  f.type = 'lowpass'; f.frequency.value = opts.cutoff || 1400;
   g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vol, t + 0.03);
+  g.gain.linearRampToValueAtTime(vol, t + (opts.attack || 0.03));
   g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-  const g2 = audioCtx.createGain(); g2.gain.value = 0.25;
+  const g2 = audioCtx.createGain(); g2.gain.value = opts.harmonic == null ? 0.25 : opts.harmonic;
   o.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(musicGain);
   o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
 }
+function musicBrush(t, vol) {
+  // Faint filtered-noise brush sweep for Night Jazz.
+  if (!audioCtx || !musicGain || !audioCtx.createBuffer) return;
+  try {
+    const len = Math.floor(audioCtx.sampleRate * 0.18);
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 5200; f.Q.value = 0.7;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.18);
+    src.connect(f); f.connect(g); g.connect(musicGain);
+    src.start(t); src.stop(t + 0.2);
+  } catch(e) {}
+}
 function musicTick() {
-  if (!prefs.music || !audioCtx || document.hidden) return;
-  const bar = Math.floor(musicStep / 16) % MUSIC_CHORDS.length;
-  const chord = MUSIC_CHORDS[bar];
+  const style = musicStyle();
+  if (style === 'off' || !audioCtx || document.hidden) return;
+  const cfg = MUSIC_STYLES[style];
+  const bar = Math.floor(musicStep / 16) % cfg.chords.length;
+  const chord = cfg.chords[bar];
   const pos = musicStep % 16;
-  const t = audioCtx.currentTime + 0.05;
-  if (pos === 0) {  // soft bass root + gentle chord pad
-    musicNote(chord[0] / 2, t, 3.6, 0.16);
-    chord.forEach((fr, i) => musicNote(fr, t + i * 0.04, 3.4, 0.045));
+  let t = audioCtx.currentTime + 0.05;
+  if (style === 'jazz' && pos % 2 === 1) t += 0.07;   // gentle swing
+  if (style === 'piano') {
+    if (pos === 0) {  // soft bass root + gentle chord pad
+      musicNote(chord[0] / 2, t, 3.6, 0.16);
+      chord.forEach((fr, i) => musicNote(fr, t + i * 0.04, 3.4, 0.045));
+    }
+    const m = cfg.melody[pos];
+    if (m >= 0) musicNote(chord[m] * 2, t, 1.6, 0.07);
+    if (pos === 8) musicNote(chord[1], t, 2.2, 0.05);
+  } else if (style === 'cabin') {
+    const pluck = {type:'triangle', cutoff:2200, attack:0.008, harmonic:0.12};
+    if (pos === 0 || pos === 8) musicNote(chord[0] / 2, t, 2.4, 0.15, pluck);  // thumb bass
+    if (pos === 4 || pos === 12) musicNote(chord[2] / 2, t, 1.8, 0.08, pluck);
+    musicNote(chord[cfg.arp[pos]], t, 1.1, 0.065, pluck);                     // fingerpicked arp
+    if (pos === 14) musicNote(chord[3] * 2, t, 1.4, 0.035, pluck);            // little sparkle
+  } else if (style === 'jazz') {
+    const soft = {type:'sine', cutoff:1100, attack:0.06, harmonic:0.15};
+    if (pos % 4 === 0) {  // walking-ish bass, one note per beat
+      const toneIdx = cfg.walk[(pos / 4) | 0];
+      musicNote(chord[toneIdx] / 2, t, 1.5, 0.14, soft);
+    }
+    if (pos === 4 || pos === 12)  // soft chord stab, off the beat
+      chord.slice(1).forEach((fr, i) => musicNote(fr, t + i * 0.03, 2.0, 0.04, soft));
+    if (pos === 0) musicNote(chord[3] * 2, t, 2.4, 0.035, soft);  // sparse top note
+    if (pos % 4 === 2) musicBrush(t, 0.018);                      // brushes
   }
-  const m = MUSIC_MELODY[pos];
-  if (m >= 0) musicNote(chord[m] * 2, t, 1.6, 0.07);
-  if (pos === 8) musicNote(chord[1], t, 2.2, 0.05);
   musicStep++;
 }
+function musicIntervalMs() {
+  const cfg = MUSIC_STYLES[musicStyle()];
+  return cfg ? cfg.interval : 460;
+}
 function startMusic() {
-  if (!prefs.music || musicStarted) { syncMusicUI(); return; }
+  if (musicStyle() === 'off' || musicStarted) { syncMusicUI(); return; }
   unlockAudio();
   if (!audioCtx) { syncMusicUI(); return; }
   try {
@@ -1376,7 +1472,7 @@ function startMusic() {
   musicStarted = true;
   musicTick();
   clearInterval(musicTimer);
-  musicTimer = setInterval(musicTick, 460);   // ~65bpm eighth notes
+  musicTimer = setInterval(musicTick, musicIntervalMs());
   syncMusicUI();
 }
 function stopMusic() {
@@ -1385,21 +1481,39 @@ function stopMusic() {
   syncMusicUI();
 }
 function syncMusicUI() {
+  const style = MUSIC_STYLE_LABELS[prefs.musicStyle] ? prefs.musicStyle : 'off';
   const b = $('musicBtn');
-  if (b) b.textContent = prefs.music ? '🎵 Music' : '🔇 Music';
-  const t = $('openMusicToggle');
-  if (t) t.checked = !!prefs.music;
+  if (b) {
+    b.textContent = MUSIC_STYLE_LABELS[style].btn;
+    b.setAttribute('aria-label', 'Background music: ' + MUSIC_STYLE_LABELS[style].name + '. Tap to change style');
+    b.title = 'Background music: ' + MUSIC_STYLE_LABELS[style].name +
+      ' — tap to cycle Calm Piano, Cabin Guitar, Night Jazz, Off';
+  }
+  document.querySelectorAll('input[name="musicStyle"]').forEach(el => {
+    el.checked = el.value === style;
+  });
 }
-function setMusic(on) {
-  prefs.music = !!on; savePrefs();
-  if (prefs.music) startMusic(); else stopMusic();
+function setMusicStyle(style) {
+  if (!MUSIC_STYLE_LABELS[style]) style = 'off';
+  prefs.musicStyle = style;
+  prefs.music = style !== 'off';
+  savePrefs();
+  stopMusic();
+  musicStep = 0;
+  if (style !== 'off') startMusic();
   syncMusicUI();
 }
+function cycleMusic() {
+  const cur = MUSIC_STYLE_LABELS[prefs.musicStyle] ? prefs.musicStyle : 'off';
+  const next = MUSIC_STYLE_ORDER[(MUSIC_STYLE_ORDER.indexOf(cur) + 1) % MUSIC_STYLE_ORDER.length];
+  setMusicStyle(next);
+}
+function setMusic(on) { setMusicStyle(on ? 'piano' : 'off'); }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { clearInterval(musicTimer); musicTimer = null; }
-  else if (prefs.music && musicStarted && !musicTimer) {
+  else if (musicStyle() !== 'off' && musicStarted && !musicTimer) {
     musicTick();
-    musicTimer = setInterval(musicTick, 460);
+    musicTimer = setInterval(musicTick, musicIntervalMs());
   }
 });
 function sortCards(cards, how) {
@@ -2541,7 +2655,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.1.2';
+const APP_VERSION = 'v1.1.3';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -4947,11 +5061,12 @@ document.querySelectorAll('[data-count]').forEach(el => {
 });
 syncCountPicker();
 const musicBtnEl = $('musicBtn');
-if (musicBtnEl) musicBtnEl.addEventListener('click', () => setMusic(!prefs.music));
-const musicToggleEl = $('openMusicToggle');
-if (musicToggleEl) musicToggleEl.addEventListener('change', e => setMusic(e.target.checked));
+if (musicBtnEl) musicBtnEl.addEventListener('click', cycleMusic);
+document.querySelectorAll('input[name="musicStyle"]').forEach(el => {
+  el.addEventListener('change', e => { if (e.target.checked) setMusicStyle(e.target.value); });
+});
 // Music starts on first tap anywhere (autoplay rules), if enabled.
-document.addEventListener('pointerdown', () => { if (prefs.music) startMusic(); });
+document.addEventListener('pointerdown', () => { if (musicStyle() !== 'off') startMusic(); });
 syncMusicUI();
 loadMqttLibrary();
 
