@@ -223,7 +223,8 @@ input[type=text],input[type=number]{font-size:17px}
 .open-screen{text-align:center;padding:18px 4px 8px}
 .open-screen .open-logo{width:118px;height:118px;border-radius:28px;object-fit:cover;box-shadow:0 12px 34px rgba(0,0,0,.5);border:2px solid var(--gold)}
 .open-screen h2{font-size:34px;margin:12px 0 2px;letter-spacing:.5px}
-.open-screen .open-ver{font-size:13px;opacity:.8;font-weight:700}
+.open-screen .open-ver{display:inline-block;font-size:15px;font-weight:800;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:999px;padding:5px 16px;margin-top:6px}
+#updateBanner{position:sticky;top:8px;z-index:60;background:var(--gold);color:#3a2a00;font-weight:800;border-radius:14px;padding:13px 16px;margin:8px 0;text-align:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .open-screen .open-tag{opacity:.92;margin:8px 0 16px;line-height:1.45}
 .open-screen h3{text-align:left;margin:18px 2px 8px;font-size:16px}
 .saved-game{display:flex;gap:9px;align-items:stretch;margin:9px 0;text-align:left}
@@ -255,9 +256,10 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
 <body>
 <!-- Open screen first: never auto-drop into a saved room. -->
 <div class="wrap">
+<div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="44" height="44">
-  <div><h1>Crib Clash</h1><div class="ver">v1.0.5 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver">v1.0.6 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="soundBtn" type="button" title="Sound on/off">🔊</button>
   <button class="btn ghost small" id="vibrateBtn" type="button" title="Vibration on/off">📳</button>
@@ -270,7 +272,7 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="118" height="118">
   <h2>Crib Clash</h2>
-  <div class="open-ver">v1.0.5 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.0.6 · first to 121</div>
   <p class="open-tag">Pick up a saved game, or start a new one.</p>
   <div id="openErr"></div>
   <nav class="menu-list" aria-label="Main menu">
@@ -995,7 +997,8 @@ const C = CribClashCore;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
-let mode = null;            // 'ai' | 'pass' | 'online'
+let mode = null;
+let explicitEntry = false; // game screen only after an explicit tap (resume/start/join)            // 'ai' | 'pass' | 'online'
 let state = null;
 let selected = new Set();
 let selectKey = '';
@@ -1604,7 +1607,7 @@ function reopenLastRoom() {
   countReviewStep = (typeof last.countReviewStep === 'number') ? last.countReviewStep : null;
   countReviewHand = (typeof last.countReviewHand === 'number') ? last.countReviewHand : null;
   restoringOnline = true;
-  enterGame(); render();
+  enterGame(true); render();
   setNet('Reopening room ' + roomCode + '…');
   try { history.replaceState(null, '', roomLink()); } catch(e){}
   if (isHost) createOnline(true);        // same code/token/session, state restored
@@ -1678,13 +1681,18 @@ function roomLink() {
   return location.origin + location.pathname + '?' + q + '#' + q;
 }
 function showLobbyErr(msg) { $('lobbyErr').innerHTML = msg ? '<div class="err">' + esc(msg) + '</div>' : ''; }
-function enterGame() { const o = $('openScreen'); if (o) o.classList.add('hidden'); $('lobby').classList.add('hidden'); $('game').classList.remove('hidden'); }
+function enterGame(explicit) {
+  if (explicit) explicitEntry = true;
+  if (!explicitEntry) { showOpenScreen(); return; } // never auto-drop into a room
+  const o = $('openScreen'); if (o) o.classList.add('hidden'); $('lobby').classList.add('hidden'); $('game').classList.remove('hidden');
+}
 function showLobby() {
   const o = $('openScreen'); if (o) o.classList.add('hidden');
   $('game').classList.add('hidden'); $('lobby').classList.remove('hidden');
   refreshLastRoomUI();
 }
 function showOpenScreen() {
+  explicitEntry = false;
   openMenuPanel = '';
   $('game').classList.add('hidden'); $('lobby').classList.add('hidden');
   const o = $('openScreen'); if (o) o.classList.remove('hidden');
@@ -1703,6 +1711,8 @@ function savedGameLabel(g) {
                (g.state.phase === 'gameover' ? ' · finished' : ' · hand ' + (g.state.handNumber || 1))};
 }
 function renderOpenScreen() {
+  const ov = $('openVer'); if (ov) ov.textContent = APP_VERSION + ' · first to 121';
+  checkForUpdate();
   const box = $('savedGames'); if (!box) return;
   const list = loadSavedGames();
   const sub = $('menuResumeSub');
@@ -1859,7 +1869,7 @@ function startLocal(m) {
   attachSavedArchive();
   C.startGame(state);
   selected.clear(); gateKey = ''; clearCountReview();
-  enterGame(); render(); scheduleAI();
+  enterGame(true); render(); scheduleAI();
 }
 
 /* ---------- actions ---------- */
@@ -1964,7 +1974,7 @@ function startComputerWhileWaiting() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.0.5';
+const APP_VERSION = 'v1.0.6';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -2478,7 +2488,7 @@ async function createOnline(reuseCode) {
     state.detail = 'Share the room code or link once the room is ready.';
   }
   if (preserve && myName) applyNameToState(0, myName);
-  enterGame(); render();
+  enterGame(true); render();
   setNet(restoringOnline ? 'Reconnecting to room ' + roomCode + '…'
                          : 'Connecting…', '', false, 'conn');
   if (!(await loadMqttLibrary())) {
@@ -2615,7 +2625,7 @@ async function joinOnline(code, preserveState, token, sessionId) {
     state.detail = 'Connecting through the relay…';
   }
   if (preserve && myName) applyNameToState(1, myName);
-  enterGame(); render();
+  enterGame(true); render();
   setNet(restoringOnline ? 'Reconnecting to room ' + roomCode + '…'
                          : 'Connecting…', '', false, 'conn');
   if (!(await loadMqttLibrary())) {
@@ -3671,7 +3681,7 @@ function restoreSavedSession(saved) {
   countReviewStep = (typeof saved.countReviewStep === 'number') ? saved.countReviewStep : null;
   countReviewHand = (typeof saved.countReviewHand === 'number') ? saved.countReviewHand : null;
   syncNameInputs();
-  enterGame();
+  enterGame(true);
   if (mode === 'online') {
     restoringOnline = true;
     try { history.replaceState(null, '', roomLink()); } catch(e){}
@@ -3750,7 +3760,53 @@ $('newJoinBtn').addEventListener('click', () => {
   if (el && el.focus) el.focus();
 });
 loadMqttLibrary();
+
+/* update-check:start — if a newer build is deployed than the one
+   running (stale cache), say so plainly with a tap-to-refresh banner
+   instead of silently running the old version. */
+let lastUpdateCheck = 0;
+function checkForUpdate() {
+  const now = Date.now();
+  if (now - lastUpdateCheck < 60000) return;
+  lastUpdateCheck = now;
+  try {
+    fetch('index.html?update-check=' + now, {cache: 'no-store'})
+      .then(r => r.ok ? r.text() : '')
+      .then(html => {
+        const m = html && html.match(/APP_VERSION = '(v[0-9.]+)'/);
+        if (!m) return;
+        const newer = versionParts(m[1]), mine = versionParts(APP_VERSION);
+        let isNewer = false;
+        for (let i = 0; i < 3; i++) {
+          if ((newer[i]||0) > (mine[i]||0)) { isNewer = true; break; }
+          if ((newer[i]||0) < (mine[i]||0)) break;
+        }
+        if (!isNewer) return;
+        const b = $('updateBanner');
+        if (!b) return;
+        b.textContent = '✨ New version ' + m[1] + ' is ready — tap to refresh (your saved games stay put)';
+        b.classList.remove('hidden');
+        b.onclick = () => {
+          const go = () => location.replace(location.pathname + '?fresh=' + Date.now());
+          try {
+            const jobs = [];
+            if ('caches' in window) jobs.push(caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))));
+            if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistrations()
+              .then(rs => Promise.all(rs.map(r => r.unregister()))));
+            Promise.all(jobs).then(go, go);
+            setTimeout(go, 1500);
+          } catch(e) { go(); }
+        };
+      }).catch(() => {});
+  } catch(e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkForUpdate();
+});
+/* update-check:end */
 (function boot() {
+ try {
+  showOpenScreen();   // home first, always — choose before any room loads
   const invite = parseInviteParams(location.search, location.hash);
   const room = invite.room, roomTok = invite.t, roomSid = invite.s;
   const saved = migrateSavedGames();
@@ -3771,17 +3827,22 @@ loadMqttLibrary();
     if (last && last.roomCode === room &&
         (!roomTok || !last.roomToken || last.roomToken === roomTok) &&
         (!roomSid || !last.roomSessionId || last.roomSessionId === roomSid)) {
+      try { history.replaceState(null, '', location.pathname); } catch(e) {}
       showOpenScreen();   // your room waits in the list — tap to resume
       return;
     }
     // Invite landing: opponent picks their name before entering.
+    // Strip the room from the URL so a refresh lands home, not back here.
+    try { history.replaceState(null, '', location.pathname); } catch(e) {}
     showInviteLanding(room, roomTok, roomSid);
     return;
   }
+  if (room) { try { history.replaceState(null, '', location.pathname); } catch(e) {} }
   showOpenScreen();   // choose which game — nothing auto-joins
   return;
   if (room) { showInviteLanding(room, roomTok, roomSid); return; }
   refreshLastRoomUI();
+ } catch(e) { try { showOpenScreen(); } catch(e2) {} }
 })();
 /* session-restore:end */
 </script>
@@ -3790,13 +3851,14 @@ loadMqttLibrary();
 if ('serviceWorker' in navigator) {
   let refreshing = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (refreshing || sessionStorage.getItem('cribclash-sw-reloaded')) return;
+    const lastReload = +(sessionStorage.getItem('cribclash-sw-reloaded') || 0);
+    if (refreshing || Date.now() - lastReload < 30000) return;
     refreshing = true;
-    sessionStorage.setItem('cribclash-sw-reloaded', '1');
+    sessionStorage.setItem('cribclash-sw-reloaded', String(Date.now()));
     location.reload();
   });
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').then((reg) => {
+    navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((reg) => {
       reg.update();
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') reg.update();

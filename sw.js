@@ -3,7 +3,7 @@
 // (unpkg/jsdelivr/cdnjs — never cached here, so a stale/broken copy can't stick),
 // and the MQTT relay websocket are never intercepted, so
 // online play is unaffected.
-const CACHE = 'crib-clash-v1.0.5';
+const CACHE = 'crib-clash-v1.0.6';
 const PRECACHE = [
   './',
   './index.html',
@@ -16,7 +16,7 @@ const PRECACHE = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(PRECACHE))
+      .then((cache) => cache.addAll(PRECACHE.map(u => new Request(u, {cache: 'reload'}))))
       .then(() => self.skipWaiting())
   );
 });
@@ -40,7 +40,7 @@ self.addEventListener('fetch', (event) => {
   // cache fallback when offline.
   if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
     event.respondWith(
-      fetch(req)
+      fetch(req, {cache: 'no-store'})  // bypass HTTP cache: updates land now
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
