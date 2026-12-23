@@ -347,6 +347,22 @@ header .ver{font-size:12px;opacity:.8;font-weight:700}
 .seat-row{display:flex;justify-content:space-between;gap:10px;padding:8px 11px;margin:6px 0;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;font-weight:800}
 .seat-row.team0{border-color:rgba(245,196,81,.65)}
 .seat-row.team1{border-color:rgba(56,189,248,.65)}
+
+/* v1.1.1 card-tap fix: taps must never be swallowed */
+button{touch-action:manipulation}
+.pcard{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button.pcard{cursor:pointer}
+.pcard>*{pointer-events:none}
+button.pcard:active{transform:translateY(-5px) scale(.97)}
+.pcard.sel{transform:translateY(-16px);box-shadow:0 10px 18px rgba(0,0,0,.45)}
+.pcard.sel:active{transform:translateY(-16px) scale(.97)}
+.pcard.sel:after{content:"✓";position:absolute;top:2px;right:4px;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#3a2a00;font-weight:950;font-size:14px;line-height:20px;text-align:center;z-index:3}
+.toast,.banner,.sub,.scorebadge,.countbubble{pointer-events:none}
+body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.you-zone{position:relative;z-index:1}
+@keyframes cardShake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.pcard.shake{animation:cardShake .28s ease 2}
+@media (prefers-reduced-motion: reduce){.pcard.shake{animation:none}}
 </style>
 </head>
 <body>
@@ -355,7 +371,7 @@ header .ver{font-size:12px;opacity:.8;font-weight:700}
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
-  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.0 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.1 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="musicBtn" type="button" aria-label="Background music on/off" title="Calm background music">🎵 Music</button>
   <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
@@ -377,7 +393,7 @@ header .ver{font-size:12px;opacity:.8;font-weight:700}
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.1.0 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.1.1 · first to 121</div>
   <div id="openErr"></div>
   <div class="home-name">
     <label for="startName">Your name</label>
@@ -2511,7 +2527,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.1.0';
+const APP_VERSION = 'v1.1.1';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -2530,7 +2546,7 @@ let roomToken = '';             // random session token (topic secret)
 let roomSessionId = '';         // host-minted session id, in every payload
 let guestId = '';               // guest identity for this join
 let stateSeq = Date.now();      // host -> guest state sequence (time-based: survives host refresh)
-let lastStateSeq = -1;          // guest: newest state applied
+let lastStateSeq = -1, lastStateJSON = '';          // guest: newest state applied
 let msgCounter = 0;
 let pendingActions = {};        // guest: id -> {action, timer}
 let seenActionIds = {};         // host: dedupe guest actions
@@ -3117,8 +3133,13 @@ function onHostMessage(topic, msg, seq) {
     if (msg.online) {
       const ts = typeof msg.ts === 'number' ? msg.ts : 0;
       if (seat !== undefined && Date.now() - ts < 60000) {
+        const wasAway = opponentAwaySince > 0;
+        const nameBefore = state ? state.names[seat] : '';
         markGuestSeen(seat, msg);
-        broadcast();
+        // Only rebroadcast if something visible changed. Broadcasting on
+        // every 5s heartbeat made guests rebuild their hand constantly,
+        // and a tap landing mid-rebuild was silently lost.
+        if (wasAway || (state && state.names[seat] !== nameBefore)) broadcast();
       }
     } else if (seat !== undefined && state && state.phase !== 'waiting') {
       seatLastSeen[seat] = typeof msg.ts === 'number' ? msg.ts : Date.now() - 46000;
@@ -3416,6 +3437,9 @@ function onGuestMessage(topic, msg, seq) {
       return;                                   // duplicate across relays
     }
     if (typeof msg.seq === 'number') lastStateSeq = msg.seq;
+    const incomingJSON = JSON.stringify(msg.state);
+    const stateUnchanged = guestStateReceived && incomingJSON === lastStateJSON;
+    lastStateJSON = incomingJSON;
     state = sanitizeStateNames(msg.state);
     if (pendingRenameName) {
       if (state.names[mySeat] === pendingRenameName) pendingRenameName = '';
@@ -3432,7 +3456,9 @@ function onGuestMessage(topic, msg, seq) {
     guestConnected = guestSynced;
     if (guestSynced) { restoringOnline = false; clearTimeout(helloTimer); }
     refreshNetStatus();
-    render();
+    // Identical state (e.g. heartbeat rebroadcast): don't rebuild the
+    // table under the player's finger — that ate card taps.
+    if (!stateUnchanged) render();
     // Flush queued/unacked actions in original order (host dedupes).
     flushPendingActions();
   } else if (msg.type === 'error') {
@@ -4093,14 +4119,14 @@ function render() {
     myCardsHTML = '<div style="opacity:.85;padding:16px;text-align:center">Waiting for the game to start…</div>';
   } else if (state.phase === 'discard') {
     if (state.discardsDone[me]) {
-      myCardsHTML = sortCards(state.kept[me], prefs.sort).map(c => cardHTML(c)).join('');
+      myCardsHTML = sortCards(state.kept[me], prefs.sort).map(c => cardHTML(c, {clickable:true})).join('');
     } else {
       myCardsHTML = sortCards(state.hands[me], prefs.sort).map((c,i) => cardHTML(c, {clickable:true, sel:selected.has(c), hint:!!(hintState && hintState.cards.includes(c)), anim: fx.newHand ? 'dealin' : '', delay: fx.newHand ? i*60 : 0})).join('');
     }
   } else if (state.phase === 'pegging') {
     const can = C.playable(state, me);
     myCardsHTML = sortCards(state.pegHands[me], prefs.sort).map(c => cardHTML(c, {
-      clickable: myTurnPeg && can.includes(c),
+      clickable: true,
       playable: myTurnPeg && can.includes(c),
       dim: myTurnPeg && !can.includes(c),
       hint: !!(hintState && hintState.cards.includes(c))
@@ -4296,21 +4322,97 @@ function render() {
   const crb = $('cancelRoomBtn');
   if (crb) crb.addEventListener('click', leaveGame);
 
-  // Card taps
-  document.querySelectorAll('#table [data-card]').forEach(el => {
-    el.addEventListener('click', () => {
-      const card = Number(el.getAttribute('data-card'));
-      if (state.phase === 'discard' && !state.discardsDone[viewer()]) {
-        if (selected.has(card)) selected.delete(card);
-        else if (selected.size < discardNeed()) selected.add(card);
-        render();
-      } else if (state.phase === 'pegging' && state.peg.turn === viewer()) {
-        doAction({kind:'peg', card: card});
-      }
-    });
-  });
+  installCardTapHandler();
 }
 
+
+/* Card taps (v1.1.1): ONE delegated handler on the static #table
+   container, acting on pointerup. Per-element click listeners died
+   whenever a re-render (online state sync, AI move, heartbeat)
+   replaced the card element between finger-down and finger-up —
+   the tap simply vanished, "sometimes". Delegation + resolving the
+   card under the finger at pointerup survives any re-render.
+   Click remains as keyboard/accessibility fallback, deduped. */
+let cardTapWired = false, cardDown = null, lastCardTapAt = 0, lastCardTapCard = null;
+function cardTapFeedback(card, msg) {
+  const sub = $('sub'); if (sub) sub.textContent = msg;
+  const el = document.querySelector('#table [data-card="' + card + '"]');
+  if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+  buzz();
+}
+function handleCardTap(card) {
+  if (!state || card === null || card === undefined || isNaN(card)) return;
+  const me = viewer();
+  if (state.phase === 'discard') {
+    if (state.discardsDone[me]) {
+      cardTapFeedback(card, 'You already threw to the crib — waiting for the others.');
+      return;
+    }
+    if (selected.has(card)) selected.delete(card);
+    else if (selected.size < discardNeed()) selected.add(card);
+    else {
+      // Full (1 card in 3/4-player!): tapping another card swaps it in
+      // instead of silently doing nothing.
+      const prev = [...selected].pop();
+      selected.delete(prev); selected.add(card);
+    }
+    playSound('card');
+    render();
+    return;
+  }
+  if (state.phase === 'pegging') {
+    if (state.peg.turn !== me) {
+      cardTapFeedback(card, 'Not your turn — ' + state.names[state.peg.turn] + ' is playing.');
+      return;
+    }
+    if (!C.playable(state, me).includes(card)) {
+      cardTapFeedback(card, "Can't play " + C.cardName(card) + ' — count is ' +
+        state.peg.count + ', that would pass 31. Tap a glowing card.');
+      return;
+    }
+    doAction({kind:'peg', card: card});
+  }
+}
+function installCardTapHandler() {
+  if (cardTapWired) return;
+  const table = $('table'); if (!table) return;
+  cardTapWired = true;
+  const cardOf = e => {
+    const t = e.target && e.target.closest ? e.target.closest('[data-card]') : null;
+    return t ? Number(t.getAttribute('data-card')) : null;
+  };
+  table.addEventListener('pointerdown', e => {
+    const card = cardOf(e);
+    cardDown = card === null ? null
+      : {card: card, x: e.clientX, y: e.clientY, t: Date.now()};
+  });
+  table.addEventListener('pointerup', e => {
+    if (!cardDown) return;
+    const down = cardDown; cardDown = null;
+    if (Math.abs(e.clientX - down.x) > 14 || Math.abs(e.clientY - down.y) > 14) return; // scroll
+    if (Date.now() - down.t > 900) return; // long-press
+    // Resolve at finger-up: if a re-render replaced the element, the
+    // card under the finger (or the one pressed) still counts.
+    let card = cardOf(e);
+    if (card === null && document.elementFromPoint) {
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const t = el && el.closest ? el.closest('[data-card]') : null;
+      if (t) card = Number(t.getAttribute('data-card'));
+    }
+    if (card === null) card = down.card;
+    lastCardTapAt = Date.now(); lastCardTapCard = card;
+    handleCardTap(card);
+  });
+  table.addEventListener('pointercancel', () => { cardDown = null; });
+  table.addEventListener('click', e => {
+    const card = cardOf(e);
+    if (card === null) return;
+    // Pointerup already handled real taps; click is keyboard fallback.
+    if (card === lastCardTapCard && Date.now() - lastCardTapAt < 700) return;
+    lastCardTapAt = Date.now(); lastCardTapCard = card;
+    handleCardTap(card);
+  });
+}
 
 /* ---------- in-game chat ----------
    Online: chat rides the existing MQTT room topics (host-to-guest /
@@ -4407,6 +4509,7 @@ function syncChatUI() {
   const btn = $('chatBtn'), badge = $('chatBadge'), panel = $('chatPanel');
   if (!btn) return;
   const show = chatAvailable();
+  document.body.classList.toggle('chat-on', show);
   btn.classList.toggle('hidden', !show);
   if (!show && chatOpen) { chatOpen = false; if (panel) panel.classList.add('hidden'); }
   if (badge) {
