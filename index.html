@@ -211,10 +211,13 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
 </style>
 </head>
 <body>
+<script>/* stability: restore straight into the game, never flash the lobby */
+try{var __s=localStorage.getItem('cribclash_session_v1');if(__s){var __d=JSON.parse(__s);if(__d&&__d.state&&__d.mode)document.documentElement.classList.add('restoring-session');}}catch(e){}</script>
+<style>html.restoring-session #lobby{display:none!important}html.restoring-session #game{display:block!important}</style>
 <div class="wrap">
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="44" height="44">
-  <div><h1>Crib Clash</h1><div class="ver">v1.0.3 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver">v1.0.4 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="soundBtn" type="button" title="Sound on/off">🔊</button>
   <button class="btn ghost small" id="vibrateBtn" type="button" title="Vibration on/off">📳</button>
@@ -1132,13 +1135,13 @@ function loadSavedSession() {
 }
 /* session-persist:end */
 /* last-room:start — leaving a room no longer destroys it. The last
-   room (role, code, token, session, game state) is kept for 24h so
+   room (role, code, token, session, game state) is kept for 7 days so
    the same code/link works again after reopening. Retained
    discovery/state stay on the relays while reopenable (presence
    shows the player away); explicit Close, a brand-new room, or the
-   24h expiry ends it for good. */
+   7-day expiry ends it for good. */
 const LAST_ROOM_KEY = 'cribclash_last_room_v1';
-const LAST_ROOM_TTL_MS = 24 * 60 * 60 * 1000;
+const LAST_ROOM_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 function saveLastRoom() {
   if (mode !== 'online' || !state || !roomCode) return;
   try {
@@ -1293,9 +1296,9 @@ function roomLink() {
   return location.origin + location.pathname + '?' + q + '#' + q;
 }
 function showLobbyErr(msg) { $('lobbyErr').innerHTML = msg ? '<div class="err">' + esc(msg) + '</div>' : ''; }
-function enterGame() { $('lobby').classList.add('hidden'); $('game').classList.remove('hidden'); }
+function enterGame() { document.documentElement.classList.remove('restoring-session'); $('lobby').classList.add('hidden'); $('game').classList.remove('hidden'); }
 function leaveGame() {
-  if (mode === 'online') saveLastRoom();   // room stays reopenable for 24h
+  if (mode === 'online') saveLastRoom();   // room stays reopenable for 7 days
   clearSavedSession();
   renameOpen = false; pendingRenameName = '';
   hostCodeLocked = false; restoringOnline = false;
@@ -1303,6 +1306,7 @@ function leaveGame() {
   hostReady = false; guestConnected = false; netRetryVisible = false; netAttempt = 0; joinStartedAt = 0;
   destroyTransport(mode === 'online' ? 'keep' : true);
   mode = null; state = null; roomCode = ''; roomToken = ''; roomSessionId = ''; isHost = false; seatComputer = false; hintState = null; selected.clear(); gateKey = ''; clearCountReview(); prevFx = null; prevTurnKey = '';
+  document.documentElement.classList.remove('restoring-session');
   $('game').classList.add('hidden'); $('lobby').classList.remove('hidden');
   refreshLastRoomUI();
   if (historyOpen) renderHistory();
@@ -1524,7 +1528,7 @@ function startComputerWhileWaiting() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.0.3';
+const APP_VERSION = 'v1.0.4';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -1563,6 +1567,13 @@ let lastSentType = '', lastSentAt = 0, lastRecvType = '', lastRecvAt = 0;
 let lastNetError = '';
 let diagExpanded = false;
 let netStatusKind = 'conn';     // 'conn' statuses auto-refresh; manual ones stick
+/* stability: away/version/offline-queue/wake-reconnect state */
+let opponentVersion = '', versionNotice = '';
+let opponentAwaySince = 0;
+let actionQueueSeq = 0;
+let stabilityListenersInstalled = false;
+let lastForceReconnectAt = 0;
+const ACTION_QUEUE_KEY = SESSION_KEY.replace(/_session_v1$/, '_action_queue_v1');
 
 function makeCode() {
   let s = '';
@@ -1666,11 +1677,29 @@ function netDiagText() {
     ' · host ack: ' + (guestAcked ? 'yes' : 'no') +
     ' · room state: ' + (guestStateReceived ? 'yes' : 'no') +
     ' · friend seen: ' + (guestConnected ? 'yes' : 'no') +
+    '\nopponent version: ' + (opponentVersion || 'unknown') +
+    ' · queued moves: ' + Object.keys(pendingActions).length +
+    (opponentAwaySince ? ' · opponent away ' + elapsedText(opponentAwaySince) : '') +
     (lastNetError ? '\nlast error: ' + lastNetError : '');
 }
 function refreshNetStatus() {
   if (mode !== 'online') return;
   const n = updateMqttConnected();
+  const queued = Object.keys(pendingActions).length;
+  if (!isHost && queued && (!n || !guestSynced)) {
+    setNet('Offline — move saved, will send when reconnected' +
+      (queued > 1 ? ' (' + queued + ' moves queued)' : '') +
+      '. Reconnecting… (' + relayCountText() + ')', 'off', true, 'conn');
+    return;
+  }
+  if (opponentAwaySince && state && state.phase !== 'waiting') {
+    const who = isHost ? ((state.names[1] || 'Friend') + ' away') : 'Host away';
+    setNet(who + ' — game saved, waiting for them to return (' +
+      elapsedText(opponentAwaySince) + ')' +
+      (n ? '' : ' · reconnecting…') + ' (' + relayCountText() + ')',
+      n ? '' : 'off', !n, 'conn');
+    return;
+  }
   if (isHost) {
     if (!n) {
       setNet('Reconnecting to room ' + roomCode + '… no relay reachable yet', 'off', true, 'conn');
@@ -1738,7 +1767,8 @@ async function loadMqttLibrary() {
 }
 function payloadBase(extra) {
   return Object.assign({
-    sid: roomSessionId || '', code: roomCode || '', ts: Date.now()
+    sid: roomSessionId || '', code: roomCode || '', ts: Date.now(),
+    ver: APP_VERSION
   }, extra || {});
 }
 /* Publish on EVERY connected relay. Duplicates are deduped by the
@@ -1781,20 +1811,21 @@ function startHeartbeat(seq) {
       publishPresence(true);
       if (isHost) publishDiscovery();
     }
+    relayHealthCheck();
     // Watchdog: presence heartbeats keep last*MsgAt fresh; long
     // silence means the other phone really went away.
     const now = Date.now();
     if (isHost && guestConnected && lastGuestMsgAt && now - lastGuestMsgAt > 45000) {
       guestConnected = false;
-      setNet('Friend disconnected — room ' + roomCode +
-        ' is still open, waiting for them to reconnect…', 'off', false, 'conn');
+      markOpponentAway(lastGuestMsgAt);
       render();
     }
     if (!isHost && guestSynced && lastHostMsgAt && now - lastHostMsgAt > 45000) {
       guestAcked = false; guestSynced = false; guestConnected = false;
-      refreshNetStatus();
+      markOpponentAway(lastHostMsgAt);
       scheduleHello(seq);
     }
+    if (opponentAwaySince) refreshNetStatus();   // elapsed away time ticks
     if (diagExpanded) renderNet();
   }, 10000);
 }
@@ -1805,8 +1836,10 @@ function destroyTransport(clearPresence) {
   clearTimeout(brokerWatchTimer); brokerWatchTimer = null;
   clearTimeout(discoveryTimer); discoveryTimer = null;
   clearInterval(heartbeatTimer); heartbeatTimer = null;
+  // Offline queue survives transport teardown/leave/refresh: entries
+  // stay persisted (keyed to this room/session) and flush on return.
   Object.keys(pendingActions).forEach(id => clearTimeout(pendingActions[id].timer));
-  pendingActions = {};
+  persistPendingActions();
   const entries = mqttClients;
   mqttClients = [];
   mqttConnected = false;
@@ -1878,6 +1911,7 @@ function subscribeRole(entry) {
    republish presence/discovery/state/hello for that relay. */
 function connectBrokers(seq) {
   if (seq !== netSeq || mode !== 'online') return;
+  installStabilityListeners();
   destroyTransport(false);
   MQTT_BROKERS.forEach((url, idx) => {
     const t = topics();
@@ -1890,8 +1924,8 @@ function connectBrokers(seq) {
           roomCode + '-' + idx + '-' + Math.floor(Math.random() * 1e12).toString(36),
         clean: true,
         connectTimeout: 8000,
-        reconnectPeriod: 3000,
-        keepalive: 30,
+        reconnectPeriod: 1000,
+        keepalive: 60,
         will: willTopic ? {
           topic: willTopic,
           payload: JSON.stringify(payloadBase({type:'presence', online:false,
@@ -1903,11 +1937,13 @@ function connectBrokers(seq) {
       lastNetError = brokerLabel(url) + ': ' + (e && e.message || e);
       return;
     }
-    const entry = {client: client, url: url, idx: idx, connected: false};
+    const entry = {client: client, url: url, idx: idx, connected: false, backoffMs: 1000, lastDropAt: 0, lastReconnectAt: Date.now()};
     mqttClients.push(entry);
     client.on('connect', () => {
       if (seq !== netSeq || mqttClients.indexOf(entry) < 0) return;
       entry.connected = true;
+      entry.backoffMs = 1000;                    // reset exponential backoff
+      try { client.options.reconnectPeriod = 1000; } catch(e){}
       updateMqttConnected();
       subscribeRole(entry);
       publishPresence(true);
@@ -1918,6 +1954,7 @@ function connectBrokers(seq) {
         broadcast();
       } else {
         scheduleHello(seq, true);
+        flushPendingActions();                   // queued moves go out in order
       }
       startHeartbeat(seq);
       refreshNetStatus();
@@ -1942,6 +1979,11 @@ function connectBrokers(seq) {
       if (seq !== netSeq || mqttClients.indexOf(entry) < 0) return;
       const was = entry.connected;
       entry.connected = false;
+      entry.lastDropAt = Date.now();
+      // Exponential backoff per relay, capped at 10s, never gives up
+      // while in a room (mqtt.js keeps retrying at this period).
+      entry.backoffMs = Math.min(10000, Math.max(1000, (entry.backoffMs || 1000) * 2));
+      try { client.options.reconnectPeriod = entry.backoffMs; } catch(e){}
       if (!updateMqttConnected()) {
         if (isHost) hostReady = false;
         if (!isHost) { guestAcked = false; guestSynced = false; guestConnected = false; }
@@ -1987,6 +2029,7 @@ async function createOnline(reuseCode) {
   hostReady = false; guestConnected = false; netAttempt = 0; brokerIdx = 0;
   guestAcked = false; guestStateReceived = false; guestSynced = false;
   helloCount = 0; lastGuestMsgAt = 0; lastHostMsgAt = 0;
+  opponentVersion = ''; versionNotice = ''; opponentAwaySince = 0;
   seenActionIds = {}; seenActionOrder = []; clearCountReview();
   if (typeof hintState !== 'undefined') hintState = null;
   if (!preserve) {
@@ -2014,6 +2057,8 @@ function markGuestSeen(msg) {
   // ANY valid guest message (hello / action / fresh presence) means
   // the friend is here — flip to Connected and push state at once.
   lastGuestMsgAt = Date.now();
+  opponentAwaySince = 0;
+  if (msg) noteOpponentVersion(msg.ver);
   const tookOverComputer = (typeof seatComputer !== 'undefined' && seatComputer);
   if (tookOverComputer) { seatComputer = false; clearTimeout(aiTimer); }
   const wasConnected = guestConnected;
@@ -2035,6 +2080,10 @@ function onHostMessage(topic, msg, seq) {
         markGuestSeen(msg);
         broadcast();
       }
+    } else if (guestConnected || (state && state.phase !== 'waiting')) {
+      guestConnected = false;
+      markOpponentAway(typeof msg.ts === 'number' ? msg.ts : Date.now());
+      render();
     }
     return;
   }
@@ -2137,6 +2186,7 @@ async function joinOnline(code, preserveState, token, sessionId) {
     return;
   }
   if (seq !== netSeq || mode !== 'online' || isHost) return;
+  restorePendingActions();
   connectBrokers(seq);
   scheduleHello(seq, true);
 }
@@ -2182,6 +2232,7 @@ function adoptDiscovery(msg, seq) {
 function onGuestMessage(topic, msg, seq) {
   const t = topics();
   if (topic === t.discover) {
+    noteOpponentVersion(msg.ver);
     if (msg.type !== 'discover' || !msg.token) return;
     if (msg.code && normalizeRoomCode(msg.code) !== roomCode) return;
     const ts = typeof msg.ts === 'number' ? msg.ts : 0;
@@ -2207,19 +2258,30 @@ function onGuestMessage(topic, msg, seq) {
   }
   if (topic === t.hostPresence) {
     if (!validSession(msg)) return;
+    noteOpponentVersion(msg.ver);
     if (msg.online) {
       lastHostMsgAt = Date.now();
+      opponentAwaySince = 0;
+      if (!guestSynced) scheduleHello(seq, true);
       if (msg.name && state && applyNameToState(0, msg.name)) render();
+      refreshNetStatus();
+    } else if (guestStateReceived && state && state.phase !== 'waiting') {
+      guestAcked = false; guestSynced = false; guestConnected = false;
+      markOpponentAway(typeof msg.ts === 'number' ? msg.ts : Date.now());
+      scheduleHello(seq);
     }
     return;
   }
   if (topic !== t.host) return;
   if (!validSession(msg)) return;               // stale retained state/ack
   lastHostMsgAt = Date.now();
+  opponentAwaySince = 0;
+  noteOpponentVersion(msg.ver);
   if (msg.type === 'ack') {
     if (msg.ackId && pendingActions[msg.ackId]) {
       clearTimeout(pendingActions[msg.ackId].timer);
       delete pendingActions[msg.ackId];
+      persistPendingActions();
     }
     // Any ack from this session's host proves the host sees us.
     guestAcked = true;
@@ -2247,14 +2309,20 @@ function onGuestMessage(topic, msg, seq) {
       }
     }
     guestStateReceived = true;
+    if (!guestAcked) scheduleHello(seq, true);   // host is back: re-hello at once
     guestSynced = !!(guestAcked && guestStateReceived);
     guestConnected = guestSynced;
     if (guestSynced) { restoringOnline = false; clearTimeout(helloTimer); }
     refreshNetStatus();
     render();
-    // Resend any actions the host has not acked yet.
-    Object.keys(pendingActions).forEach(id => publishAction(id));
+    // Flush queued/unacked actions in original order (host dedupes).
+    flushPendingActions();
   } else if (msg.type === 'error') {
+    if (msg.ackId && pendingActions[msg.ackId]) {
+      clearTimeout(pendingActions[msg.ackId].timer);
+      delete pendingActions[msg.ackId];
+      persistPendingActions();
+    }
     guestAcked = true;
     guestSynced = !!(guestAcked && guestStateReceived);
     if (state) { state.detail = msg.error; render(); }
@@ -2270,18 +2338,135 @@ function publishAction(id) {
 }
 function sendGuestAction(action) {
   const id = newMsgId();
-  const entry = {action: action, timer: null};
+  const entry = {action: action, timer: null, queuedAt: Date.now(),
+    seq: ++actionQueueSeq};
   pendingActions[id] = entry;
-  const arm = () => {
-    entry.timer = setTimeout(() => {
-      if (!pendingActions[id]) return;
-      if (mqttConnected && roomToken) publishAction(id);  // resend till ack
-      arm();
-    }, 2500);
-  };
-  arm();
-  if (mqttConnected && roomToken) publishAction(id);
-  else setNet('Not connected — your move will send when the connection returns…', 'off', true);
+  persistPendingActions();          // survives refresh/tab-kill/restart
+  armPendingAction(id);
+  if (mqttConnected && roomToken && guestSynced) publishAction(id);
+  else refreshNetStatus();          // "Offline — move saved…"
+}
+/* ---------- stability: version skew, away, offline queue, wake ---------- */
+function versionParts(v) {
+  const m = String(v || '').match(/(\d+)\.(\d+)\.(\d+)/);
+  return m ? [ +m[1], +m[2], +m[3] ] : null;
+}
+function noteOpponentVersion(ver) {
+  if (!ver) return;
+  opponentVersion = String(ver);
+  const mine = versionParts(APP_VERSION), theirs = versionParts(ver);
+  if (!mine || !theirs) { versionNotice = ''; return; }
+  let cmp = 0;
+  for (let i = 0; i < 3; i++) if (theirs[i] !== mine[i]) { cmp = theirs[i] - mine[i]; break; }
+  versionNotice = cmp < 0
+    ? 'Your friend is on ' + opponentVersion + ' — ask them to refresh to ' +
+      APP_VERSION + ' so the game stays in sync.'
+    : (cmp > 0 ? 'Your friend is on a newer version (' + opponentVersion +
+      ') — refresh this page to ' + opponentVersion + ' when this hand ends.' : '');
+  if (mode === 'online') renderNet();
+}
+function elapsedText(since) {
+  const sec = Math.max(0, Math.floor((Date.now() - since) / 1000));
+  if (sec < 60) return sec + 's';
+  const min = Math.floor(sec / 60);
+  if (min < 60) return min + 'm';
+  const hr = Math.floor(min / 60);
+  return hr < 24 ? hr + 'h ' + (min % 60) + 'm'
+                 : Math.floor(hr / 24) + 'd ' + (hr % 24) + 'h';
+}
+function markOpponentAway(since) {
+  if (!opponentAwaySince) opponentAwaySince = since || Date.now();
+  refreshNetStatus();               // non-blocking banner, board stays up
+}
+function persistPendingActions() {
+  try {
+    const items = Object.keys(pendingActions).map(id => ({
+      id: id, action: pendingActions[id].action,
+      queuedAt: pendingActions[id].queuedAt || Date.now(),
+      seq: pendingActions[id].seq || 0
+    })).sort((a, b) => (a.seq - b.seq) || (a.queuedAt - b.queuedAt));
+    if (!items.length) { localStorage.removeItem(ACTION_QUEUE_KEY); return; }
+    localStorage.setItem(ACTION_QUEUE_KEY, JSON.stringify({
+      roomCode: roomCode, roomToken: roomToken, roomSessionId: roomSessionId,
+      items: items
+    }));
+  } catch(e) {}
+}
+function restorePendingActions() {
+  // Only this room/session's queue — a stale queue never leaks into
+  // a different game. Host dedupes by id, so re-sending is safe.
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(ACTION_QUEUE_KEY) || 'null'); } catch(e) {}
+  if (!data || data.roomCode !== roomCode ||
+      (data.roomToken && roomToken && data.roomToken !== roomToken) ||
+      (data.roomSessionId && roomSessionId && data.roomSessionId !== roomSessionId)) return;
+  (data.items || []).forEach(it => {
+    if (!it || !it.id || !it.action || pendingActions[it.id]) return;
+    pendingActions[it.id] = {action: it.action, timer: null,
+      queuedAt: it.queuedAt || Date.now(), seq: it.seq || 0};
+    if ((it.seq || 0) > actionQueueSeq) actionQueueSeq = it.seq;
+    armPendingAction(it.id);
+  });
+}
+function armPendingAction(id) {
+  const entry = pendingActions[id];
+  if (!entry) return;
+  clearTimeout(entry.timer);
+  entry.timer = setTimeout(() => {
+    if (!pendingActions[id]) return;
+    if (mqttConnected && roomToken) publishAction(id);  // resend till ack
+    armPendingAction(id);
+  }, 2500);
+}
+function flushPendingActions() {
+  if (isHost || !mqttConnected || !roomToken) { refreshNetStatus(); return; }
+  Object.keys(pendingActions)
+    .sort((a, b) => ((pendingActions[a].seq || 0) - (pendingActions[b].seq || 0)) ||
+                    ((pendingActions[a].queuedAt || 0) - (pendingActions[b].queuedAt || 0)))
+    .forEach(id => publishAction(id));
+  refreshNetStatus();
+}
+function relayHealthCheck() {
+  // A relay that died mid-game gets reconnected; the others carry
+  // the game meanwhile. Backoff per relay, capped at 10s.
+  const now = Date.now();
+  mqttClients.forEach(e => {
+    if (e.connected) return;
+    if (now - (e.lastReconnectAt || 0) < (e.backoffMs || 1000)) return;
+    e.lastReconnectAt = now;
+    try { if (e.client.reconnect) e.client.reconnect(); } catch(err) {}
+  });
+}
+function forceReconnect(reason) {
+  if (mode !== 'online' || !roomCode) return;
+  const now = Date.now();
+  if (now - lastForceReconnectAt < 1000) return;   // wake events come in bursts
+  lastForceReconnectAt = now;
+  if (!mqttClients.length || mqttUnavailable()) { retryOnline(); return; }
+  mqttClients.forEach(e => {
+    if (!e.connected) {
+      e.lastReconnectAt = now;
+      try { if (e.client.reconnect) e.client.reconnect(); } catch(err) {}
+    }
+  });
+  // Resync immediately on whatever is already connected.
+  mqttClients.forEach(e => { if (e.connected) subscribeRole(e); });
+  publishPresence(true);
+  if (isHost) { publishDiscovery(); broadcast(); }
+  else { scheduleHello(netSeq, true); flushPendingActions(); }
+  refreshNetStatus();
+}
+function installStabilityListeners() {
+  if (stabilityListenersInstalled) return;
+  stabilityListenersInstalled = true;
+  // Screen unlock / app foreground / network back / bfcache restore:
+  // reconnect + resync at once, no tap needed, never give up in-room.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') forceReconnect('visible');
+  });
+  window.addEventListener('online', () => forceReconnect('online'));
+  window.addEventListener('pageshow', () => forceReconnect('pageshow'));
+  window.addEventListener('focus', () => forceReconnect('focus'));
 }
 /* online-net:end */
 
@@ -2467,6 +2652,7 @@ function renderNet() {
       ? '<div class="rename-row"><input type="text" id="renameInput" class="name" maxlength="20" placeholder="Your name" value="' +
         esc(renameDraft || myName) + '"><button class="btn small" id="renameSaveBtn" type="button">Save name</button></div>'
       : '') +
+    (versionNotice ? '<div class="netdiag">⚠️ ' + esc(versionNotice) + '</div>' : '') +
     (diagExpanded ? '<div class="netdiag" id="netDiag">' + esc(netDiagText()) + '</div>' : '');
   const b = $('shareRoom');
   if (b) b.addEventListener('click', shareRoom);
