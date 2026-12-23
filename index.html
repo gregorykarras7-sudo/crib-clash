@@ -206,7 +206,7 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
 <div class="wrap">
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="44" height="44">
-  <div><h1>Crib Clash</h1><div class="ver">v1.0.0 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver">v1.0.1 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="soundBtn" type="button" title="Sound on/off">🔊</button>
   <button class="btn ghost small" id="vibrateBtn" type="button" title="Vibration on/off">📳</button>
@@ -300,11 +300,11 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
   <div class="wins" id="wins"></div>
   <div class="actions"><button class="btn ghost small" id="quitBtn" type="button">← Leave game</button></div>
 </section>
-<footer>Free to play · no account · online games connect phone-to-phone</footer>
+<footer>Free to play · no account · online games connect through a relay — no account needed</footer>
 </div>
 <div id="overlay"></div>
 
-<!-- PeerJS is loaded dynamically with CDN fallback (see online section). -->
+<!-- MQTT relay library is loaded dynamically with CDN fallback (see online section). -->
 <script id="crib-clash-core">
 'use strict';
 /* ===== Crib Clash core: pure rules, no DOM. Also loaded by headless tests. ===== */
@@ -844,7 +844,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CribClashC
 </script>
 <script>
 'use strict';
-/* ===== UI + online (PeerJS) ===== */
+/* ===== UI + online (MQTT relay) ===== */
 const C = CribClashCore;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -853,11 +853,11 @@ let mode = null;            // 'ai' | 'pass' | 'online'
 let state = null;
 let selected = new Set();
 let selectKey = '';
-let peer = null, conn = null, isHost = false, roomCode = '';
+let isHost = false, roomCode = '';
 let netText = '', netClass = '', netRetryVisible = false;
 let reconnectTimer = null, reconnectTries = 0, aiTimer = null;
 let netSeq = 0, netAttempt = 0, hostReady = false, guestConnected = false;
-let joinStartedAt = 0, connectTimer = null, peerLibPromise = null;
+let joinStartedAt = 0, connectTimer = null;
 let gateKey = '';           // pass-and-play privacy gate
 let seatComputer = false;   // online host filled empty seat with computer while waiting
 let hintState = null;       // {key, html, cards} local-only hint display
@@ -1057,7 +1057,7 @@ function persistSession() {
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify({
       v: SESSION_VERSION, savedAt: Date.now(),
-      mode: mode, isHost: !!isHost, roomCode: roomCode || '',
+      mode: mode, isHost: !!isHost, roomCode: roomCode || '', roomToken: roomToken || '',
       myName: myName || '', state: state,
       countReviewStep: countReviewStep, countReviewHand: countReviewHand,
       seatComputer: !!seatComputer
@@ -1089,6 +1089,7 @@ function loadSavedSession() {
     return {invalid: true};
   }
   data.roomCode = normalizeRoomCode(data.roomCode);
+  data.roomToken = normalizeToken(data.roomToken);
   return data;
 }
 /* session-persist:end */
@@ -1103,7 +1104,7 @@ function viewer() {
   return 0;
 }
 function roomLink() {
-  return location.origin + location.pathname + (roomCode ? '?room=' + roomCode : '');
+  return location.origin + location.pathname + (roomCode ? '?room=' + roomCode + (roomToken ? '&t=' + roomToken : '') : '');
 }
 function showLobbyErr(msg) { $('lobbyErr').innerHTML = msg ? '<div class="err">' + esc(msg) + '</div>' : ''; }
 function enterGame() { $('lobby').classList.add('hidden'); $('game').classList.remove('hidden'); }
@@ -1112,9 +1113,8 @@ function leaveGame() {
   hostCodeLocked = false; restoringOnline = false;
   netSeq++; clearTimeout(aiTimer); clearTimeout(reconnectTimer); clearTimeout(connectTimer);
   hostReady = false; guestConnected = false; netRetryVisible = false; netAttempt = 0; joinStartedAt = 0;
-  if (conn) { try { conn.close(); } catch(e){} conn = null; }
-  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
-  mode = null; state = null; roomCode = ''; isHost = false; seatComputer = false; hintState = null; selected.clear(); gateKey = ''; clearCountReview(); prevFx = null; prevTurnKey = '';
+  destroyTransport(true);
+  mode = null; state = null; roomCode = ''; roomToken = ''; isHost = false; seatComputer = false; hintState = null; selected.clear(); gateKey = ''; clearCountReview(); prevFx = null; prevTurnKey = '';
   $('game').classList.add('hidden'); $('lobby').classList.remove('hidden');
   if (historyOpen) renderHistory();
   $('overlay').innerHTML = '';
@@ -1130,11 +1130,10 @@ function saveName() {
 function startLocal(m) {
   saveName();
   netSeq++; clearTimeout(reconnectTimer); clearTimeout(connectTimer);
-  if (conn) { try { conn.close(); } catch(e){} conn = null; }
-  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+  destroyTransport(true);
   hostReady = false; guestConnected = false; netRetryVisible = false;
   hostCodeLocked = false; restoringOnline = false;
-  mode = m; isHost = false; roomCode = ''; seatComputer = false; hintState = null;
+  mode = m; isHost = false; roomCode = ''; roomToken = ''; seatComputer = false; hintState = null;
   const names = m === 'ai' ? [myName || 'You', 'Computer'] : [myName || 'Player 1', 'Player 2'];
   state = C.newGame(names, {muggins: !!prefs.muggins});
   attachSavedArchive();
@@ -1148,14 +1147,7 @@ function doAction(action) {
   hintState = null;
   // Advancing counting / dealing / rematch jumps this phone back to live.
   if (action && (action.kind === 'count' || action.kind === 'next' || action.kind === 'rematch')) clearCountReview();
-  if (mode === 'online' && !isHost) {
-    if (conn && conn.open) conn.send({type:'action', action: action});
-    else {
-      setNet('Not connected — reconnecting…', 'off', true);
-      if (!reconnectTimer && !connectTimer) { joinStartedAt = Date.now(); netAttempt = 0; connectToHost(netSeq); }
-    }
-    return;
-  }
+  if (mode === 'online' && !isHost) { sendGuestAction(action); return; }
   let res;
   if (action && action.kind === 'ready' && mode === 'ai') {
     C.applyAction(state, 1, action);          // computer is auto-ready
@@ -1224,48 +1216,61 @@ function startComputerWhileWaiting() {
 }
 
 /* ---------- online ---------- */
-/* online-net:start — PeerJS loading, ICE config, host/guest state machines.
-   Diagnosis of "Room not found yet" loop (v1.0.6): prefix and code alphabet
-   already matched on both sides, but (1) the host displayed/shared the room
-   code BEFORE PeerJS confirmed registration ('open'), so guests could join
-   a room that did not exist yet; (2) guest retry could double-schedule from
-   conn close+error and burn its tries, with no timeout if 'open' or the
-   data connection hung (ICE failure = infinite spinner); (3) stale events
-   from replaced peers/connections could overwrite live status; (4) a second
-   room-code collision left the host with incomplete handlers; (5) a single
-   CDN (unpkg) was a single point of failure; (6) no TURN relay, so some
-   NAT/carrier combos could never connect phone-to-phone. */
+/* online-net:start — MQTT-over-websockets relay transport.
+   Why: WebRTC (PeerJS) signaling worked on real phones but the data
+   channel never opened (ICE/TURN failure) — host stuck on
+   "friend joining" on the same Wi-Fi. MQTT relay needs only an
+   outbound wss connection from each phone, which works through
+   NAT/carriers/Wi-Fi like any web page. No phone-to-phone path.
+
+   Security note: brokers are public. The 6-character room code plus a
+   random session token (in the invite link) form the topic name, so
+   game traffic is not guessable from the code alone. Manual code entry
+   uses a retained discovery message keyed by the code that carries the
+   token — so the code itself is the secret: share it only with your
+   friend. State sent to the guest is always sanitizeForPlayer(state,1);
+   hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const PEER_ID_PREFIX = 'crib-clash-';
-const PEER_CDN_URLS = [
-  'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
-  'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'
+const MQTT_APP_ID = 'crib-clash';
+const MQTT_CDN_URLS = [
+  'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
+  'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js'
 ];
-/* STUN + free TURN relay fallback. OpenRelay's public credentials
-   (openrelayproject / openrelayproject) are best-effort: the free relay can
-   rate-limit or rotate credentials, so treat TURN as a fallback that rescues
-   strict-NAT pairs when available, not a guarantee. */
-const PEER_ICE_SERVERS = [
-  {urls: 'stun:stun.l.google.com:19302'},
-  {urls: 'stun:stun1.l.google.com:19302'},
-  {urls: 'stun:stun2.l.google.com:19302'},
-  {urls: 'stun:stun3.l.google.com:19302'},
-  {urls: 'stun:stun4.l.google.com:19302'},
-  {urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject'},
-  {urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject'},
-  {urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject'},
-  {urls: 'turns:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject'}
+const MQTT_BROKERS = [
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt',
+  'wss://test.mosquitto.org:8081/mqtt'
 ];
-function peerOptions() {
-  return {debug: 0, config: {
-    iceServers: PEER_ICE_SERVERS.map(s => Object.assign({}, s)),
-    iceCandidatePoolSize: 10
-  }};
-}
+let mqttClient = null;          // current mqtt.js client
+let mqttLibPromise = null;
+let brokerIdx = 0;              // which broker this attempt uses
+let mqttConnected = false;
+let roomToken = '';             // random session token (topic secret)
+let stateSeq = Date.now();      // host -> guest state sequence (time-based: survives host refresh)
+let lastStateSeq = -1;          // guest: newest state applied
+let msgCounter = 0;
+let pendingActions = {};        // guest: id -> {action, timer}
+let seenActionIds = {};         // host: dedupe guest actions
+let seenActionOrder = [];
+let helloId = '';               // guest: current hello id (resent till ack)
+let helloTimer = null, heartbeatTimer = null, brokerWatchTimer = null;
+let guestSynced = false;        // guest received state/ack this session
+
 function makeCode() {
   let s = '';
   for (let i = 0; i < 6; i++) s += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+  return s;
+}
+function makeToken() {
+  let s = '';
+  try {
+    const buf = new Uint8Array(10);
+    (window.crypto || crypto).getRandomValues(buf);
+    buf.forEach(b => { s += CODE_ALPHABET[b % CODE_ALPHABET.length]; });
+  } catch(e) {
+    for (let i = 0; i < 10; i++) s += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+  }
   return s;
 }
 function normalizeRoomCode(code) {
@@ -1274,38 +1279,40 @@ function normalizeRoomCode(code) {
 function isValidRoomCode(code) {
   return code.length === 6 && code.split('').every(ch => CODE_ALPHABET.indexOf(ch) >= 0);
 }
-function peerIdForCode(code) { return PEER_ID_PREFIX + normalizeRoomCode(code); }
-function peerUnavailable() { return typeof Peer === 'undefined'; }
+function normalizeToken(t) {
+  return String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
+}
 function setNet(text, cls, retry) {
   netText = text; netClass = cls || ''; netRetryVisible = !!retry; renderNet();
 }
 function failNet(text) { setNet(text, 'off', true); }
-function peerErrorText(err) {
-  const t = (err && err.type) || '';
-  const plain = {
-    'peer-unavailable': 'the room was not found (host may not have finished creating it, or the code is wrong)',
-    'network': 'the connection service could not be reached (check internet)',
-    'server-error': 'the connection service had an error',
-    'socket-error': 'the connection to the room service dropped',
-    'socket-closed': 'the connection to the room service closed',
-    'unavailable-id': 'that room code was already taken',
-    'invalid-id': 'that room code is not valid',
-    'invalid-key': 'the connection service rejected the app key',
-    'browser-incompatible': 'this browser does not support phone-to-phone play — try Chrome or Safari',
-    'ssl-unavailable': 'a secure connection is required for online play',
-    'timeout': 'it timed out',
-    'ice-failed': 'the phones found each other but could not connect directly or through the relay'
-  }[t];
-  return (plain || 'something went wrong') + (t ? ' [' + t + ']' : '');
+function topics() {
+  const base = 'crib-v1/' + MQTT_APP_ID + '/' + roomCode + '-' + roomToken;
+  return {
+    base: base,
+    discover: 'crib-v1/' + MQTT_APP_ID + '/discover/' + roomCode,
+    host: base + '/host-to-guest',
+    guest: base + '/guest-to-host',
+    hostPresence: base + '/presence/host',
+    guestPresence: base + '/presence/guest'
+  };
 }
-function loadPeerScript(url) {
+function newMsgId() {
+  msgCounter++;
+  return Date.now().toString(36) + '-' + msgCounter + '-' +
+    Math.floor(Math.random() * 1e9).toString(36);
+}
+function mqttUnavailable() {
+  return typeof mqtt === 'undefined' || !mqtt || typeof mqtt.connect !== 'function';
+}
+function loadMqttScript(url) {
   return new Promise(resolve => {
     let done = false;
     const s = document.createElement('script');
     const finish = ok => {
       if (done) return; done = true; clearTimeout(timer);
       if (!ok && s.parentNode) { try { s.parentNode.removeChild(s); } catch(e){} }
-      resolve(!!ok && !peerUnavailable());
+      resolve(!!ok && !mqttUnavailable());
     };
     const timer = setTimeout(() => finish(false), 8000);
     s.src = url; s.async = true;
@@ -1314,51 +1321,192 @@ function loadPeerScript(url) {
     (document.head || document.documentElement).appendChild(s);
   });
 }
-async function loadPeerLibrary() {
-  if (!peerUnavailable()) return true;
-  if (peerLibPromise) return peerLibPromise;
-  peerLibPromise = (async () => {
-    for (const url of PEER_CDN_URLS) {
-      if (await loadPeerScript(url)) return true;
+async function loadMqttLibrary() {
+  if (!mqttUnavailable()) return true;
+  if (mqttLibPromise) return mqttLibPromise;
+  mqttLibPromise = (async () => {
+    for (const url of MQTT_CDN_URLS) {
+      if (await loadMqttScript(url)) return true;
     }
     return false;
   })();
-  const ok = await peerLibPromise;
-  if (!ok) peerLibPromise = null;   // next tap retries all CDNs from scratch
+  const ok = await mqttLibPromise;
+  if (!ok) mqttLibPromise = null;   // next tap retries all CDNs from scratch
   return ok;
 }
-function destroyPeerAndConn() {
-  clearTimeout(connectTimer); connectTimer = null;
-  if (conn) { try { conn.close(); } catch(e){} conn = null; }
-  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
-}
-function watchIce(c, onFailed) {
+function publish(topic, payload, opts) {
+  if (!mqttClient || !mqttConnected) return false;
   try {
-    const pc = c && c.peerConnection;
-    if (pc && pc.addEventListener) pc.addEventListener('iceconnectionstatechange', () => {
-      if (pc.iceConnectionState === 'failed') onFailed();
-    });
-  } catch(e){}
+    mqttClient.publish(topic,
+      payload === null ? '' : JSON.stringify(payload),
+      Object.assign({qos: 1}, opts || {}));
+    return true;
+  } catch(e) { return false; }
+}
+function publishPresence(online) {
+  if (!roomCode || !roomToken) return;
+  const t = topics();
+  publish(isHost ? t.hostPresence : t.guestPresence,
+    {type:'presence', online: !!online, name: myName || '', ts: Date.now()},
+    {retain: true});
+}
+function startHeartbeat(seq) {
+  clearInterval(heartbeatTimer);
+  heartbeatTimer = setInterval(() => {
+    if (seq !== netSeq || !mqttConnected) return;
+    publishPresence(true);
+    if (isHost) publishDiscovery();
+  }, 15000);
+}
+function publishDiscovery() {
+  if (!isHost || !roomCode || !roomToken) return;
+  publish(topics().discover,
+    {type:'discover', token: roomToken, host: myName || 'Host', ts: Date.now()},
+    {retain: true});
+}
+function destroyTransport(clearPresence) {
+  clearTimeout(connectTimer); connectTimer = null;
+  clearTimeout(reconnectTimer); reconnectTimer = null;
+  clearTimeout(helloTimer); helloTimer = null;
+  clearTimeout(brokerWatchTimer); brokerWatchTimer = null;
+  clearInterval(heartbeatTimer); heartbeatTimer = null;
+  Object.keys(pendingActions).forEach(id => clearTimeout(pendingActions[id].timer));
+  pendingActions = {};
+  if (mqttClient) {
+    const c = mqttClient; mqttClient = null;
+    if (clearPresence && mqttConnected && roomCode && roomToken) {
+      try {
+        const t = topics();
+        c.publish(isHost ? t.hostPresence : t.guestPresence,
+          JSON.stringify({type:'presence', online:false, ts:Date.now()}),
+          {qos:1, retain:true});
+        if (isHost) c.publish(t.discover, '', {qos:1, retain:true});
+      } catch(e){}
+    }
+    mqttConnected = false;
+    try { c.end(true); } catch(e){}
+  } else {
+    mqttConnected = false;
+  }
 }
 function retryOnline() {
   if (mode !== 'online') return;
   if (isHost) createOnline(true);
-  else joinOnline(roomCode, true);
+  else joinOnline(roomCode, true, roomToken);
 }
 
+/* Connect to a broker, falling back through the list. Both phones try
+   brokers in the same order; the guest additionally cycles brokers if
+   the room is not found (host may have landed on a later broker). */
+function connectBroker(seq, onReady) {
+  if (seq !== netSeq || mode !== 'online') return;
+  destroyTransport(false);
+  const url = MQTT_BROKERS[brokerIdx % MQTT_BROKERS.length];
+  const t = topics();
+  const willTopic = roomToken
+    ? (isHost ? t.hostPresence : t.guestPresence) : null;
+  let client;
+  try {
+    client = mqtt.connect(url, {
+      clientId: 'crib-' + MQTT_APP_ID + '-' + (isHost ? 'h' : 'g') + '-' +
+        roomCode + '-' + Math.floor(Math.random() * 1e12).toString(36),
+      clean: true,
+      connectTimeout: 8000,
+      reconnectPeriod: 0,          // we manage fallback/reconnect ourselves
+      keepalive: 30,
+      will: willTopic ? {
+        topic: willTopic,
+        payload: JSON.stringify({type:'presence', online:false, ts:Date.now()}),
+        qos: 1, retain: true
+      } : undefined
+    });
+  } catch(e) {
+    scheduleBrokerRetry(seq, onReady, 'could not start');
+    return;
+  }
+  mqttClient = client;
+  let settled = false;   // this attempt resolved (connected or failed)
+  const failAttempt = why => {
+    if (settled || seq !== netSeq || mqttClient !== client) return;
+    settled = true;
+    scheduleBrokerRetry(seq, onReady, why);
+  };
+  clearTimeout(connectTimer);
+  connectTimer = setTimeout(() => failAttempt('timed out'), 10000);
+  client.on('connect', () => {
+    if (seq !== netSeq || mqttClient !== client) return;
+    settled = true;
+    clearTimeout(connectTimer); connectTimer = null;
+    mqttConnected = true;
+    netAttempt = 0;
+    onReady(seq);
+  });
+  client.on('message', (topic, payload) => {
+    if (seq !== netSeq || mqttClient !== client) return;
+    let msg = null;
+    try { msg = JSON.parse(String(payload)); } catch(e) { return; }
+    if (!msg) return;
+    if (isHost) onHostMessage(topic, msg, seq);
+    else onGuestMessage(topic, msg, seq);
+  });
+  client.on('error', () => {
+    if (seq !== netSeq || mqttClient !== client) return;
+    if (!mqttConnected) failAttempt('connection error');
+  });
+  client.on('close', () => {
+    if (seq !== netSeq || mqttClient !== client) return;
+    const wasConnected = mqttConnected;
+    mqttConnected = false;
+    if (!isHost) guestSynced = false;  // must re-hello/resync on new broker
+    if (!settled) { failAttempt('connection closed'); return; }
+    if (wasConnected && mode === 'online') {
+      hostReady = isHost ? false : hostReady;
+      setNet('Reconnecting to room ' + roomCode + '…', 'off', true);
+      scheduleBrokerRetry(seq, onReady, 'dropped');
+    }
+  });
+  client.on('offline', () => {
+    if (seq !== netSeq || mqttClient !== client || !mqttConnected) return;
+    mqttConnected = false;
+    if (!isHost) guestSynced = false;
+    hostReady = isHost ? false : hostReady;
+    setNet('Reconnecting to room ' + roomCode + '…', 'off', true);
+    scheduleBrokerRetry(seq, onReady, 'offline');
+  });
+}
+function scheduleBrokerRetry(seq, onReady, why) {
+  if (seq !== netSeq || mode !== 'online') return;
+  destroyTransport(false);
+  brokerIdx = (brokerIdx + 1) % MQTT_BROKERS.length;
+  netAttempt++;
+  const delay = Math.min(6000, 1200 * Math.pow(1.6, Math.min(netAttempt, 5)));
+  setNet('Connecting… relay ' + (brokerIdx + 1) + ' of ' + MQTT_BROKERS.length +
+    ' (' + why + ', retrying)', 'off', true);
+  clearTimeout(reconnectTimer);
+  reconnectTimer = setTimeout(() => connectBroker(seq, onReady), delay);
+}
+function subscribe(topic) {
+  if (mqttClient && mqttConnected) {
+    try { mqttClient.subscribe(topic, {qos: 1}); } catch(e){}
+  }
+}
+
+/* ---------- host ---------- */
 async function createOnline(reuseCode) {
   saveName();
   const preserve = !!(reuseCode && state && mode === 'online' && isHost && roomCode);
   const seq = ++netSeq;
-  clearTimeout(reconnectTimer); reconnectTimer = null;
-  destroyPeerAndConn();
+  destroyTransport(false);
   mode = 'online'; isHost = true;
-  hostCodeLocked = preserve;   // refresh/retry: reclaim the SAME code
+  hostCodeLocked = preserve;
   if (!preserve) restoringOnline = false;
   roomCode = preserve ? roomCode : makeCode();
-  hostReady = false; guestConnected = false; netAttempt = 0; clearCountReview(); hintState = null;
-  if (!preserve) seatComputer = false;
+  roomToken = preserve && roomToken ? roomToken : makeToken();
+  hostReady = false; guestConnected = false; netAttempt = 0; brokerIdx = 0;
+  seenActionIds = {}; seenActionOrder = []; clearCountReview();
+  if (typeof hintState !== 'undefined') hintState = null;
   if (!preserve) {
+    if (typeof seatComputer !== 'undefined') seatComputer = false;
     state = C.newGame([myName || 'Host', 'Friend'], {muggins: !!prefs.muggins});
     attachSavedArchive();
     state.message = 'Waiting for your friend to join…';
@@ -1366,145 +1514,89 @@ async function createOnline(reuseCode) {
   }
   enterGame(); render();
   setNet(restoringOnline ? 'Reconnecting to room ' + roomCode + '…'
-                         : 'Loading connection library…');
-  if (!(await loadPeerLibrary())) {
+                         : 'Connecting…');
+  if (!(await loadMqttLibrary())) {
     if (seq !== netSeq) return;
     failNet('Could not load the online connection library from any source. Check your internet, then tap Try again — Computer and Pass & Play still work.');
     return;
   }
   if (seq !== netSeq || mode !== 'online' || !isHost) return;
-  startHostPeer(seq, 1);
+  connectBroker(seq, hostBrokerReady);
 }
-function startHostPeer(seq, attempt, collisions) {
-  collisions = collisions || 0;
-  if (seq !== netSeq) return;
-  hostReady = false;
-  setNet(restoringOnline ? 'Reconnecting to room ' + roomCode + '…'
-        : attempt > 1 ? 'Creating room… (try ' + attempt + ')'
-                     : 'Creating room… registering code ' + roomCode);
-  let p;
-  try { p = new Peer(peerIdForCode(roomCode), peerOptions()); }
-  catch(e) { failNet('Could not start online play: ' + peerErrorText(e) + '. Tap Try again.'); return; }
-  peer = p;
-  let opened = false, settled = false;
-  clearTimeout(connectTimer);
-  connectTimer = setTimeout(() => {
-    if (seq !== netSeq || opened || settled) return;
-    settled = true;
-    if (peer === p) destroyPeerAndConn();
-    failNet('Room could not register [timeout] — the connection service did not answer. Check your internet, then tap Try again.');
-  }, 15000);
-  p.on('open', () => {
-    if (seq !== netSeq || peer !== p) return;
-    opened = true; clearTimeout(connectTimer); connectTimer = null;
-    hostReady = true;
-    const wasRestoring = restoringOnline; restoringOnline = false;
+function hostBrokerReady(seq) {
+  if (seq !== netSeq || !isHost) return;
+  const t = topics();
+  subscribe(t.guest);
+  subscribe(t.guestPresence);
+  publishDiscovery();
+  publishPresence(true);
+  startHeartbeat(seq);
+  hostReady = true;
+  const wasRestoring = restoringOnline; restoringOnline = false;
+  if (guestConnected) {
+    setNet(state.names[1] + ' connected ✓', 'on');
+  } else {
     setNet(wasRestoring && state.phase !== 'waiting'
       ? 'Reconnected ✓ room ' + roomCode + ' — waiting for friend to rejoin'
       : 'Room ready ✓ code ' + roomCode + ' — share the link, waiting for friend', 'on');
-    render();
-  });
-  p.on('connection', c => {
-    if (seq !== netSeq || peer !== p) { try { c.close(); } catch(e){} return; }
-    const old = conn;
-    conn = c;                       // newest connection wins (guest retry/reconnect)
-    setupHostConn(c, seq);
-    if (old && old !== c) { try { old.close(); } catch(e){} }
-    if (!guestConnected) setNet('Friend connecting…');
-  });
-  p.on('error', err => {
-    if (seq !== netSeq || peer !== p || settled) return;
-    const type = err && err.type;
-    if (type === 'unavailable-id' && !opened) {
-      settled = true; clearTimeout(connectTimer); connectTimer = null;
-      if (peer === p) { try { p.destroy(); } catch(e){} peer = null; }
-      if (hostCodeLocked) {
-        // Refresh restore: the old peer may still hold this code for a few
-        // seconds. Never mint a new code (the friend has the old one) —
-        // back off and reclaim the same code until the zombie expires.
-        if (collisions >= 15) {
-          failNet('Room ' + roomCode + ' is still held by your previous session. Wait a few seconds, then tap Try again.');
-          return;
-        }
-        const delay = Math.min(8000, 1000 * Math.pow(2, Math.min(collisions, 3)));
-        setNet('Reconnecting to room ' + roomCode + '… previous session still closing, retrying same code in ' +
-          Math.round(delay/1000) + 's', 'off', true);
-        clearTimeout(reconnectTimer);
-        reconnectTimer = setTimeout(() => startHostPeer(seq, attempt, collisions + 1), delay);
-        return;
-      }
-      if (attempt >= 6) { failNet('Could not create a room: ' + peerErrorText(err) + '. Tap Try again.'); return; }
-      roomCode = makeCode();        // collision: mint a new code, full handlers
-      setNet('That room code was taken — creating a new room…');
-      render();
-      startHostPeer(seq, attempt + 1);
-    } else if (!opened && (type === 'network' || type === 'server-error' ||
-                           type === 'socket-error' || type === 'socket-closed')) {
-      settled = true; clearTimeout(connectTimer); connectTimer = null;
-      if (attempt >= 4) { failNet('Could not create the room: ' + peerErrorText(err) + '. Tap Try again.'); return; }
-      const delay = attempt * 2000;
-      setNet('Creating room failed: ' + peerErrorText(err) + ' — retrying in ' + (delay/1000) + 's (try ' + (attempt+1) + ')', 'off', true);
-      if (peer === p) { try { p.destroy(); } catch(e){} peer = null; }
-      clearTimeout(reconnectTimer);
-      reconnectTimer = setTimeout(() => startHostPeer(seq, attempt, collisions), delay);
-    } else if (opened) {
-      setNet('Connection trouble: ' + peerErrorText(err) + ' — room ' + roomCode + ' is still open.', 'off', true);
-      try { if (p.disconnected) p.reconnect(); } catch(e){}
-    } else {
-      settled = true; clearTimeout(connectTimer); connectTimer = null;
-      failNet('Could not create the room: ' + peerErrorText(err) + '. Tap Try again.');
-    }
-  });
-  p.on('disconnected', () => {
-    if (seq !== netSeq || peer !== p) return;
-    if (hostReady) setNet('Lost contact with the room service — reconnecting…', 'off');
-    try { p.reconnect(); } catch(e){}
-  });
+  }
+  broadcast();
+  render();
 }
-function setupHostConn(c, seq) {
-  watchIce(c, () => {
-    if (seq !== netSeq || c !== conn || guestConnected) return;
-    setNet('Friend found the room but the phones could not connect [ice-failed] — ask them to tap Try again.', 'off', true);
-  });
-  c.on('data', msg => {
-    if (seq !== netSeq || c !== conn || !msg) return;
-    if (msg.type === 'hello') {
-      const tookOverComputer = seatComputer;
-      seatComputer = false;
-      clearTimeout(aiTimer); aiTimer = null;
-      guestConnected = true;
-      state.names[1] = String(msg.name || 'Friend').slice(0,16);
-      setNet(state.names[1] + ' connected ✓' +
-        (tookOverComputer ? ' — took over the computer seat' : ''), 'on');
-      if (state.phase === 'waiting') C.startGame(state);
-      broadcast(); render();
-    } else if (msg.type === 'action') {
-      const a = msg.action || {};
-      // Guard double-taps on counting/next/rematch.
-      if ((a.kind === 'count' || a.kind === 'next') && typeof a.step === 'number' &&
-          !(state.phase === 'counting' && a.step === state.countStep)) { broadcast(); return; }
-      if (a.kind === 'rematch' && state.phase !== 'gameover') { broadcast(); return; }
-      if (a.kind === 'ready' && typeof a.hand === 'number' && a.hand !== state.handNumber) { broadcast(); return; }
-      const res = C.applyAction(state, 1, a);
-      if (!res.ok && c.open) c.send({type:'error', error: res.error});
-      broadcast(); render();
+function onHostMessage(topic, msg, seq) {
+  const t = topics();
+  if (topic === t.guestPresence) {
+    if (msg.online && !guestConnected) setNet('Friend joining…');
+    if (!msg.online && guestConnected) {
+      guestConnected = false;
+      setNet('Friend disconnected — room ' + roomCode +
+        ' is still open, waiting for them to reconnect…', 'off');
+      render();
     }
-  });
-  c.on('close', () => {
-    if (seq !== netSeq || c !== conn) return;   // stale duplicate: ignore
-    guestConnected = false; conn = null;
-    setNet('Friend disconnected — room ' + roomCode + ' is still open, waiting for them to reconnect…', 'off');
-  });
-  c.on('error', err => {
-    if (seq !== netSeq || c !== conn) return;
-    setNet('Connection hiccup: ' + peerErrorText(err) + ' — waiting for friend to reconnect…', 'off');
-  });
+    return;
+  }
+  if (topic !== t.guest) return;
+  if (msg.type === 'hello') {
+    const tookOverComputer = (typeof seatComputer !== 'undefined' && seatComputer);
+    if (tookOverComputer) { seatComputer = false; clearTimeout(aiTimer); }
+    guestConnected = true;
+    state.names[1] = String(msg.name || 'Friend').slice(0, 16);
+    setNet(state.names[1] + ' connected ✓' +
+      (tookOverComputer ? ' — took over the computer seat' : ''), 'on');
+    if (state.phase === 'waiting') C.startGame(state);
+    if (msg.id) publish(t.host, {type:'ack', ackId: msg.id}, {});
+    broadcast(); render();
+  } else if (msg.type === 'action') {
+    if (msg.id) publish(t.host, {type:'ack', ackId: msg.id}, {});
+    if (msg.id && seenActionIds[msg.id]) { broadcast(); return; }  // resend: dedupe
+    if (msg.id) {
+      seenActionIds[msg.id] = true;
+      seenActionOrder.push(msg.id);
+      if (seenActionOrder.length > 300) delete seenActionIds[seenActionOrder.shift()];
+    }
+    const a = msg.action || {};
+    // Guard double-taps on counting/next/rematch.
+    if ((a.kind === 'count' || a.kind === 'next') && typeof a.step === 'number' &&
+        !(state.phase === 'counting' && a.step === state.countStep)) { broadcast(); return; }
+    if (a.kind === 'rematch' && state.phase !== 'gameover') { broadcast(); return; }
+    if (a.kind === 'ready' && typeof a.hand === 'number' && a.hand !== state.handNumber) { broadcast(); return; }
+    const res = C.applyAction(state, 1, a);
+    if (!res.ok) publish(t.host, {type:'error', error: res.error, ackId: msg.id || null}, {});
+    broadcast(); render();
+  }
 }
 function broadcast() {
-  if (conn && conn.open) conn.send({type:'state', state: C.sanitizeForPlayer(state, 1)});
+  if (mode !== 'online' || !isHost || !state) return;
+  stateSeq++;
+  // Retained + QoS 1: a joining/reconnecting guest immediately receives
+  // the latest sanitized state. Hidden cards never leave this phone.
+  publish(topics().host,
+    {type:'state', id: newMsgId(), seq: stateSeq, state: C.sanitizeForPlayer(state, 1)},
+    {retain: true});
 }
 
-async function joinOnline(code, preserveState) {
+/* ---------- guest ---------- */
+async function joinOnline(code, preserveState, token) {
   saveName();
   code = normalizeRoomCode(code);
   if (!isValidRoomCode(code)) {
@@ -1515,117 +1607,133 @@ async function joinOnline(code, preserveState) {
   const preserve = !!(preserveState && state && mode === 'online' && !isHost && roomCode === code);
   if (!preserve) { restoringOnline = false; hostCodeLocked = false; }
   const seq = ++netSeq;
-  clearTimeout(reconnectTimer); reconnectTimer = null;
-  destroyPeerAndConn();
+  destroyTransport(false);
   mode = 'online'; isHost = false; roomCode = code;
-  hostReady = false; guestConnected = false; netAttempt = 0; reconnectTries = 0;
-  joinStartedAt = Date.now(); clearCountReview(); seatComputer = false; hintState = null;
+  roomToken = normalizeToken(token) || (preserve ? roomToken : '');
+  hostReady = false; guestConnected = false; guestSynced = false;
+  netAttempt = 0; reconnectTries = 0; brokerIdx = 0; lastStateSeq = -1;
+  joinStartedAt = Date.now(); clearCountReview();
   if (!preserve) {
     state = C.newGame(['Host', myName || 'Friend']);
     state.message = 'Joining room ' + code + '…';
-    state.detail = 'Connecting phone-to-phone…';
+    state.detail = 'Connecting through the relay…';
   }
   enterGame(); render();
   setNet(restoringOnline ? 'Reconnecting to room ' + roomCode + '…'
-                         : 'Loading connection library…');
-  if (!(await loadPeerLibrary())) {
+                         : 'Connecting…');
+  if (!(await loadMqttLibrary())) {
     if (seq !== netSeq) return;
     failNet('Could not load the online connection library from any source. Check your internet, then tap Try again — Computer and Pass & Play still work.');
     return;
   }
   if (seq !== netSeq || mode !== 'online' || isHost) return;
-  connectToHost(seq);
+  connectBroker(seq, guestBrokerReady);
 }
-function connectToHost(seq) {
-  if (seq !== netSeq || mode !== 'online' || isHost) return;
-  clearTimeout(reconnectTimer); reconnectTimer = null;
-  destroyPeerAndConn();
-  netAttempt++; reconnectTries = netAttempt;
-  const attempt = netAttempt;
-  setNet(attempt === 1 ? (restoringOnline ? 'Reconnecting to room ' + roomCode + '…'
-                                          : 'Connecting to room ' + roomCode + '…')
-                       : 'Retrying connection to room ' + roomCode + '… (try ' + attempt + ')');
-  let p;
-  try { p = new Peer(peerOptions()); }
-  catch(e) { failNet('Could not start online play: ' + peerErrorText(e) + '. Tap Try again.'); return; }
-  peer = p;
-  let settled = false;
-  const failAttempt = err => {
-    if (settled || seq !== netSeq || peer !== p) return;
-    settled = true;
-    scheduleGuestRetry(seq, err);
-  };
-  clearTimeout(connectTimer);
-  const remainMs = joinStartedAt ? 60000 - (Date.now() - joinStartedAt) : 15000;
-  connectTimer = setTimeout(() => failAttempt({type:'timeout'}),
-    Math.max(1000, Math.min(15000, remainMs)));
-  p.on('open', () => {
-    if (seq !== netSeq || peer !== p || settled) return;
-    setNet('Connecting to your friend… (try ' + attempt + ')');
-    let c;
-    try { c = p.connect(peerIdForCode(roomCode), {reliable: true, serialization: 'json'}); }
-    catch(e) { failAttempt(e); return; }
-    conn = c;
-    watchIce(c, () => failAttempt({type:'ice-failed'}));
-    c.on('open', () => {
-      if (seq !== netSeq || conn !== c) return;
-      settled = true; clearTimeout(connectTimer); connectTimer = null;
-      guestConnected = true; netAttempt = 0; reconnectTries = 0; joinStartedAt = 0;
-      restoringOnline = false;
-      setNet('Connected ✓ — waiting for the game…', 'on');
-      try { c.send({type:'hello', name: myName || 'Friend'}); } catch(e){}
-    });
-    c.on('data', msg => {
-      if (seq !== netSeq || conn !== c || !msg) return;
-      if (msg.type === 'state') { state = msg.state; setNet('Connected ✓', 'on'); render(); }
-      else if (msg.type === 'error') { state.detail = msg.error; render(); }
-    });
-    c.on('close', () => {
-      if (seq !== netSeq || conn !== c) return;
-      if (guestConnected) { guestConnected = false; joinStartedAt = Date.now(); netAttempt = 0; }
-      failAttempt({type:'socket-closed'});
-    });
-    c.on('error', err => { if (conn === c) failAttempt(err); });
-  });
-  p.on('error', err => {
-    const type = err && err.type;
-    if (type === 'browser-incompatible' || type === 'invalid-id' ||
-        type === 'invalid-key' || type === 'ssl-unavailable') {
-      if (settled || seq !== netSeq || peer !== p) return;
-      settled = true; clearTimeout(connectTimer); connectTimer = null;
-      failNet('Could not connect: ' + peerErrorText(err) + '. Tap Try again.');
-      return;
-    }
-    failAttempt(err);
-  });
-  p.on('disconnected', () => {
-    if (seq !== netSeq || peer !== p || settled) return;
-    if (guestConnected) {
-      setNet('Lost contact with the room service — reconnecting…', 'off');
-      try { p.reconnect(); } catch(e){}
-    } else {
-      failAttempt({type:'socket-closed'});
-    }
-  });
+function guestBrokerReady(seq) {
+  if (seq !== netSeq || isHost) return;
+  const t = topics();
+  publishPresence(true);   // only meaningful once token known; harmless before
+  startHeartbeat(seq);
+  if (roomToken) {
+    subscribe(t.host);
+    subscribe(t.hostPresence);
+    sendHello(seq);
+  } else {
+    // Manual code entry: retained discovery message carries the token.
+    subscribe(t.discover);
+    setNet('Connecting to room ' + roomCode + '… looking for your friend');
+  }
+  // If the room is not on this broker (host landed on a fallback),
+  // cycle to the next broker and look again.
+  clearTimeout(brokerWatchTimer);
+  brokerWatchTimer = setTimeout(() => {
+    if (seq !== netSeq || isHost || guestSynced || !mqttConnected) return;
+    const waited = Math.round((Date.now() - joinStartedAt) / 1000);
+    setNet('Room ' + roomCode + ' not found yet (' + waited +
+      's) — checking the next relay… make sure your friend shows "Room ready ✓" and keeps the game open.',
+      'off', true);
+    brokerIdx = (brokerIdx + 1) % MQTT_BROKERS.length;
+    connectBroker(seq, guestBrokerReady);
+  }, 9000);
 }
-function scheduleGuestRetry(seq, err) {
-  if (seq !== netSeq || mode !== 'online' || isHost) return;
-  destroyPeerAndConn();
-  if (!joinStartedAt) joinStartedAt = Date.now();
-  const elapsed = Date.now() - joinStartedAt;
-  if (elapsed >= 60000) {
-    failNet('Could not connect to room ' + roomCode + ' after 60 seconds: ' + peerErrorText(err) +
-      '. Check the code, make sure your friend is in the game with "Room ready ✓" showing and keeps it open, then tap Try again.');
+function sendHello(seq) {
+  if (!roomToken || !mqttConnected) return;
+  if (!helloId) helloId = newMsgId();
+  publish(topics().guest,
+    {type:'hello', id: helloId, name: myName || 'Friend'}, {});
+  publishPresence(true);
+  setNet(guestSynced ? 'Connected ✓' : 'Friend joining… saying hello to the host',
+    guestSynced ? 'on' : '');
+  clearTimeout(helloTimer);
+  helloTimer = setTimeout(() => {
+    if (seq !== netSeq || isHost || guestSynced) return;
+    sendHello(seq);   // resend until host acks / state arrives
+  }, 3000);
+}
+function onGuestMessage(topic, msg, seq) {
+  const t = topics();
+  if (topic === t.discover) {
+    if (!roomToken && msg.type === 'discover' && msg.token) {
+      roomToken = normalizeToken(msg.token);
+      const t2 = topics();
+      subscribe(t2.host);
+      subscribe(t2.hostPresence);
+      sendHello(seq);
+      render();   // persist token with session
+    }
     return;
   }
-  const delay = Math.min(8000, 1500 * Math.pow(2, Math.min(Math.max(netAttempt - 1, 0), 3)),
-    Math.max(500, 60000 - elapsed));   // never schedule past the 60s deadline
-  const why = (err && err.type) === 'peer-unavailable'
-    ? 'Room ' + roomCode + ' not found yet — your friend may still be creating it'
-    : 'Connection failed: ' + peerErrorText(err);
-  setNet(why + ' — retrying in ' + Math.round(delay/1000) + 's (try ' + (netAttempt + 1) + ')', 'off', true);
-  clearTimeout(reconnectTimer);
-  reconnectTimer = setTimeout(() => connectToHost(seq), delay);
+  if (topic === t.hostPresence) {
+    if (!msg.online && guestSynced) {
+      setNet('Friend disconnected — waiting for them to reconnect…', 'off');
+    }
+    return;
+  }
+  if (topic !== t.host) return;
+  if (msg.type === 'ack') {
+    if (msg.ackId && msg.ackId === helloId) {
+      guestSynced = true; guestConnected = true;
+      clearTimeout(helloTimer); clearTimeout(brokerWatchTimer);
+      setNet('Connected ✓', 'on');
+    }
+    if (msg.ackId && pendingActions[msg.ackId]) {
+      clearTimeout(pendingActions[msg.ackId].timer);
+      delete pendingActions[msg.ackId];
+    }
+  } else if (msg.type === 'state') {
+    if (typeof msg.seq === 'number' && msg.seq <= lastStateSeq && guestSynced) return;
+    if (typeof msg.seq === 'number') lastStateSeq = msg.seq;
+    state = msg.state;
+    guestSynced = true; guestConnected = true;
+    restoringOnline = false;
+    clearTimeout(helloTimer); clearTimeout(brokerWatchTimer);
+    setNet('Connected ✓', 'on');
+    render();
+    // Resend any actions the host has not acked yet.
+    Object.keys(pendingActions).forEach(id => publishAction(id));
+  } else if (msg.type === 'error') {
+    if (state) { state.detail = msg.error; render(); }
+  }
+}
+function publishAction(id) {
+  const p = pendingActions[id];
+  if (!p) return;
+  publish(topics().guest, {type:'action', id: id, action: p.action}, {});
+}
+function sendGuestAction(action) {
+  const id = newMsgId();
+  const entry = {action: action, timer: null};
+  pendingActions[id] = entry;
+  const arm = () => {
+    entry.timer = setTimeout(() => {
+      if (!pendingActions[id]) return;
+      if (mqttConnected && roomToken) publishAction(id);  // resend till ack
+      arm();
+    }, 2500);
+  };
+  arm();
+  if (mqttConnected && roomToken) publishAction(id);
+  else setNet('Not connected — your move will send when the connection returns…', 'off', true);
 }
 /* online-net:end */
 
@@ -2241,6 +2349,7 @@ function restoreSavedSession(saved) {
   mode = saved.mode;
   isHost = saved.mode === 'online' ? !!saved.isHost : false;
   roomCode = saved.mode === 'online' ? saved.roomCode : '';
+  roomToken = saved.mode === 'online' ? (saved.roomToken || '') : '';
   myName = saved.myName || myName;
   if (myName) { $('nameInput').value = myName; try { localStorage.setItem('cribclash_name', myName); } catch(e){} }
   state = saved.state;
@@ -2254,20 +2363,21 @@ function restoreSavedSession(saved) {
   enterGame();
   if (mode === 'online') {
     restoringOnline = true;
-    try { history.replaceState(null, '', location.pathname + '?room=' + roomCode); } catch(e){}
+    try { history.replaceState(null, '', location.pathname + '?room=' + roomCode + (roomToken ? '&t=' + roomToken : '')); } catch(e){}
     render();
     setNet('Reconnecting to room ' + roomCode + '…');
     if (isHost) createOnline(true);       // preserve state, reclaim same code
-    else joinOnline(roomCode, true);      // preserve last state, resync from host
+    else joinOnline(roomCode, true, roomToken);      // preserve last state, resync from host
   } else {
     restoringOnline = false; hostCodeLocked = false;
     render(); scheduleAI();               // vs Computer / Pass & Play resume
   }
 }
-loadPeerLibrary();
+loadMqttLibrary();
 (function boot() {
   const params = new URLSearchParams(location.search);
   const room = normalizeRoomCode(params.get('room') || '');
+  const roomTok = normalizeToken(params.get('t') || '');
   const saved = loadSavedSession();
   if (saved && saved.invalid) {
     showLobbyErr('A saved game from an older version was cleared — start a new game below.');
@@ -2275,16 +2385,16 @@ loadPeerLibrary();
   if (room && isValidRoomCode(room) &&
       !(saved && !saved.invalid && saved.mode === 'online' && saved.roomCode === room)) {
     $('joinCode').value = room;
-    joinOnline(room);
+    joinOnline(room, false, roomTok);
     return;
   }
   if (saved && !saved.invalid) { restoreSavedSession(saved); return; }
-  if (room) { $('joinCode').value = room; joinOnline(room); }
+  if (room) { $('joinCode').value = room; joinOnline(room, false, roomTok); }
 })();
 /* session-restore:end */
 </script>
 <script>
-// PWA: installable + auto-update. Service worker never intercepts PeerJS/websockets.
+// PWA: installable + auto-update. Service worker never intercepts the MQTT relay websocket.
 if ('serviceWorker' in navigator) {
   let refreshing = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

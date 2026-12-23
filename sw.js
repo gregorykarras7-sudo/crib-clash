@@ -1,9 +1,9 @@
 // Crib Clash service worker — installable, auto-updating, offline-capable.
-// IMPORTANT: only same-origin GET requests are handled. PeerJS CDN scripts
+// IMPORTANT: only same-origin GET requests are handled. MQTT CDN scripts
 // (unpkg/jsdelivr/cdnjs — never cached here, so a stale/broken copy can't stick),
-// its signaling websocket, and WebRTC traffic are never intercepted, so
+// and the MQTT relay websocket are never intercepted, so
 // online play is unaffected.
-const CACHE = 'crib-clash-v1.0.0';
+const CACHE = 'crib-clash-v1.0.1';
 const PRECACHE = [
   './',
   './index.html',
