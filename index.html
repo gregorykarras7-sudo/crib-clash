@@ -295,6 +295,9 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
 .join-row input{flex:1;font-size:17px;letter-spacing:3px;text-transform:uppercase;text-align:center;min-width:0}
 .join-row .btn{flex:none;padding:14px 20px;font-size:17px}
 #resumePanel{max-width:420px;margin:10px auto 0}
+.install-home-btn{background:linear-gradient(180deg,#f2c94c,#d9a92e);color:#231a05;border:2px solid #ffe08a;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.install-hint{max-width:420px;margin:12px auto 0;background:rgba(255,224,138,.14);border:1px solid rgba(255,224,138,.45);border-radius:12px;padding:10px 12px;font-size:14px;display:flex;gap:8px;align-items:center;text-align:left}
+.install-hint button{background:none;border:none;color:var(--cream);font-size:16px;cursor:pointer;padding:4px}
 .home-footer{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 6px;margin:20px auto 4px;max-width:460px}
 .home-footer button{background:none;border:none;color:var(--cream);opacity:.85;font-size:14px;font-weight:700;padding:9px 8px;cursor:pointer;border-radius:9px}
 .home-footer button.active{opacity:1;background:rgba(255,255,255,.12)}
@@ -348,7 +351,7 @@ header .ver{font-size:12px;opacity:.8;font-weight:700}
 .seat-row.team0{border-color:rgba(245,196,81,.65)}
 .seat-row.team1{border-color:rgba(56,189,248,.65)}
 
-/* v1.1.1 card-tap fix: taps must never be swallowed */
+/* v1.1.2 card-tap fix: taps must never be swallowed */
 button{touch-action:manipulation}
 .pcard{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button.pcard{cursor:pointer}
@@ -371,7 +374,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
-  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.1 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.2 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="musicBtn" type="button" aria-label="Background music on/off" title="Calm background music">🎵 Music</button>
   <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
@@ -393,7 +396,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.1.1 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.1.2 · first to 121</div>
   <div id="openErr"></div>
   <div class="home-name">
     <label for="startName">Your name</label>
@@ -417,6 +420,8 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
     <div id="savedGames"></div>
   </div>
   <div id="topStartErr"></div>
+  <div id="installHint" class="install-hint hidden"><span>📲 Put Crib Clash on your home screen — one tap to play, full screen, no browser bars.</span><button id="installHintClose" type="button" aria-label="Dismiss install hint">✕</button></div>
+  <button class="btn big-btn install-home-btn" id="homeInstallBtn" type="button">📲 Add to Home Screen<small>Install the app on this phone</small></button>
   <nav class="home-footer" aria-label="More">
     <button id="menuRulesBtn" type="button">📖 Rules</button>
     <button id="menuStatsBtn" type="button">🏆 Stats</button>
@@ -1643,13 +1648,22 @@ function isInAppWebview() {
 }
 function refreshInstallUI() {
   const btn = $('menuInstallBtn'), body = $('installBody');
+  const homeBtn = $('homeInstallBtn'), hint = $('installHint');
   if (!btn) return;
   if (isStandaloneApp()) {
     btn.classList.add('hidden');
+    if (homeBtn) homeBtn.classList.add('hidden');
+    if (hint) hint.classList.add('hidden');
     if (body) body.innerHTML = '<p>✅ Crib Clash is already installed on this device.</p>';
     return;
   }
   btn.classList.remove('hidden');
+  if (homeBtn) homeBtn.classList.remove('hidden');
+  if (hint) {
+    let seen = false;
+    try { seen = localStorage.getItem('cribclash_install_hint_seen') === '1'; } catch(e) {}
+    hint.classList.toggle('hidden', seen);
+  }
   if (!body) return;
   if (deferredInstallPrompt) {
     body.innerHTML = '<p>Install Crib Clash for a home-screen icon and full-screen play.</p>' +
@@ -2527,7 +2541,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.1.1';
+const APP_VERSION = 'v1.1.2';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -4326,7 +4340,7 @@ function render() {
 }
 
 
-/* Card taps (v1.1.1): ONE delegated handler on the static #table
+/* Card taps (v1.1.2): ONE delegated handler on the static #table
    container, acting on pointerup. Per-element click listeners died
    whenever a re-render (online state sync, AI move, heartbeat)
    replaced the card element between finger-down and finger-up —
@@ -4869,6 +4883,28 @@ $('menuSettingsBtn').addEventListener('click', () => showMenuPanel('settings'));
 $('menuStatsBtn').addEventListener('click', () => showMenuPanel('stats'));
 $('menuShareBtn').addEventListener('click', shareApp);
 $('menuInstallBtn').addEventListener('click', () => showMenuPanel('install'));
+async function handleInstallTap() {
+  try { localStorage.setItem('cribclash_install_hint_seen', '1'); } catch(e) {}
+  const hint = $('installHint'); if (hint) hint.classList.add('hidden');
+  if (deferredInstallPrompt) {
+    const promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    promptEvent.prompt();
+    try { await promptEvent.userChoice; } catch(e) {}
+    refreshInstallUI();
+    return;
+  }
+  showMenuPanel('install');
+  const panel = $('installPanel');
+  if (panel && panel.scrollIntoView) panel.scrollIntoView({behavior:'smooth', block:'center'});
+}
+const homeInstallBtnEl = $('homeInstallBtn');
+if (homeInstallBtnEl) homeInstallBtnEl.addEventListener('click', handleInstallTap);
+const installHintCloseEl = $('installHintClose');
+if (installHintCloseEl) installHintCloseEl.addEventListener('click', () => {
+  try { localStorage.setItem('cribclash_install_hint_seen', '1'); } catch(e) {}
+  const hint = $('installHint'); if (hint) hint.classList.add('hidden');
+});
 let resetStatsArmed = false;
 $('resetStatsBtn').addEventListener('click', () => {
   if (!resetStatsArmed) {
