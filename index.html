@@ -382,6 +382,24 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 @keyframes gameOverPop{from{opacity:0;transform:translateY(-10px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes menuHighlightPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @media (prefers-reduced-motion: reduce){.pcard.shake,.gameover-bubble,#gameMenuBtn.menu-highlight{animation:none}}
+
+/* Welcome / help overlay: static DOM, scrollable sheet, iOS-safe */
+.welcome-modal{position:fixed;inset:0;z-index:92;background:rgba(2,20,10,.78);display:flex;align-items:flex-start;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 14px 14px}
+.welcome-modal.hidden{display:none!important}
+.welcome-sheet{width:min(560px,100%);max-height:calc(100dvh - 28px - env(safe-area-inset-top));overflow-y:auto;-webkit-overflow-scrolling:touch;background:#0f4a27;border:2px solid var(--gold);border-radius:20px;padding:20px 18px 18px;box-shadow:0 14px 40px rgba(0,0,0,.55);text-align:left}
+.welcome-sheet h2{margin:0 34px 6px 0;font-size:26px;line-height:1.15}
+.welcome-sheet h3{margin:16px 0 6px;font-size:17px;color:var(--gold)}
+.welcome-sheet p,.welcome-sheet li{line-height:1.5;font-size:15px}
+.welcome-sheet ul{margin:6px 0 8px;padding-left:20px}
+.welcome-close{position:sticky;float:right;top:0;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--cream);font-size:18px;cursor:pointer}
+.welcome-logo{width:72px;height:72px;border-radius:18px;object-fit:cover;border:2px solid var(--gold);display:block;margin-bottom:10px}
+.welcome-cards{display:grid;gap:9px;margin:14px 0}
+.welcome-card{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:14px;padding:11px 13px;line-height:1.45;font-size:15px}
+.welcome-card b{color:var(--gold)}
+.welcome-actions{display:grid;gap:9px;margin-top:16px}
+.welcome-actions .btn{width:100%;padding:15px 14px;font-size:16px}
+.welcome-skip{width:100%;margin-top:9px;background:none;border:none;color:var(--cream);opacity:.85;font-size:15px;font-weight:700;padding:10px;cursor:pointer;text-decoration:underline}
+.welcome-back{margin-top:14px}
 </style>
 </head>
 <body>
@@ -390,7 +408,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
-  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.5 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.6 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="musicBtn" type="button" aria-label="Background music: Calm Piano. Tap to change style" title="Background music — tap to cycle: Calm Piano, Cabin Guitar, Night Jazz, Off">🎵 Piano</button>
   <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
@@ -404,6 +422,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
   </div>
   <div class="gm-row" style="margin-top:8px">
     <button class="btn ghost small" id="quitBtn" type="button">← Leave game</button>
+    <button class="btn ghost small" id="menuTourBtn" type="button">👋 Replay tour</button>
   </div>
 </div>
 <div id="gameOverBubble" class="gameover-bubble hidden" role="dialog" aria-modal="false" aria-labelledby="gameOverTitle" aria-describedby="gameOverScore">
@@ -422,7 +441,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.1.5 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.1.6 · first to 121</div>
   <div id="openErr"></div>
   <div class="home-name">
     <label for="startName">Your name</label>
@@ -450,6 +469,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
   <button class="btn big-btn install-home-btn" id="homeInstallBtn" type="button">📲 Add to Home Screen<small>Install the app on this phone</small></button>
   <nav class="home-footer" aria-label="More">
     <button id="menuRulesBtn" type="button">📖 Rules</button>
+    <button id="menuHelpBtn" type="button">❓ Help</button>
     <button id="menuStatsBtn" type="button">🏆 Stats</button>
     <button id="menuSettingsBtn" type="button">⚙️ Settings</button>
     <button id="menuHistoryBtn" type="button">📜 History</button>
@@ -570,6 +590,117 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
       <button class="btn ghost" id="renameCancelBtn" type="button">Cancel</button>
     </div>
   </form>
+</div>
+
+
+<div id="welcomeModal" class="welcome-modal hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+  <div class="welcome-sheet">
+    <button class="welcome-close" id="welcomeCloseBtn" type="button" aria-label="Close welcome">✕</button>
+
+    <div id="welcomeHomeView">
+      <img class="welcome-logo" src="icon-192.png" alt="Crib Clash logo" width="72" height="72">
+      <h2 id="welcomeTitle">👋 Welcome to Crib Clash</h2>
+      <p>Cribbage on your phone — free, no account. Race to <b>121 points</b> against the computer, a friend in another room, or partners at a 4-player table.</p>
+      <div class="welcome-cards">
+        <div class="welcome-card"><b>🃏 How a hand goes:</b> throw cards to the crib, peg toward 31, then count your hand, the dealer's hand, and the crib.</div>
+        <div class="welcome-card"><b>🌐 Play anyone:</b> create a room and send the link or code. They pick their name and join — no sign-up.</div>
+        <div class="welcome-card"><b>💾 Nothing gets lost:</b> games save on your phone. Leave, refresh, or lose signal — resume right where you were.</div>
+      </div>
+      <div class="welcome-actions">
+        <button class="btn" id="welcomeStartBtn" type="button">▶ Start Playing</button>
+        <button class="btn ghost" type="button" data-welcome-view="rules">📖 Rules</button>
+        <button class="btn ghost" type="button" data-welcome-view="setup">🎮 How to Set Up a Game</button>
+        <button class="btn ghost" type="button" data-welcome-view="app">📱 How the App Works</button>
+      </div>
+      <button class="btn ghost" id="welcomeSkipBtn" type="button" style="width:100%;margin-top:9px;padding:13px 14px;font-size:15px">Skip tour</button>
+    </div>
+
+    <div id="welcomeRulesView" class="hidden">
+      <h2>📖 Cribbage Rules</h2>
+      <p><b>Goal:</b> first to <b>121 points</b>. Win before your opponent reaches 91 and it's a <b>skunk</b>; before 61, a <b>double skunk</b>.</p>
+      <h3>The deal &amp; the crib</h3>
+      <ul>
+        <li><b>2 players:</b> 6 cards each. Each throws 2 cards into the dealer's extra hand, the <b>crib</b>. You keep 4.</li>
+        <li><b>3 players:</b> 5 cards each, throw 1 to the crib, and one card from the deck joins the crib. Keep 4.</li>
+        <li><b>4 players (partners):</b> 5 cards each, throw 1 to the dealer's crib. Partners sit across from each other and share one team score.</li>
+        <li>The dealer alternates every hand, so the crib advantage goes back and forth.</li>
+      </ul>
+      <h3>The starter</h3>
+      <p>A card is cut from the deck — the <b>starter</b>. It counts as a 5th card in every hand and the crib when counting. If it's a Jack, the dealer scores 2 right away for <b>his heels</b>.</p>
+      <h3>Pegging to 31</h3>
+      <ul>
+        <li>Take turns playing one card at a time, adding to a running count. Face cards count 10, Ace counts 1.</li>
+        <li>You can't push the count over <b>31</b>. If you can't play, say <b>“go”</b> and the other player keeps going.</li>
+        <li>Score while pegging: making <b>15 or 31 = 2</b>, a <b>pair = 2</b> (three of a kind 6, four 12), a <b>run = 1 per card</b>, last card or a go = 1.</li>
+        <li>When nobody can play, the count resets to zero and the next player leads.</li>
+      </ul>
+      <h3>Counting hands</h3>
+      <p>After pegging, count in turn order starting left of the dealer — dealer's hand last, then the crib. Counting order matters: whoever reaches 121 first wins on the spot.</p>
+      <ul>
+        <li><b>Fifteens:</b> every combination adding to 15 scores 2.</li>
+        <li><b>Pairs:</b> 2 · three of a kind 6 · four of a kind 12.</li>
+        <li><b>Runs:</b> 3 or more cards in sequence score 1 per card. Double runs score each run plus the pair.</li>
+        <li><b>Flush:</b> 4 cards of one suit = 4 (5 if the starter matches). In the crib, all 5 must match.</li>
+        <li><b>Nobs:</b> the Jack of the starter's suit in your hand = 1.</li>
+        <li>The best possible hand is <b>29</b>: three 5s and the Jack of the starter's suit, with the fourth 5 as starter.</li>
+      </ul>
+      <h3>Quick tips</h3>
+      <ul>
+        <li>Keep 5s with ten-value cards — they make fifteens.</li>
+        <li>Feed your own crib good cards; throw junk in theirs.</li>
+        <li>Watch the pegging count: don't leave it on 5, 15, or 21 for your opponent.</li>
+      </ul>
+      <div class="welcome-actions welcome-back">
+        <button class="btn" type="button" data-welcome-view="home">← Back</button>
+        <button class="btn ghost" type="button" data-welcome-view="setup">🎮 How to Set Up a Game</button>
+      </div>
+    </div>
+
+    <div id="welcomeSetupView" class="hidden">
+      <h2>🎮 How to Set Up a Game</h2>
+      <p>Everything starts on the <b>home screen</b>. Type your name, pick <b>2, 3, or 4 players</b>, then choose how to play:</p>
+      <div class="welcome-cards">
+        <div class="welcome-card"><b>🤖 Vs Computer</b> — tap and you're dealt in. In 3-player you face two computers; in 4-player you get a computer partner. Pace (Relaxed / Friendly / Quick) is in ⚙️ Settings.</div>
+        <div class="welcome-card"><b>🌐 Play a Friend</b> — tap to create a room. Wait for <b>“Room ready”</b>, then tap <b>Copy invite</b> or <b>Share</b> and send the link. Your friend taps it, picks their name, and joins your table. Empty seats can be filled with computers, and a late friend can take over a computer seat.</div>
+        <div class="welcome-card"><b>🎟️ Join with a code</b> — got a 6-letter room code? Type it in the CODE box on the home screen and tap <b>Join</b>.</div>
+        <div class="welcome-card"><b>👥 Pass &amp; Play</b> — two or more players, one phone. The app hides each hand and tells you when to pass the phone.</div>
+        <div class="welcome-card"><b>💾 Resume</b> — saved games wait on the home screen with the score and opponent. Tap one to jump back in, even days later. Starting a new game never deletes your saved ones unless you choose to close them.</div>
+      </div>
+      <h3>Make it feel like a real app</h3>
+      <ul>
+        <li><b>📲 Add to Home Screen</b> — the gold button on the home screen installs Crib Clash full-screen, one tap to play.</li>
+        <li><b>↗ Share</b> — sends “Play Crib Clash with me” plus the link to anyone.</li>
+      </ul>
+      <div class="welcome-actions welcome-back">
+        <button class="btn" type="button" data-welcome-view="home">← Back</button>
+        <button class="btn ghost" type="button" data-welcome-view="app">📱 How the App Works</button>
+      </div>
+    </div>
+
+    <div id="welcomeAppView" class="hidden">
+      <h2>📱 How the App Works</h2>
+      <div class="welcome-cards">
+        <div class="welcome-card"><b>🏠 Home screen</b> — your name, player count, and big play buttons. You always land here first; nothing drops you into a room by surprise.</div>
+        <div class="welcome-card"><b>💾 Saved games &amp; resume</b> — up to 5 games saved on your phone. Leave mid-game, refresh, or lose signal: your game, score, and chat are waiting. Online rooms can be rejoined for 7 days.</div>
+        <div class="welcome-card"><b>☰ Menu (in game)</b> — History, Sound, Vibrate, Share, and <b>Leave game</b>. Leaving is safe: the game stays saved to resume later.</div>
+        <div class="welcome-card"><b>💡 Hint</b> — stuck on a discard or a peg? The hint button suggests a card and explains why. It only uses your cards and what's face-up — never peeks at anyone's hand.</div>
+        <div class="welcome-card"><b>◀ Counting back</b> — counting too fast? Tap Back to review the last hand on your phone only. It never changes the score or your opponent's screen.</div>
+        <div class="welcome-card"><b>✓ Ready for next deal</b> — after counting, tap Ready. You can see who's ready and who's still counting; the next hand deals when everyone is.</div>
+        <div class="welcome-card"><b>💬 Chat</b> — tap the chat bubble in online and computer games. Quick emotes or type a message; it stays with the saved game.</div>
+        <div class="welcome-card"><b>🎵 Music</b> — tap the music button up top to cycle Calm Piano, Cabin Guitar, Night Jazz, or Off.</div>
+        <div class="welcome-card"><b>📜 History</b> — every hand: what was dealt, thrown, pegged, and counted, with the score after each hand.</div>
+        <div class="welcome-card"><b>🏆 Stats</b> — wins, skunks, best hand, and your record against each opponent.</div>
+        <div class="welcome-card"><b>⚙️ Settings</b> — sound, vibration on your turn, music style, computer pace, and Muggins (claim your own count or lose the points you miss).</div>
+        <div class="welcome-card"><b>📲 Install &amp; ↗ Share</b> — Add to Home Screen for one-tap full-screen play; Share sends the game link to friends.</div>
+      </div>
+      <p>Forgot any of this? Tap <b>❓ Help</b> or <b>📖 Rules</b> at the bottom of the home screen anytime.</p>
+      <div class="welcome-actions welcome-back">
+        <button class="btn" id="welcomeAppStartBtn" type="button">▶ Start Playing</button>
+        <button class="btn ghost" type="button" data-welcome-view="home">← Back</button>
+      </div>
+    </div>
+
+  </div>
 </div>
 
 <div id="startPromptModal" class="name-modal hidden" role="dialog" aria-modal="true" aria-labelledby="startPromptTitle">
@@ -2796,7 +2927,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.1.5';
+const APP_VERSION = 'v1.1.6';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5283,6 +5414,55 @@ document.addEventListener('visibilitychange', () => {
 });
 setInterval(checkForUpdate, 15 * 60 * 1000);
 /* update-check:end */
+
+/* ===== Welcome / help overlay ===== */
+const WELCOME_SEEN_KEY = 'cribclash_welcome_seen_v1';
+function markWelcomeSeen() { try { localStorage.setItem(WELCOME_SEEN_KEY, '1'); } catch(e) {} }
+function welcomeSeen() { try { return localStorage.getItem(WELCOME_SEEN_KEY) === '1'; } catch(e) { return false; } }
+function showWelcomeView(view) {
+  const views = {home:'welcomeHomeView', rules:'welcomeRulesView', setup:'welcomeSetupView', app:'welcomeAppView'};
+  Object.keys(views).forEach(k => {
+    const el = $(views[k]);
+    if (el) el.classList.toggle('hidden', k !== view);
+  });
+  const sheet = document.querySelector('.welcome-sheet');
+  if (sheet) sheet.scrollTop = 0;
+}
+function openWelcome(view) {
+  showWelcomeView(view || 'home');
+  const m = $('welcomeModal');
+  if (m) m.classList.remove('hidden');
+}
+function closeWelcome() {
+  markWelcomeSeen();
+  const m = $('welcomeModal');
+  if (m) m.classList.add('hidden');
+}
+document.querySelectorAll('[data-welcome-view]').forEach(el => {
+  el.addEventListener('click', () => showWelcomeView(el.getAttribute('data-welcome-view') || 'home'));
+});
+$('welcomeCloseBtn').addEventListener('click', closeWelcome);
+$('welcomeSkipBtn').addEventListener('click', closeWelcome);
+$('welcomeStartBtn').addEventListener('click', closeWelcome);
+$('welcomeAppStartBtn').addEventListener('click', closeWelcome);
+$('welcomeModal').addEventListener('click', e => { if (e.target === $('welcomeModal')) closeWelcome(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('welcomeModal').classList.contains('hidden')) closeWelcome();
+});
+const menuTourBtnEl = $('menuTourBtn');
+if (menuTourBtnEl) menuTourBtnEl.addEventListener('click', () => {
+  const gm = $('gameMenu'); if (gm) gm.classList.add('hidden');
+  openWelcome('home');
+});
+const menuHelpBtnEl = $('menuHelpBtn');
+if (menuHelpBtnEl) menuHelpBtnEl.addEventListener('click', () => openWelcome('home'));
+/* First visit: greet new players on the home screen. Invite-link
+   landings skip it so joining a friend is never blocked. */
+function maybeShowWelcome(isInviteLanding) {
+  if (isInviteLanding || welcomeSeen()) return;
+  openWelcome('home');
+}
+
 (function boot() {
  try {
   showOpenScreen();   // home first, always — choose before any room loads
@@ -5308,16 +5488,19 @@ setInterval(checkForUpdate, 15 * 60 * 1000);
         (!roomSid || !last.roomSessionId || last.roomSessionId === roomSid)) {
       try { history.replaceState(null, '', location.pathname); } catch(e) {}
       showOpenScreen();   // your room waits in the list — tap to resume
+      maybeShowWelcome(false);
       return;
     }
     // Invite landing: opponent picks their name before entering.
     // Strip the room from the URL so a refresh lands home, not back here.
     try { history.replaceState(null, '', location.pathname); } catch(e) {}
     showInviteLanding(room, roomTok, roomSid);
+    maybeShowWelcome(true);
     return;
   }
   if (room) { try { history.replaceState(null, '', location.pathname); } catch(e) {} }
   showOpenScreen();   // choose which game — nothing auto-joins
+  maybeShowWelcome(false);
   return;
   if (room) { showInviteLanding(room, roomTok, roomSid); return; }
   refreshLastRoomUI();
