@@ -311,7 +311,7 @@ header .ver{font-size:12px;opacity:.8;font-weight:700}
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
-  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.0.9 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.0.10 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
 </header>
@@ -332,7 +332,7 @@ header .ver{font-size:12px;opacity:.8;font-weight:700}
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.0.9 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.0.10 · first to 121</div>
   <div id="openErr"></div>
   <div class="home-name">
     <label for="startName">Your name</label>
@@ -2143,7 +2143,7 @@ function startComputerWhileWaiting() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.0.9';
+const APP_VERSION = 'v1.0.10';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -3926,20 +3926,37 @@ $('startName').addEventListener('keydown', e => {
 });
 loadMqttLibrary();
 
-/* update-check:start — if a newer build is deployed than the one
-   running (stale cache), say so plainly with a tap-to-refresh banner
-   instead of silently running the old version. */
+/* update-check:start — refreshing the app refreshes the version:
+   on load, if a newer build is deployed than the one running (stale
+   cache), auto-reload ONCE cache-busted (loop-guarded, max 1 auto-
+   reload per 60s) so a refresh always lands on the latest version.
+   Later checks (tab visible / 15-min poll) show the tap-to-refresh
+   banner instead of yanking a game in progress. Saved games live in
+   localStorage and are untouched by the reload. */
 let lastUpdateCheck = 0;
+let updateAutoArmed = true; // only the first (on-load) check may auto-reload
+function applyUpdateNow() {
+  const go = () => location.replace(location.pathname + '?fresh=' + Date.now());
+  try {
+    const jobs = [];
+    if ('caches' in window) jobs.push(caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))));
+    if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistrations()
+      .then(rs => Promise.all(rs.map(r => r.unregister()))));
+    Promise.all(jobs).then(go, go);
+    setTimeout(go, 1500);
+  } catch(e) { go(); }
+}
 function checkForUpdate() {
   const now = Date.now();
   if (now - lastUpdateCheck < 60000) return;
   lastUpdateCheck = now;
+  const autoThisCheck = updateAutoArmed; updateAutoArmed = false;
   try {
     fetch('index.html?update-check=' + now, {cache: 'no-store'})
       .then(r => r.ok ? r.text() : '')
       .then(html => {
         const m = html && html.match(/APP_VERSION = '(v[0-9.]+)'/);
-        if (!m) return;
+        if (!m) { if (autoThisCheck) updateAutoArmed = true; return; }
         const newer = versionParts(m[1]), mine = versionParts(APP_VERSION);
         let isNewer = false;
         for (let i = 0; i < 3; i++) {
@@ -3947,27 +3964,27 @@ function checkForUpdate() {
           if ((newer[i]||0) < (mine[i]||0)) break;
         }
         if (!isNewer) return;
+        // On-load check: auto-reload once into the new version.
+        let lastAuto = 0;
+        try { lastAuto = +(sessionStorage.getItem('cribclash-auto-update-reloaded-at') || 0); } catch(e) {}
+        if (autoThisCheck && Date.now() - lastAuto >= 60000) {
+          try { sessionStorage.setItem('cribclash-auto-update-reloaded-at', String(Date.now())); } catch(e) {}
+          applyUpdateNow();
+          return;
+        }
+        // Auto-reload suppressed (loop guard / mid-session): banner fallback.
         const b = $('updateBanner');
         if (!b) return;
         b.textContent = '✨ New version ' + m[1] + ' is ready — tap to refresh (your saved games stay put)';
         b.classList.remove('hidden');
-        b.onclick = () => {
-          const go = () => location.replace(location.pathname + '?fresh=' + Date.now());
-          try {
-            const jobs = [];
-            if ('caches' in window) jobs.push(caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))));
-            if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistrations()
-              .then(rs => Promise.all(rs.map(r => r.unregister()))));
-            Promise.all(jobs).then(go, go);
-            setTimeout(go, 1500);
-          } catch(e) { go(); }
-        };
-      }).catch(() => {});
+        b.onclick = applyUpdateNow;
+      }).catch(() => { if (autoThisCheck) updateAutoArmed = true; });
   } catch(e) {}
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') checkForUpdate();
 });
+setInterval(checkForUpdate, 15 * 60 * 1000);
 /* update-check:end */
 (function boot() {
  try {
@@ -4028,7 +4045,7 @@ if ('serviceWorker' in navigator) {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') reg.update();
       });
-      setInterval(() => reg.update(), 30 * 60 * 1000);
+      setInterval(() => reg.update(), 15 * 60 * 1000);
     }).catch(() => {});
   });
 }
