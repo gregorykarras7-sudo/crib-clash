@@ -282,6 +282,27 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
 .pace-label{font-size:13px;font-weight:800;opacity:.9;flex:none}
 .pace-btn{flex:1;background:rgba(0,0,0,.3);color:var(--cream);border:1px solid var(--line);padding:10px 4px;font-weight:800;border-radius:11px;font-size:14px;cursor:pointer}
 .pace-btn.active{background:var(--gold);color:#3a2a00;border-color:var(--gold)}
+
+/* simplified home (v-next): one screen, big buttons, small footer */
+.open-screen{padding-top:6px}
+.open-screen .open-logo{width:84px;height:84px;border-radius:22px}
+.open-screen h2{font-size:30px;margin:8px 0 0}
+.home-name{max-width:420px;margin:14px auto 4px;text-align:left}
+.home-name label{margin:0 0 5px}
+.big-btn{width:100%;max-width:420px;display:block;margin:10px auto 0;padding:17px 18px;font-size:19px;border-radius:16px;text-align:left}
+.big-btn small{display:block;font-size:13px;font-weight:700;opacity:.78;margin-top:2px}
+.join-row{max-width:420px;margin:10px auto 0;display:flex;gap:9px}
+.join-row input{flex:1;font-size:17px;letter-spacing:3px;text-transform:uppercase;text-align:center;min-width:0}
+.join-row .btn{flex:none;padding:14px 20px;font-size:17px}
+#resumePanel{max-width:420px;margin:10px auto 0}
+.home-footer{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 6px;margin:20px auto 4px;max-width:460px}
+.home-footer button{background:none;border:none;color:var(--cream);opacity:.85;font-size:14px;font-weight:700;padding:9px 8px;cursor:pointer;border-radius:9px}
+.home-footer button.active{opacity:1;background:rgba(255,255,255,.12)}
+.menu-panel{max-width:460px;margin-left:auto;margin-right:auto}
+#gameMenu{max-width:460px;margin:0 auto 10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px}
+#gameMenu .gm-row{display:flex;gap:8px;flex-wrap:wrap}
+#gameMenu .gm-row .btn{flex:1}
+header .ver{font-size:12px;opacity:.8;font-weight:700}
 </style>
 </head>
 <body>
@@ -289,61 +310,57 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
 <div class="wrap">
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
-  <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="44" height="44">
-  <div><h1>Crib Clash</h1><div class="ver">v1.0.8 · first to 121</div></div>
+  <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.0.9 · first to 121</div></div>
   <div class="sp"></div>
-  <button class="btn ghost small" id="soundBtn" type="button" title="Sound on/off">🔊</button>
-  <button class="btn ghost small" id="vibrateBtn" type="button" title="Vibration on/off">📳</button>
-  <button class="btn ghost small" id="historyBtn" type="button">📜 History</button>
-  <button class="btn ghost small" id="shareBtn" type="button">↗ Share</button>
+  <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
 </header>
+<div id="gameMenu" class="hidden">
+  <div class="gm-row">
+    <button class="btn ghost small" id="historyBtn" type="button">📜 History</button>
+    <button class="btn ghost small" id="soundBtn" type="button" title="Sound on/off">🔊 Sound</button>
+    <button class="btn ghost small" id="vibrateBtn" type="button" title="Vibration on/off">📳 Vibrate</button>
+    <button class="btn ghost small" id="shareBtn" type="button">↗ Share</button>
+  </div>
+  <div class="gm-row" style="margin-top:8px">
+    <button class="btn ghost small" id="quitBtn" type="button">← Leave game</button>
+  </div>
+</div>
 
 <section id="historyPanel" class="hist hidden"></section>
 
 <section id="openScreen" class="open-screen">
-  <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="118" height="118">
+  <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.0.8 · first to 121</div>
-  <p class="open-tag">Pick a game below — you go straight in.</p>
+  <div class="open-ver" id="openVer">v1.0.9 · first to 121</div>
   <div id="openErr"></div>
-  <div id="startPanel" class="start-top">
-    <h3>▶ Start Game</h3>
+  <div class="home-name">
     <label for="startName">Your name</label>
     <input type="text" id="startName" class="name" maxlength="20" placeholder="Your name" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
-    <button class="btn start-mode" id="newAiBtn" type="button">🤖 Vs Computer<small>Full game to 121 — cards deal right away</small></button>
-    <div class="pace-row" role="group" aria-label="Computer pace">
-      <span class="pace-label">Pace</span>
-      <button class="pace-btn" type="button" data-pace="relaxed">Relaxed</button>
-      <button class="pace-btn" type="button" data-pace="friendly">Friendly</button>
-      <button class="pace-btn" type="button" data-pace="quick">Quick</button>
-    </div>
-    <button class="btn start-mode" id="newHostBtn" type="button">🌐 Invite Friend<small>Creates your room right away — share the code or link</small></button>
-    <div class="start-join">
-      <label for="topJoinCode">🎟️ Have an invite?</label>
-      <div class="row">
-        <input type="text" id="topJoinCode" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
-        <button class="btn" id="newJoinBtn" type="button">Join</button>
-      </div>
-      <small>Enter your friend's room code (your name above is what they'll see) and you're in.</small>
-    </div>
-    <button class="btn ghost start-mode" id="newPassBtn" type="button">👥 Pass &amp; Play<small>Two players, one phone — starts right away</small></button>
-    <div id="topStartErr"></div>
   </div>
-  <nav class="menu-list" aria-label="Main menu">
-    <button class="btn ghost menu-btn" id="menuResumeBtn" type="button">💾 Resume Saved Game<small id="menuResumeSub">Your saved games</small></button>
-    <button class="btn ghost menu-btn" id="menuRulesBtn" type="button">📖 Rules / How to Play<small>Scoring, pegging and the crib</small></button>
-    <button class="btn ghost menu-btn" id="menuSettingsBtn" type="button">⚙️ Settings<small>Name, sound, vibration, muggins</small></button>
-    <button class="btn ghost menu-btn" id="menuHistoryBtn" type="button">📜 History<small>Last hands and matches</small></button>
-    <button class="btn ghost menu-btn" id="menuStatsBtn" type="button">🏆 Stats<small>Wins, skunks, best hand, records</small></button>
-    <button class="btn ghost menu-btn" id="menuShareBtn" type="button">↗ Share App<small>Send the game to a friend</small></button>
-    <button class="btn ghost menu-btn" id="menuInstallBtn" type="button">📲 Install App<small>Add to your home screen</small></button>
-  </nav>
+  <button class="btn big-btn" id="newHostBtn" type="button">🌐 Play a Friend<small>Creates your room — share the code or link</small></button>
+  <div class="join-row">
+    <input type="text" id="topJoinCode" maxlength="6" placeholder="CODE" aria-label="Room code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    <button class="btn" id="newJoinBtn" type="button">🎟️ Join</button>
+  </div>
+  <button class="btn big-btn" id="newAiBtn" type="button">🤖 Vs Computer</button>
+  <button class="btn ghost big-btn" id="newPassBtn" type="button">👥 Pass &amp; Play<small>Two players, one phone</small></button>
+  <button class="btn big-btn hidden" id="menuResumeBtn" type="button">💾 Resume<small id="menuResumeSub">Your saved games</small></button>
   <div id="resumePanel" class="menu-panel hidden">
-    <h3>💾 Resume Saved Game</h3>
+    <h3>💾 Saved games — tap one to resume</h3>
     <div id="savedGames"></div>
   </div>
+  <div id="topStartErr"></div>
+  <nav class="home-footer" aria-label="More">
+    <button id="menuRulesBtn" type="button">📖 Rules</button>
+    <button id="menuStatsBtn" type="button">🏆 Stats</button>
+    <button id="menuSettingsBtn" type="button">⚙️ Settings</button>
+    <button id="menuHistoryBtn" type="button">📜 History</button>
+    <button id="menuShareBtn" type="button">↗ Share</button>
+    <button id="menuInstallBtn" type="button">📲 Install</button>
+  </nav>
   <div id="rulesPanel" class="menu-panel hidden">
-    <h3>📖 Rules / How to Play</h3>
+    <h3>📖 Rules</h3>
     <p><b>Goal:</b> be first to peg <b>121 points</b>. Winning before your opponent reaches 91 is a skunk; before 61 is a double skunk.</p>
     <ul>
       <li>Both players get 6 cards and throw 2 into the dealer's <b>crib</b>.</li>
@@ -356,11 +373,15 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
   </div>
   <div id="settingsPanel" class="menu-panel hidden">
     <h3>⚙️ Settings</h3>
-    <label for="openName">Your name</label>
-    <input type="text" id="openName" class="name" maxlength="20" placeholder="Your name" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
     <label class="settings-row"><input type="checkbox" id="openSoundToggle"> 🔊 Sound</label>
     <label class="settings-row"><input type="checkbox" id="openVibrateToggle"> 📳 Vibrate on my turn</label>
     <label class="settings-row"><input type="checkbox" id="openMugginsToggle"> 🃏 Muggins (claim your count)</label>
+    <p style="margin:12px 0 4px;font-weight:800">🤖 Computer pace</p>
+    <div class="pace-row" role="group" aria-label="Computer pace">
+      <button class="pace-btn" type="button" data-pace="relaxed">Relaxed</button>
+      <button class="pace-btn" type="button" data-pace="friendly">Friendly</button>
+      <button class="pace-btn" type="button" data-pace="quick">Quick</button>
+    </div>
   </div>
   <div id="statsPanel" class="menu-panel hidden">
     <h3>🏆 Stats</h3>
@@ -393,76 +414,7 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
         <button class="btn ghost small" id="closeLastRoomBtn" type="button">Close room for good</button>
       </div>
     </div>
-    <div class="lobby-intro"><b>Pull up a chair.</b><br>Play the computer, invite a friend to your table, or join with their code.</div>
-    <label for="nameInput">Your name</label>
-    <input type="text" id="nameInput" class="name" maxlength="20" placeholder="Your name" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
-
-    <div class="choice-card">
-      <h2>🤖 Play with Computer</h2>
-      <p>A full game to 121. Pick how quickly the computer plays.</p>
-      <div class="pace-row" role="group" aria-label="Computer pace">
-        <button class="pace-btn" type="button" data-pace="relaxed">Relaxed</button>
-        <button class="pace-btn" type="button" data-pace="friendly">Friendly</button>
-        <button class="pace-btn" type="button" data-pace="quick">Quick</button>
-      </div>
-      <button class="btn" id="modeAi" type="button" style="width:100%">Start computer game</button>
-    </div>
-
-    <div class="choice-card">
-      <h2>🌐 Invite Friend</h2>
-      <p>Create a private table, then copy the invite or share the room code. Your friend joins from their phone.</p>
-      <button class="btn" id="modeHost" type="button" style="width:100%">Create table &amp; get invite</button>
-    </div>
-
-    <div class="choice-card">
-      <h2>🎟️ Have an invite?</h2>
-      <p>Enter the 6-character room code your friend sent you.</p>
-      <label for="joinName">Your name</label>
-      <input type="text" id="joinName" class="name" maxlength="20" placeholder="Your name" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
-      <div class="row">
-        <input type="text" id="joinCode" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
-        <button class="btn" id="modeJoin" type="button">Join table</button>
-      </div>
-    </div>
-
-    <button class="mode secondary-mode" id="modePass" type="button"><b>👥 Pass &amp; Play</b><span>Two players sharing this phone. Hands hide between turns.</span></button>
-
-    <div class="prefrow">
-      <label><input type="checkbox" id="soundToggle"> 🔊 Sound</label>
-      <label><input type="checkbox" id="vibrateToggle"> 📳 Vibrate on my turn</label>
-      <label><input type="checkbox" id="mugginsToggle"> 🃏 Muggins</label>
-    </div>
-    <p class="mugnote">Muggins (house rule): when counting, the counter must claim their total before it's revealed. Under-claim and your opponent pegs the difference; over-claim and you peg back the difference. Online, the host's Muggins setting applies to both players.</p>
     <div id="lobbyErr"></div>
-
-    <details class="howto" id="howToPlay">
-      <summary>📖 How to play, scoring &amp; tips</summary>
-      <h3>The goal</h3>
-      <p>Be first to peg <b>121 points</b>. Winning before your opponent reaches 91 is a skunk; before 61 is a double skunk.</p>
-      <h3>Each hand</h3>
-      <ul>
-        <li>Both players get 6 cards and throw 2 into the dealer's <b>crib</b>.</li>
-        <li>A starter card is cut. If it is a Jack, the dealer scores 2 for <b>his heels</b>.</li>
-        <li>Players take turns playing cards toward <b>31</b> without going over. If you cannot play, say “go.”</li>
-        <li>Then count in order: non-dealer's hand, dealer's hand, and finally the crib. The starter counts with every hand.</li>
-      </ul>
-      <h3>Scoring</h3>
-      <ul>
-        <li><b>Fifteens:</b> every combination adding to 15 scores 2.</li>
-        <li><b>Pairs:</b> pair 2, three of a kind 6, four of a kind 12.</li>
-        <li><b>Runs:</b> 3 or more cards in sequence score 1 per card. Aces are low.</li>
-        <li><b>Flush:</b> 4 cards of one suit in hand score 4; matching the starter makes 5. In the crib, all 5 must match.</li>
-        <li><b>Nobs:</b> the Jack matching the starter's suit scores 1.</li>
-        <li><b>Pegging:</b> making 15 or 31 scores 2; pairs and runs score as above; last card or a “go” scores 1.</li>
-      </ul>
-      <h3>Tips</h3>
-      <ul>
-        <li>Keep cards that work together: 5s, pairs, touching cards, and combinations near 15.</li>
-        <li>Feed your own crib helpful cards; when it is your opponent's crib, avoid giving them a pair, touching cards, or cards adding to 15.</li>
-        <li>During pegging, watch counts of 5, 15, 21 and 31 — they often set up the next score.</li>
-        <li>Use the <b>💡 Hint</b> button in a game for a suggested discard or pegging card and the reason behind it.</li>
-      </ul>
-    </details>
   </div>
 </section>
 
@@ -475,7 +427,6 @@ footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:
   <div id="panel"></div>
   <div class="actions" id="actions"></div>
   <div class="wins" id="wins"></div>
-  <div class="actions"><button class="btn ghost small" id="quitBtn" type="button">← Leave game</button></div>
 </section>
 <footer>Free to play · no account · online games connect through a relay — no account needed</footer>
 </div>
@@ -1189,11 +1140,9 @@ function syncPrefUI() {
   if (os) os.checked = !!prefs.sound;
   if (ov) ov.checked = !!prefs.vibrate;
   if (om) om.checked = !!prefs.muggins;
-  const on = $('openName');
-  if (on && document.activeElement !== on && on.value !== myName) on.value = myName;
   const sb = $('soundBtn'), vb = $('vibrateBtn');
-  if (sb) sb.textContent = prefs.sound ? '🔊' : '🔇';
-  if (vb) vb.textContent = prefs.vibrate ? '📳' : '📴';
+  if (sb) sb.textContent = prefs.sound ? '🔊 Sound' : '🔇 Sound';
+  if (vb) vb.textContent = prefs.vibrate ? '📳 Vibrate' : '📴 Vibrate';
   syncPaceUI();
 }
 
@@ -1484,14 +1433,65 @@ function savedGameIdFor(rec) {
     return 'online:' + normalizeRoomCode(rec.roomCode) + ':' + (rec.roomSessionId || rec.roomToken || '');
   return 'local:' + (rec ? rec.mode : 'ai') + ':' + (rec && rec.savedAt ? rec.savedAt : Date.now());
 }
+
+/* Repair a saved state instead of dropping the game: older builds and
+   guest-sanitized states may miss fields render() assumes. Filling
+   defaults here is what makes Resume never silently do nothing. */
+function repairSavedState(st) {
+  if (!st || typeof st !== 'object') return false;
+  if (['waiting','discard','pegging','counting','gameover'].indexOf(st.phase) < 0)
+    st.phase = 'waiting';
+  const arr2 = a => Array.isArray(a) && a.length === 2;
+  if (!arr2(st.names)) st.names = ['Host','Friend'];
+  st.names = [String(st.names[0] || 'Host'), String(st.names[1] || 'Friend')];
+  if (!arr2(st.scores)) st.scores = [0,0];
+  st.scores = st.scores.map(n => (typeof n === 'number' && isFinite(n)) ? n : 0);
+  if (!arr2(st.wins)) st.wins = [0,0];
+  ['hands','kept','pegHands'].forEach(k => {
+    if (!arr2(st[k])) st[k] = [[],[]];
+    st[k] = st[k].map(a => Array.isArray(a) ? a : []);
+  });
+  if (!Array.isArray(st.crib)) st.crib = [];
+  if (!Array.isArray(st.history)) st.history = [];
+  if (!Array.isArray(st.lastMatchHistory)) st.lastMatchHistory = [];
+  if (!arr2(st.discardsDone)) st.discardsDone = [false,false];
+  if (!arr2(st.ready)) st.ready = [false,false];
+  if (typeof st.handNumber !== 'number') st.handNumber = st.history.length || 0;
+  if (st.dealer !== 0 && st.dealer !== 1) st.dealer = 1;
+  if (st.pone !== 0 && st.pone !== 1) st.pone = 1 - st.dealer;
+  if (!st.peg || typeof st.peg !== 'object') st.peg = {count:0, pile:[], turn:st.pone, lastPlayer:null};
+  if (!Array.isArray(st.peg.pile)) st.peg.pile = [];
+  if (typeof st.peg.count !== 'number') st.peg.count = 0;
+  if (st.peg.turn !== 0 && st.peg.turn !== 1) st.peg.turn = st.pone;
+  if (typeof st.countStep !== 'number') st.countStep = 0;
+  if (!('starter' in st)) st.starter = null;
+  if (!('winner' in st)) st.winner = null;
+  if (!('skunk' in st)) st.skunk = null;
+  if (!('lastCount' in st)) st.lastCount = null;
+  if (!st.options || typeof st.options !== 'object') st.options = {muggins:false};
+  if (typeof st.message !== 'string') st.message = '';
+  if (typeof st.detail !== 'string') st.detail = '';
+  return true;
+}
+function repairSavedRecord(g) {
+  if (!g || typeof g !== 'object') return null;
+  if (['ai','pass','online'].indexOf(g.mode) < 0) return null;
+  if (!repairSavedState(g.state)) return null;
+  g.v = SESSION_VERSION;
+  g.roomCode = normalizeRoomCode(g.roomCode);
+  if (g.mode === 'online' && !isValidRoomCode(g.roomCode)) return null;
+  g.roomToken = normalizeToken(g.roomToken);
+  g.roomSessionId = normalizeToken(g.roomSessionId);
+  g.myName = sanitizeName(g.myName);
+  if (typeof g.savedAt !== 'number') g.savedAt = Date.now();
+  g.id = savedGameIdFor(g);
+  return g;
+}
 function loadSavedGames() {
   let list = [];
   try { list = JSON.parse(localStorage.getItem(SAVED_GAMES_KEY) || '[]'); } catch(e) {}
   if (!Array.isArray(list)) list = [];
-  list = list.filter(g => g && g.v === SESSION_VERSION &&
-    ['ai','pass','online'].indexOf(g.mode) >= 0 && validSavedState(g.state) &&
-    (g.mode !== 'online' || isValidRoomCode(normalizeRoomCode(g.roomCode))));
-  list.forEach(g => { g.id = savedGameIdFor(g); g.roomCode = normalizeRoomCode(g.roomCode); });
+  list = list.map(repairSavedRecord).filter(Boolean);
   return list.sort((a,b) => (b.savedAt||0) - (a.savedAt||0)).slice(0, SAVED_GAMES_MAX);
 }
 function storeSavedGames(list) {
@@ -1525,10 +1525,7 @@ function migrateSavedGames() {
   const sess = loadSavedSession();
   if (sess && !sess.invalid) upsertSavedGame(sess);
   const last = loadLastRoom();
-  if (last) {
-    const list = loadSavedGames();
-    if (!list.some(g => g.id === savedGameIdFor(last))) upsertSavedGame(last);
-  }
+  if (last) upsertSavedGame(last);
   return sess;
 }
 const SESSION_VERSION = 1;
@@ -1555,31 +1552,16 @@ function persistSession() {
 function clearSavedSession() {
   try { localStorage.removeItem(SESSION_KEY); } catch(e) {}
 }
-function validSavedState(st) {
-  if (!st || typeof st !== 'object') return false;
-  if (['waiting','discard','pegging','counting','gameover'].indexOf(st.phase) < 0) return false;
-  const arr2 = a => Array.isArray(a) && a.length === 2;
-  return arr2(st.names) && arr2(st.scores) && arr2(st.hands) && arr2(st.kept) &&
-    arr2(st.pegHands) && Array.isArray(st.crib) && Array.isArray(st.history) &&
-    typeof st.handNumber === 'number' && typeof st.dealer === 'number' &&
-    typeof st.pone === 'number' && st.peg && Array.isArray(st.peg.pile);
-}
+function validSavedState(st) { return repairSavedState(st); }
 function loadSavedSession() {
   let raw = null;
   try { raw = localStorage.getItem(SESSION_KEY); } catch(e) {}
   if (!raw) return null;
   let data = null;
   try { data = JSON.parse(raw); } catch(e) {}
-  if (!data || data.v !== SESSION_VERSION ||
-      ['ai','pass','online'].indexOf(data.mode) < 0 || !validSavedState(data.state) ||
-      (data.mode === 'online' && !isValidRoomCode(normalizeRoomCode(data.roomCode)))) {
-    clearSavedSession();
-    return {invalid: true};
-  }
-  data.roomCode = normalizeRoomCode(data.roomCode);
-  data.roomToken = normalizeToken(data.roomToken);
-  data.roomSessionId = normalizeToken(data.roomSessionId);
-  return data;
+  const rec = repairSavedRecord(data);
+  if (!rec) { clearSavedSession(); return {invalid: true}; }
+  return rec;
 }
 /* session-persist:end */
 /* last-room:start — leaving a room no longer destroys it. The last
@@ -1613,18 +1595,13 @@ function loadLastRoom() {
   if (!raw) return null;
   let data = null;
   try { data = JSON.parse(raw); } catch(e) {}
-  if (!data || data.v !== SESSION_VERSION || data.mode !== 'online' ||
-      !validSavedState(data.state) ||
-      !isValidRoomCode(normalizeRoomCode(data.roomCode)) ||
-      !data.savedAt || Date.now() - data.savedAt > LAST_ROOM_TTL_MS) {
+  if (data && data.mode !== 'online') data = null;
+  const rec = repairSavedRecord(data);
+  if (!rec || !rec.savedAt || Date.now() - rec.savedAt > LAST_ROOM_TTL_MS) {
     try { localStorage.removeItem(LAST_ROOM_KEY); } catch(e) {}
     return null;
   }
-  data.roomCode = normalizeRoomCode(data.roomCode);
-  data.roomToken = normalizeToken(data.roomToken);
-  data.roomSessionId = normalizeToken(data.roomSessionId);
-  data.myName = sanitizeName(data.myName);
-  return data;
+  return rec;
 }
 function refreshLastRoomUI() {
   const box = $('lastRoomBox');
@@ -1643,7 +1620,7 @@ function reopenLastRoom() {
   const chosen = nameFromInputs() || last.myName;
   if (!chosen) {
     showLobbyErr('Pick your name first, then reopen room ' + last.roomCode + '.');
-    const el = $('joinName') || $('nameInput');
+    const el = $('startName');
     if (el && el.focus) el.focus();
     return false;
   }
@@ -1780,7 +1757,8 @@ function renderOpenScreen() {
   const list = loadSavedGames();
   const sub = $('menuResumeSub');
   const resumeBtn = $('menuResumeBtn');
-  if (resumeBtn) resumeBtn.classList.toggle('has-saves', !!list.length);
+  if (resumeBtn) { resumeBtn.classList.toggle('has-saves', !!list.length);
+    resumeBtn.classList.toggle('hidden', !list.length); }
   if (sub) {
     if (list.length) {
       const l = savedGameLabel(list[0]);
@@ -1788,12 +1766,8 @@ function renderOpenScreen() {
         ' — most recent: ' + l.title.replace('▶ Resume — ','') + ' · tap to choose';
     } else sub.textContent = 'No saved games yet';
   }
-  if (!openMenuPanel) showMenuPanel(list.length ? 'resume' : 'start');
   if (!list.length) {
-    box.innerHTML = '<p class="open-empty">No saved games yet.</p>' +
-      '<div class="actions"><button class="btn" type="button" id="resumeEmptyStartBtn">▶ Start Game</button></div>';
-    const eb = $('resumeEmptyStartBtn');
-    if (eb) eb.addEventListener('click', onStartGameTap);
+    box.innerHTML = '<p class="open-empty">No saved games yet — start one above and it will wait for you here.</p>';
     return;
   }
   box.innerHTML = list.map(g => {
@@ -1890,7 +1864,7 @@ function chooseStartMode(kind, opts) {
     if (!myName) {
       const msg = 'Pick your name first — that is what your opponent will see.';
       if (opts.fromLobby) showLobbyErr(msg); else showTopStartErr(msg);
-      const el = opts.fromLobby ? ($('joinName') || $('nameInput')) : $('startName');
+      const el = $('startName');
       if (el && el.focus) el.focus();
       return;
     }
@@ -1898,7 +1872,7 @@ function chooseStartMode(kind, opts) {
   if (kind === 'join' && !isValidRoomCode(code)) {
     const msg = 'Enter the 6-character room code from your friend (letters and numbers, no spaces needed).';
     if (opts.fromLobby) showLobbyErr(msg); else showTopStartErr(msg);
-    const el = opts.fromLobby ? $('joinCode') : $('topJoinCode');
+    const el = $('topJoinCode');
     if (el && el.focus) el.focus();
     return;
   }
@@ -1919,12 +1893,24 @@ function finishStartPrompt(runPending) {
   if (runPending && p) { runStartMode(p); return true; }
   return false;
 }
-function onStartGameTap() { showMenuPanel('start'); }
+function onStartGameTap() { showMenuPanel(''); const el = $('newHostBtn'); if (el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'center'}); }
 function resumeSavedGame(id) {
-  const rec = loadSavedGames().find(g => g.id === id);
-  if (!rec) { renderOpenScreen(); return; }
-  currentGameId = rec.id;
-  restoreSavedSession(rec);
+  try {
+    const rec = loadSavedGames().find(g => g.id === id);
+    if (!rec) {
+      renderOpenScreen();
+      showToast('That saved game could not be found — the list has been refreshed.');
+      return;
+    }
+    currentGameId = rec.id;
+    restoreSavedSession(rec);
+    if ($('game').classList.contains('hidden'))
+      showToast('Resume hit a snag — tap the game again, or start a new one.');
+  } catch(e) {
+    try { showOpenScreen(); } catch(e2) {}
+    showToast('Could not resume that game (' + (e && e.message ? e.message : 'unknown error') +
+      '). It is still saved — try again.');
+  }
 }
 function leaveGame() {
   if (mode === 'online') saveLastRoom();   // room stays reopenable for 7 days
@@ -1946,7 +1932,7 @@ function saveName() {
   return myName || 'Player';
 }
 function syncNameInputs(exceptId) {
-  ['nameInput','joinName','inviteName','openName','startName'].forEach(id => {
+  ['inviteName','startName'].forEach(id => {
     const el = $(id);
     if (el && id !== exceptId && el.value !== myName) el.value = myName;
   });
@@ -1963,7 +1949,7 @@ function setMyName(raw) {
 }
 function nameFromInputs() {
   // Prefer whichever name field the player actually typed in.
-  for (const id of ['inviteName','startName','joinName','nameInput']) {
+  for (const id of ['inviteName','startName']) {
     const el = $(id);
     if (el && sanitizeName(el.value)) return sanitizeName(el.value);
   }
@@ -2157,7 +2143,7 @@ function startComputerWhileWaiting() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.0.8';
+const APP_VERSION = 'v1.0.9';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -2165,7 +2151,7 @@ const MQTT_CDN_URLS = [
 ];
 const MQTT_BROKERS = [
   'wss://broker.emqx.io:8084/mqtt',
-  'wss://broker.hivemq.com:8884/mqtt',
+  'wss://broker-cn.emqx.io:8084/mqtt',
   'wss://test.mosquitto.org:8081/mqtt'
 ];
 let mqttClients = [];           // [{client,url,idx,connected}] — all relays at once
@@ -2456,7 +2442,7 @@ function startHeartbeat(seq) {
     }
     if (opponentAwaySince) refreshNetStatus();   // elapsed away time ticks
     if (diagExpanded) renderNet();
-  }, 10000);
+  }, 5000);
 }
 function destroyTransport(clearPresence) {
   clearTimeout(connectTimer); connectTimer = null;
@@ -2771,7 +2757,7 @@ async function joinOnline(code, preserveState, token, sessionId) {
     setMyName(nameFromInputs());
     if (!myName) {
       showLobbyErr('Pick your name first — that is what your opponent will see.');
-      const el = pendingInvite ? $('inviteName') : ($('joinName') || $('nameInput'));
+      const el = pendingInvite ? $('inviteName') : $('startName');
       if (el && el.focus) el.focus();
       return;
     }
@@ -3742,14 +3728,10 @@ function render() {
 }
 
 /* ---------- wiring ---------- */
-$('nameInput').value = myName;
 syncNameInputs();
 syncPrefUI();
 refreshLastRoomUI();
 document.addEventListener('pointerdown', unlockAudio);
-$('soundToggle').addEventListener('change', e => { prefs.sound = e.target.checked; savePrefs(); syncPrefUI(); if (prefs.sound) { unlockAudio(); playSound('score'); } });
-$('vibrateToggle').addEventListener('change', e => { prefs.vibrate = e.target.checked; savePrefs(); syncPrefUI(); if (prefs.vibrate) buzz(); });
-$('mugginsToggle').addEventListener('change', e => { prefs.muggins = e.target.checked; savePrefs(); });
 $('soundBtn').addEventListener('click', () => { prefs.sound = !prefs.sound; savePrefs(); syncPrefUI(); if (prefs.sound) { unlockAudio(); playSound('score'); } });
 $('vibrateBtn').addEventListener('click', () => { prefs.vibrate = !prefs.vibrate; savePrefs(); syncPrefUI(); if (prefs.vibrate) buzz(); });
 document.querySelectorAll('[data-pace]').forEach(el => {
@@ -3758,19 +3740,13 @@ document.querySelectorAll('[data-pace]').forEach(el => {
     savePrefs(); syncPaceUI();
   });
 });
-$('modeAi').addEventListener('click', () => chooseStartMode('ai', {fromLobby:true}));
-$('modePass').addEventListener('click', () => chooseStartMode('pass', {fromLobby:true}));
-$('modeHost').addEventListener('click', () => chooseStartMode('host', {fromLobby:true}));
 function manualJoin() {
-  chooseStartMode('join', {code: $('joinCode').value, fromLobby: true});
+  chooseStartMode('join', {code: $('topJoinCode').value});
 }
 function topJoin() {
   chooseStartMode('join', {code: $('topJoinCode').value});
 }
-$('modeJoin').addEventListener('click', manualJoin);
-$('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') manualJoin(); });
-$('joinName').addEventListener('keydown', e => { if (e.key === 'Enter') manualJoin(); });
-['nameInput','joinName','inviteName','startName'].forEach(id => {
+['inviteName','startName'].forEach(id => {
   const el = $(id);
   if (!el) return;
   el.addEventListener('input', () => {
@@ -3786,7 +3762,6 @@ $('joinName').addEventListener('keydown', e => { if (e.key === 'Enter') manualJo
 function showInviteLanding(room, tok, sid) {
   showLobby();
   pendingInvite = {room: room, t: tok || '', s: sid || ''};
-  $('joinCode').value = room;
   $('inviteRoomCode').textContent = room;
   $('inviteName').value = myName;
   $('inviteErr').innerHTML = '';
@@ -3814,13 +3789,14 @@ $('inviteName').addEventListener('keydown', e => {
 $('inviteCancelBtn').addEventListener('click', () => {
   pendingInvite = null;
   $('invitePanel').classList.add('hidden');
-  $('joinCode').value = '';
+  showOpenScreen();
   try { history.replaceState(null, '', location.pathname); } catch(e){}
   refreshLastRoomUI();
 });
 $('reopenLastRoomBtn').addEventListener('click', reopenLastRoom);
 $('closeLastRoomBtn').addEventListener('click', closeLastRoomForGood);
-$('quitBtn').addEventListener('click', leaveGame);
+$('quitBtn').addEventListener('click', () => { $('gameMenu').classList.add('hidden'); leaveGame(); });
+$('gameMenuBtn').addEventListener('click', () => { $('gameMenu').classList.toggle('hidden'); });
 $('historyBtn').addEventListener('click', () => { historyOpen = !historyOpen; renderHistory(); });
 $('shareBtn').addEventListener('click', async () => {
   if (mode === 'online' && roomCode) { shareRoom(); return; }
@@ -3847,8 +3823,10 @@ function restoreSavedSession(saved) {
   roomToken = saved.mode === 'online' ? (saved.roomToken || '') : '';
   roomSessionId = saved.mode === 'online' ? (saved.roomSessionId || '') : '';
   myName = sanitizeName(saved.myName) || myName;
-  if (myName) { $('nameInput').value = myName; try { localStorage.setItem(NAME_KEY, myName); } catch(e){} }
+  if (myName) { try { localStorage.setItem(NAME_KEY, myName); } catch(e){} }
   state = saved.state;
+  repairSavedState(state);
+  state = sanitizeStateNames(state);
   if (!state.options) state.options = {muggins:false};
   if (!Array.isArray(state.ready)) state.ready = [false,false];
   if (!Array.isArray(state.lastMatchHistory)) state.lastMatchHistory = [];
@@ -3861,7 +3839,7 @@ function restoreSavedSession(saved) {
   if (mode === 'online') {
     restoringOnline = true;
     try { history.replaceState(null, '', roomLink()); } catch(e){}
-    render();
+    try { render(); } catch(e) {}
     setNet('Reconnecting to room ' + roomCode + '…');
     if (isHost) createOnline(true);       // preserve state, reclaim same code
     else joinOnline(roomCode, true, roomToken, roomSessionId);      // preserve last state, resync from host
@@ -3872,6 +3850,9 @@ function restoreSavedSession(saved) {
 }
 let openMenuPanel = '';
 function showMenuPanel(which) {
+  // Tap again to close. Panels open right where the button is —
+  // no scroll-jacking, home stays one calm screen.
+  if (which !== 'start' && openMenuPanel === which) which = '';
   openMenuPanel = which;
   const panels = {resume:'resumePanel', rules:'rulesPanel', settings:'settingsPanel', stats:'statsPanel', install:'installPanel'};
   Object.keys(panels).forEach(k => {
@@ -3883,15 +3864,7 @@ function showMenuPanel(which) {
     const b = $(btns[k]);
     if (b) b.classList.toggle('active', k === which);
   });
-  if (which === 'start') {
-    const sp = $('startPanel');
-    if (sp && sp.scrollIntoView) sp.scrollIntoView({behavior:'smooth', block:'start'});
-  }
-  if (which === 'resume') {
-    renderOpenScreen();
-    const rp = $('resumePanel');
-    if (rp && rp.scrollIntoView) rp.scrollIntoView({behavior:'smooth', block:'start'});
-  }
+  if (which === 'resume') renderOpenScreen();
   if (which === 'settings') syncPrefUI();
   if (which === 'stats') renderStats();
   if (which === 'install') refreshInstallUI();
@@ -3943,8 +3916,6 @@ $('menuHistoryBtn').addEventListener('click', () => {
 $('openSoundToggle').addEventListener('change', e => { prefs.sound = e.target.checked; savePrefs(); syncPrefUI(); if (prefs.sound) { unlockAudio(); playSound('score'); } });
 $('openVibrateToggle').addEventListener('change', e => { prefs.vibrate = e.target.checked; savePrefs(); syncPrefUI(); if (prefs.vibrate) buzz(); });
 $('openMugginsToggle').addEventListener('change', e => { prefs.muggins = e.target.checked; savePrefs(); syncPrefUI(); });
-$('openName').addEventListener('input', e => { setMyName(e.target.value); syncNameInputs('openName'); });
-$('openName').addEventListener('change', e => setMyName(e.target.value));
 $('newAiBtn').addEventListener('click', () => chooseStartMode('ai'));
 $('newPassBtn').addEventListener('click', () => chooseStartMode('pass'));
 $('newHostBtn').addEventListener('click', () => chooseStartMode('host'));
