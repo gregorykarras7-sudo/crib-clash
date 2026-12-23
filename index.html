@@ -325,6 +325,28 @@ header .ver{font-size:12px;opacity:.8;font-weight:700}
 .chat-form{display:flex;gap:9px;align-items:stretch}
 .chat-form input{flex:1;min-width:0;font-size:17px;text-transform:none;letter-spacing:0;text-align:left}
 .chat-form .btn{flex:none;padding:12px 18px}
+
+/* v1.1.0: 3/4 player seats, teams, music */
+.peg.p2{background:radial-gradient(circle at 35% 30%,#bbf7d0,#15803d)}
+.peg.p3{background:radial-gradient(circle at 35% 30%,#fbcfe8,#be185d)}
+.count-picker{display:flex;gap:7px;max-width:420px;margin:12px auto 2px}
+.count-picker button{flex:1;background:rgba(0,0,0,.3);color:var(--cream);border:1px solid var(--line);padding:11px 4px;font-weight:900;border-radius:12px;font-size:15px}
+.count-picker button small{display:block;font-size:11px;font-weight:700;opacity:.8;margin-top:1px}
+.count-picker button.active{background:var(--gold);color:#3a2a00;border-color:var(--gold)}
+.seats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+.seat-zone{background:rgba(0,0,0,.16);border:2px solid rgba(255,255,255,.12);border-radius:15px;padding:8px 6px 2px;text-align:center}
+.seat-zone.team0{border-color:rgba(245,196,81,.65)}
+.seat-zone.team1{border-color:rgba(56,189,248,.65)}
+.seat-zone.turn{box-shadow:0 0 0 2px #4ade80,0 0 18px rgba(74,222,128,.55)}
+.seat-zone .zlabel{justify-content:center;gap:6px}
+.seat-zone .hand{min-height:70px}
+.team-tag{font-size:10px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.4)}
+.scoreboard.multi{grid-template-columns:repeat(auto-fit,minmax(86px,1fr))}
+.scoreboard .team0 .sname{color:#fde68a}.scoreboard .team1 .sname{color:#bae6fd}
+.seat-list{text-align:left;margin:10px auto;max-width:340px}
+.seat-row{display:flex;justify-content:space-between;gap:10px;padding:8px 11px;margin:6px 0;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;font-weight:800}
+.seat-row.team0{border-color:rgba(245,196,81,.65)}
+.seat-row.team1{border-color:rgba(56,189,248,.65)}
 </style>
 </head>
 <body>
@@ -333,8 +355,9 @@ header .ver{font-size:12px;opacity:.8;font-weight:700}
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
-  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.0.11 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.0 · first to 121</div></div>
   <div class="sp"></div>
+  <button class="btn ghost small" id="musicBtn" type="button" aria-label="Background music on/off" title="Calm background music">🎵 Music</button>
   <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
 </header>
 <div id="gameMenu" class="hidden">
@@ -354,19 +377,24 @@ header .ver{font-size:12px;opacity:.8;font-weight:700}
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.0.11 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.1.0 · first to 121</div>
   <div id="openErr"></div>
   <div class="home-name">
     <label for="startName">Your name</label>
     <input type="text" id="startName" class="name" maxlength="20" placeholder="Your name" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
   </div>
-  <button class="btn big-btn" id="newHostBtn" type="button">🌐 Play a Friend<small>Creates your room — share the code or link</small></button>
+  <div class="count-picker" role="group" aria-label="Number of players">
+    <button type="button" data-count="2">2 Player<small>classic</small></button>
+    <button type="button" data-count="3">3 Player<small>everyone for themselves</small></button>
+    <button type="button" data-count="4">4 Player<small>partners · teams</small></button>
+  </div>
+  <button class="btn big-btn" id="newHostBtn" type="button">🌐 Play a Friend<small id="hostBtnSub">Creates your room — share the code or link</small></button>
   <div class="join-row">
     <input type="text" id="topJoinCode" maxlength="6" placeholder="CODE" aria-label="Room code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
     <button class="btn" id="newJoinBtn" type="button">🎟️ Join</button>
   </div>
-  <button class="btn big-btn" id="newAiBtn" type="button">🤖 Vs Computer</button>
-  <button class="btn ghost big-btn" id="newPassBtn" type="button">👥 Pass &amp; Play<small>Two players, one phone</small></button>
+  <button class="btn big-btn" id="newAiBtn" type="button">🤖 Vs Computer<small id="aiBtnSub">You vs the computer</small></button>
+  <button class="btn ghost big-btn" id="newPassBtn" type="button">👥 Pass &amp; Play<small id="passBtnSub">Two players, one phone</small></button>
   <button class="btn big-btn hidden" id="menuResumeBtn" type="button">💾 Resume<small id="menuResumeSub">Your saved games</small></button>
   <div id="resumePanel" class="menu-panel hidden">
     <h3>💾 Saved games — tap one to resume</h3>
@@ -385,10 +413,12 @@ header .ver{font-size:12px;opacity:.8;font-weight:700}
     <h3>📖 Rules</h3>
     <p><b>Goal:</b> be first to peg <b>121 points</b>. Winning before your opponent reaches 91 is a skunk; before 61 is a double skunk.</p>
     <ul>
-      <li>Both players get 6 cards and throw 2 into the dealer's <b>crib</b>.</li>
+      <li><b>2 players:</b> 6 cards each, throw 2 into the dealer's <b>crib</b>.</li>
+      <li><b>3 players:</b> 5 cards each, throw 1 to the crib, and one card from the deck joins it.</li>
+      <li><b>4 players (partners):</b> 5 cards each, throw 1 to the dealer's crib. Partners sit across from each other and share one team score — first team to 121 wins.</li>
       <li>A starter card is cut. A Jack starter scores the dealer 2 for <b>his heels</b>.</li>
       <li>Take turns playing cards toward <b>31</b> without going over. Can't play? Say “go.”</li>
-      <li>Then count in order: non-dealer's hand, dealer's hand, then the crib. The starter counts with every hand.</li>
+      <li>Then count in turn order starting left of the dealer, dealer's hand last, then the crib. The starter counts with every hand.</li>
     </ul>
     <p><b>Scoring:</b> fifteens 2 · pairs 2/6/12 · runs 1 per card · flush 4 (5 with starter; crib needs all 5) · nobs 1. Pegging: 15 or 31 scores 2, pairs and runs as above, last card or a go scores 1.</p>
     <p><b>Tips:</b> keep 5s with ten-value cards, feed your own crib, starve theirs, and watch counts of 5, 15 and 21 while pegging.</p>
@@ -396,6 +426,7 @@ header .ver{font-size:12px;opacity:.8;font-weight:700}
   <div id="settingsPanel" class="menu-panel hidden">
     <h3>⚙️ Settings</h3>
     <label class="settings-row"><input type="checkbox" id="openSoundToggle"> 🔊 Sound</label>
+    <label class="settings-row"><input type="checkbox" id="openMusicToggle"> 🎵 Calm background music</label>
     <label class="settings-row"><input type="checkbox" id="openVibrateToggle"> 📳 Vibrate on my turn</label>
     <label class="settings-row"><input type="checkbox" id="openMugginsToggle"> 🃏 Muggins (claim your count)</label>
     <p style="margin:12px 0 4px;font-weight:800">🤖 Computer pace</p>
@@ -517,6 +548,14 @@ const CribClashCore = (() => {
   const valueOf = id => Math.min(rankOf(id), 10);
   const cardName = id => RANKS[rankOf(id)-1] + SUITS[suitOf(id)];
   const WIN = 121;
+  const playerCountOf = st => Math.max(2, Math.min(4,
+    (st && st.playerCount) || (st && st.names && st.names.length) || 2));
+  const isPartners = st => playerCountOf(st) === 4;
+  const teamOf = (st, player) => isPartners(st) ? player % 2 : player;
+  const discardCountOf = st => playerCountOf(st) === 2 ? 2 : 1;
+  const handSizeOf = st => playerCountOf(st) === 2 ? 6 : 5;
+  const countStepsOf = st => playerCountOf(st) + 1; // hands + crib
+  const seatsOf = st => Array.from({length: playerCountOf(st)}, (_, i) => i);
 
   function shuffle(deck, rng) {
     const r = rng || Math.random;
@@ -597,15 +636,23 @@ const CribClashCore = (() => {
   }
 
   function newGame(names, options) {
+    options = options || {};
+    const n = Math.max(2, Math.min(4, options.playerCount ||
+      (names && names.length) || 2));
+    const nm = (names || []).slice(0, n);
+    while (nm.length < n) nm.push('Player ' + (nm.length + 1));
+    const arr = fill => Array.from({length:n}, () => fill());
     return {
-      phase: 'waiting', names: names || ['Player 1','Player 2'],
-      scores: [0,0], wins: [0,0], dealer: 1, pone: 0, handNumber: 0,
-      hands: [[],[]], kept: [[],[]], pegHands: [[],[]],
-      crib: [], starter: null, discardsDone: [false,false],
+      phase: 'waiting', names: nm, playerCount: n, partners: n === 4,
+      seatKinds: arr(() => 'human'),
+      scores: arr(() => 0), wins: arr(() => 0),
+      dealer: n - 1, pone: 0, handNumber: 0,
+      hands: arr(() => []), kept: arr(() => []), pegHands: arr(() => []),
+      crib: [], starter: null, discardsDone: arr(() => false),
       peg: {count:0, pile:[], turn:0, lastPlayer:null},
-      countStep: 0, lastCount: null, message: '', detail: '', ready: [false,false],
+      countStep: 0, lastCount: null, message: '', detail: '', ready: arr(() => false),
       winner: null, skunk: null,
-      options: {muggins: !!(options && options.muggins)},
+      options: {muggins: !!options.muggins},
       history: [], lastMatchHistory: [], lastMatchMeta: null
     };
   }
@@ -631,60 +678,74 @@ const CribClashCore = (() => {
   }
 
   function addScore(st, player, pts) {
-    st.scores[player] = Math.max(0, st.scores[player] + pts);
-    if (st.scores[player] >= WIN && st.winner === null) {
+    const n = playerCountOf(st), team = teamOf(st, player);
+    // 4-player partners: both partners share one team score (mirrored
+    // into both seats so every score display stays correct).
+    const mates = seatsOf(st).filter(p => teamOf(st, p) === team);
+    const total = Math.max(0, (st.scores[player] || 0) + pts);
+    mates.forEach(p => { st.scores[p] = total; });
+    if (total >= WIN && st.winner === null) {
       st.winner = player;
-      const loser = st.scores[1-player];
+      const others = seatsOf(st).filter(p => teamOf(st, p) !== team);
+      const loser = Math.max.apply(null, others.map(p => st.scores[p] || 0));
       st.skunk = loser <= 60 ? 'double' : loser <= 90 ? 'single' : null;
-      st.wins[player]++;
+      mates.forEach(p => { st.wins[p] = (st.wins[p] || 0) + 1; });
       st.phase = 'gameover';
     }
     finalizeEntry(st);
   }
 
   function dealHand(st, rng) {
+    const n = playerCountOf(st), size = handSizeOf(st);
     const deck = shuffle(Array.from({length:52}, (_,i) => i), rng);
     st.handNumber++;
-    st.pone = 1 - st.dealer;
-    st.hands = [deck.slice(0,6), deck.slice(6,12)];
-    st.kept = [[],[]]; st.pegHands = [[],[]];
-    st.crib = []; st.starter = null; st._deck = deck.slice(12);
-    st.discardsDone = [false,false];
+    st.pone = (st.dealer + 1) % n;
+    st.hands = seatsOf(st).map(p => deck.slice(p * size, (p + 1) * size));
+    st.kept = seatsOf(st).map(() => []); st.pegHands = seatsOf(st).map(() => []);
+    st.crib = []; st.starter = null; st._deck = deck.slice(n * size);
+    st.discardsDone = seatsOf(st).map(() => false);
     st.peg = {count:0, pile:[], turn: st.pone, lastPlayer:null};
     st.countStep = 0; st.lastCount = null; st.winner = null; st.skunk = null;
-    st.ready = [false,false];
+    st.ready = seatsOf(st).map(() => false);
     st.phase = 'discard';
     if (!st.history) st.history = [];
     st.history.push({
       handNumber: st.handNumber, dealer: st.dealer, pone: st.pone,
+      playerCount: n,
       names: st.names.slice(),
-      dealt: [st.hands[0].slice(), st.hands[1].slice()],
-      throws: [[],[]], kept: [[],[]], crib: [],
+      dealt: st.hands.map(h => h.slice()),
+      throws: seatsOf(st).map(() => []), kept: seatsOf(st).map(() => []), crib: [],
       starter: null, heels: 0, pegging: [], counting: [],
       scoreBefore: st.scores.slice(), scoreAfter: st.scores.slice(),
       winner: null, skunk: null, complete: false
     });
-    st.message = st.names[st.dealer] + ' deals — throw 2 cards to the crib';
-    st.detail = 'Crib belongs to ' + st.names[st.dealer] + '.';
+    const dc = discardCountOf(st);
+    st.message = st.names[st.dealer] + ' deals — throw ' + dc +
+      (dc === 1 ? ' card' : ' cards') + ' to the crib';
+    st.detail = 'Crib belongs to ' + st.names[st.dealer] + '.' +
+      (n === 3 ? ' One card from the deck joins the crib too.' : '');
     return st;
   }
 
   function startGame(st, rng) {
     archiveHistory(st);
-    st.scores = [0,0]; st.dealer = 1; st.handNumber = 0;
+    st.scores = seatsOf(st).map(() => 0);
+    st.dealer = playerCountOf(st) - 1; st.handNumber = 0;
     return dealHand(st, rng);
   }
   function rematch(st, rng) {
     archiveHistory(st);
-    st.scores = [0,0];
-    st.dealer = 1 - st.dealer;
+    st.scores = seatsOf(st).map(() => 0);
+    st.dealer = (st.dealer + 1) % playerCountOf(st);
     st.handNumber = 0;
     return dealHand(st, rng);
   }
 
   function applyDiscard(st, player, cardIds) {
+    const dc = discardCountOf(st);
     if (st.phase !== 'discard' || st.discardsDone[player]) return {ok:false, error:'Not discarding now'};
-    if (!Array.isArray(cardIds) || cardIds.length !== 2) return {ok:false, error:'Pick exactly 2 cards'};
+    if (!Array.isArray(cardIds) || cardIds.length !== dc)
+      return {ok:false, error:'Pick exactly ' + dc + (dc === 1 ? ' card' : ' cards')};
     if (!cardIds.every(c => st.hands[player].includes(c))) return {ok:false, error:'Card not in hand'};
     st.kept[player] = st.hands[player].filter(c => !cardIds.includes(c));
     st.pegHands[player] = st.kept[player].slice();
@@ -696,9 +757,18 @@ const CribClashCore = (() => {
       entry.crib = st.crib.slice();
     }
     st.discardsDone[player] = true;
-    st.message = st.names[player] + ' threw 2 to the crib';
-    st.detail = st.discardsDone[1-player] ? '' : 'Waiting for ' + st.names[1-player] + ' to throw to the crib…';
-    if (st.discardsDone[0] && st.discardsDone[1]) {
+    st.message = st.names[player] + ' threw ' + dc + ' to the crib';
+    const waiting = seatsOf(st).filter(p => !st.discardsDone[p]);
+    st.detail = waiting.length
+      ? 'Waiting for ' + waiting.map(p => st.names[p]).join(', ') + ' to throw to the crib…'
+      : '';
+    if (!waiting.length) {
+      // 3-player: one card off the deck joins the 3 discards = 4-card crib.
+      if (playerCountOf(st) === 3) {
+        const extra = st._deck.shift();
+        st.crib.push(extra);
+        if (entry) entry.crib = st.crib.slice();
+      }
       st.starter = st._deck[0];
       if (entry) entry.starter = st.starter;
       st.phase = 'pegging';
@@ -741,9 +811,16 @@ const CribClashCore = (() => {
   }
 
   function advancePegging(st, justPlayed, made31, pegRec) {
-    const other = 1 - justPlayed;
-    const bothOut = st.pegHands[0].length === 0 && st.pegHands[1].length === 0;
-    if (bothOut) {
+    const n = playerCountOf(st);
+    const nextWithCards = from => {
+      for (let k = 1; k <= n; k++) {
+        const p = (from + k) % n;
+        if (st.pegHands[p].length) return p;
+      }
+      return null;
+    };
+    const allOut = seatsOf(st).every(p => st.pegHands[p].length === 0);
+    if (allOut) {
       if (!made31) {
         st.message += ' · last card +1';
         if (pegRec) { pegRec.pts += 1; pegRec.why.push('Last card'); }
@@ -753,24 +830,35 @@ const CribClashCore = (() => {
       beginCounting(st);
       return;
     }
-    const otherCan = playable(st, other).length > 0;
-    const selfCan = playable(st, justPlayed).length > 0;
-    if (!made31 && (otherCan || selfCan)) {
-      if (otherCan) { st.peg.turn = other; }
-      else {
-        st.peg.turn = justPlayed;
-        st.detail = st.names[other] + ' says "Go" — ' + st.names[justPlayed] + ' plays on.';
-      }
-      return;
-    }
     if (!made31) {
+      // Rotation: next player in turn order who can play. Players who
+      // cannot play say "Go" and are skipped for this count (the count
+      // only rises, so they cannot become able again this segment).
+      for (let k = 1; k <= n; k++) {
+        const p = (justPlayed + k) % n;
+        if (playable(st, p).length) {
+          st.peg.turn = p;
+          if (k > 1) {
+            const skipped = [];
+            for (let j = 1; j < k; j++) {
+              const q = (justPlayed + j) % n;
+              if (st.pegHands[q].length) skipped.push(st.names[q]);
+            }
+            if (skipped.length)
+              st.detail = skipped.join(', ') + ' say' + (skipped.length === 1 ? 's' : '') +
+                ' "Go" — ' + st.names[p] + ' plays on.';
+          }
+          return;
+        }
+      }
+      // Nobody can play: last player pegs 1 for the go.
       st.message += ' · go +1 to ' + st.names[justPlayed];
       if (pegRec) { pegRec.pts += 1; pegRec.why.push('Go'); }
       addScore(st, justPlayed, 1);
       if (st.winner !== null) return;
     }
     st.peg.count = 0; st.peg.pile = [];
-    st.peg.turn = st.pegHands[other].length ? other : justPlayed;
+    st.peg.turn = nextWithCards(justPlayed);
     st.detail = 'New count — ' + st.names[st.peg.turn] + ' leads.';
   }
 
@@ -779,19 +867,25 @@ const CribClashCore = (() => {
     st.phase = 'counting';
     st.countStep = 0;
     st.message = 'Pegging done — time to count';
-    st.detail = st.names[st.pone] + ' counts first, then ' + st.names[st.dealer] + ', then the crib.';
+    const order = countingOrder(st);
+    st.detail = order.map(o => o.isCrib ? 'the crib' : st.names[o.player]).join(', then ') +
+      ' — in that order.';
   }
 
   function countingOrder(st) {
-    return [
-      {player: st.pone, cards: st.kept[st.pone], isCrib:false, label: st.names[st.pone] + "'s hand"},
-      {player: st.dealer, cards: st.kept[st.dealer], isCrib:false, label: st.names[st.dealer] + "'s hand"},
-      {player: st.dealer, cards: st.crib, isCrib:true, label: st.names[st.dealer] + "'s crib"}
-    ];
+    const n = playerCountOf(st), out = [];
+    for (let k = 0; k < n; k++) {
+      const p = (st.pone + k) % n;
+      out.push({player: p, cards: st.kept[p], isCrib:false,
+        label: st.names[p] + "'s hand"});
+    }
+    out.push({player: st.dealer, cards: st.crib, isCrib:true,
+      label: st.names[st.dealer] + "'s crib"});
+    return out;
   }
   function advanceCounting(st, claim) {
     if (st.phase !== 'counting') return {ok:false, error:'Not counting'};
-    if (st.countStep >= 3) return {ok:false, error:'Counting finished'};
+    if (st.countStep >= countStepsOf(st)) return {ok:false, error:'Counting finished'};
     const step = countingOrder(st)[st.countStep];
     const muggins = !!(st.options && st.options.muggins);
     let claimVal = null;
@@ -807,7 +901,7 @@ const CribClashCore = (() => {
     let ownerPts = actual, oppPts = 0, penalty = 0;
     if (muggins && claimVal < actual) { ownerPts = claimVal; oppPts = actual - claimVal; }
     if (muggins && claimVal > actual) { penalty = claimVal - actual; ownerPts = actual - penalty; }
-    st.lastCount = {step: st.countStep, player: step.player, label: step.label,
+    st.lastCount = {step: st.countStep, player: step.player, isCrib: step.isCrib, label: step.label,
       cards: step.cards.slice(), starter: st.starter, total: actual, lines: res.lines,
       claim: claimVal, mugginsPts: oppPts, penalty: penalty, awarded: ownerPts};
     st.countStep++;
@@ -819,43 +913,51 @@ const CribClashCore = (() => {
       mugginsPts: oppPts, penalty: penalty, awarded: ownerPts});
     st.message = step.label + ': ' + actual + (actual === 1 ? ' point' : ' points');
     st.detail = actual === 0 && !muggins ? 'Nineteen — the hand that never is. Zero.' : '';
+    // Muggins points go to the next player in turn order (an opponent
+    // in 2p and 4p partners; the next seat in 3p).
+    const mugginsTo = (step.player + 1) % playerCountOf(st);
     if (muggins) {
       if (claimVal === actual) st.detail = st.names[step.player] + ' claimed ' + claimVal + ' — spot on!';
       else if (oppPts) st.detail = 'Muggins! ' + st.names[step.player] + ' claimed ' + claimVal +
-        ' of ' + actual + ' — ' + st.names[1-step.player] + ' pegs the missing ' + oppPts + '.';
+        ' of ' + actual + ' — ' + st.names[mugginsTo] + ' pegs the missing ' + oppPts + '.';
       else st.detail = 'Over-claimed ' + claimVal + ' vs ' + actual + ' — ' +
         st.names[step.player] + ' pegs back ' + penalty + '.';
     }
     if (ownerPts) addScore(st, step.player, ownerPts);
-    if (st.winner === null && oppPts) addScore(st, 1 - step.player, oppPts);
-    if (st.countStep >= 3 && st.winner === null) {
+    if (st.winner === null && oppPts) addScore(st, mugginsTo, oppPts);
+    if (st.countStep >= countStepsOf(st) && st.winner === null) {
       st.detail = (st.detail ? st.detail + ' ' : '') +
         'Review the counts with ◀ Back if you like, then tap Ready for the next deal.';
     }
     finalizeEntry(st);
-    if (st.countStep >= 3 && entry) entry.complete = true;
+    if (st.countStep >= countStepsOf(st) && entry) entry.complete = true;
     return {ok:true, total: actual, claim: claimVal, mugginsPts: oppPts, penalty: penalty, awarded: ownerPts};
   }
 
   function nextHand(st, rng) {
     if (st.winner !== null) return {ok:false, error:'Game over'};
-    if (st.phase !== 'counting' || st.countStep < 3) return {ok:false, error:'Finish counting first'};
+    if (st.phase !== 'counting' || st.countStep < countStepsOf(st)) return {ok:false, error:'Finish counting first'};
     const entry = currentEntry(st);
     if (entry) { entry.complete = true; entry.scoreAfter = st.scores.slice(); }
-    st.dealer = 1 - st.dealer;
+    st.dealer = (st.dealer + 1) % playerCountOf(st);
     dealHand(st, rng);
     return {ok:true};
   }
 
   function cribHeuristic(discards, mine) {
-    const a = discards[0], b = discards[1];
     let v = 0;
-    if (rankOf(a) === rankOf(b)) v += 2;
-    if (valueOf(a) + valueOf(b) === 15) v += 2;
-    if (rankOf(a) === 5) v += 1.6;
-    if (rankOf(b) === 5) v += 1.6;
-    if (Math.abs(rankOf(a) - rankOf(b)) === 1) v += 0.7;
-    if (suitOf(a) === suitOf(b)) v += 0.3;
+    discards.forEach(c => { if (rankOf(c) === 5) v += 1.6; });
+    if (discards.length === 2) {
+      const a = discards[0], b = discards[1];
+      if (rankOf(a) === rankOf(b)) v += 2;
+      if (valueOf(a) + valueOf(b) === 15) v += 2;
+      if (Math.abs(rankOf(a) - rankOf(b)) === 1) v += 0.7;
+      if (suitOf(a) === suitOf(b)) v += 0.3;
+    } else if (discards.length === 1) {
+      const c = discards[0];
+      if (valueOf(c) === 10) v += 0.5;        // pairs with a 5 in the crib
+      if (rankOf(c) === 11) v += 0.2;         // nobs chance for dealer
+    }
     return mine ? v : -v;
   }
   function discardValue(hand, disc, mine) {
@@ -872,11 +974,16 @@ const CribClashCore = (() => {
   }
   function hintDiscard(st, player) {
     const hand = (st.hands[player] || []).filter(c => c !== null && c !== undefined);
-    if (hand.length !== 6) return null;
-    const mine = st.dealer === player;
+    if (hand.length !== handSizeOf(st)) return null;
+    // Crib is "mine" if I deal or my partner deals (4p).
+    const mine = teamOf(st, st.dealer) === teamOf(st, player);
+    const dc = discardCountOf(st);
     let best = null;
-    for (let i = 0; i < 6; i++) for (let j = i+1; j < 6; j++) {
-      const disc = [hand[i], hand[j]];
+    const combos = [];
+    if (dc === 1) hand.forEach(c => combos.push([c]));
+    else for (let i = 0; i < hand.length; i++)
+      for (let j = i+1; j < hand.length; j++) combos.push([hand[i], hand[j]]);
+    for (const disc of combos) {
       const scored = discardValue(hand, disc, mine);
       if (!best || scored.value > best.value) {
         best = {cards: disc, keep: scored.keep, handValue: scored.handValue,
@@ -936,7 +1043,7 @@ const CribClashCore = (() => {
     const options = playable(st, player);
     if (!options.length) return null;
     const pile = st.peg.pile.map(p => p.card);
-    const opp = 1 - player;
+      const opp = (player + 1) % playerCountOf(st);
     let best = options[0], bestVal = -Infinity;
     for (const card of options) {
       const res = peggingPoints(pile, card);
@@ -958,16 +1065,19 @@ const CribClashCore = (() => {
   }
 
   function applyReady(st, player) {
-    if (!Array.isArray(st.ready)) st.ready = [false,false];
-    if (st.phase !== 'counting' || st.countStep < 3) {
+    if (!Array.isArray(st.ready) || st.ready.length !== playerCountOf(st))
+      st.ready = seatsOf(st).map(() => false);
+    if (st.phase !== 'counting' || st.countStep < countStepsOf(st)) {
       return {ok:false, error:'Finish counting first'};
     }
     if (st.ready[player]) return {ok:true, already:true, dealt:false};
     st.ready[player] = true;
-    st.detail = st.ready[0] && st.ready[1]
-      ? 'Both ready — dealing…'
-      : st.names[player] + ' is ready — waiting for ' + st.names[1-player] + '…';
-    if (st.ready[0] && st.ready[1]) {
+    const waiting = seatsOf(st).filter(p => !st.ready[p]);
+    st.detail = !waiting.length
+      ? 'Everyone ready — dealing…'
+      : st.names[player] + ' is ready — waiting for ' +
+        waiting.map(p => st.names[p]).join(', ') + '…';
+    if (!waiting.length) {
       const res = nextHand(st);
       return {ok:res.ok, dealt:res.ok, error:res.error};
     }
@@ -976,35 +1086,45 @@ const CribClashCore = (() => {
 
   function sanitizeForPlayer(st, viewer) {
     const clone = JSON.parse(JSON.stringify(st, (k,v) => k === '_deck' ? undefined : v));
-    const opp = 1 - viewer;
-    const hide = arr => arr.map(() => null);
+    const n = playerCountOf(st);
+    const hide = arr => (arr || []).map(() => null);
     const counting = st.phase === 'counting' || st.phase === 'gameover';
-    const poneCounted = counting && (st.countStep >= 1 || st.phase === 'gameover');
-    const dealerCounted = counting && (st.countStep >= 2 || st.phase === 'gameover');
-    const cribCounted = counting && (st.countStep >= 3 || st.phase === 'gameover');
-    const oppRevealed = opp === st.pone ? poneCounted : dealerCounted;
-    if (!oppRevealed) {
-      clone.hands[opp] = hide(st.hands[opp]);
-      clone.kept[opp] = hide(st.kept[opp]);
-      clone.pegHands[opp] = hide(st.pegHands[opp]);
-    }
+    const order = countingOrder(st);
+    // A player's hand reveals only once their counting step is scored.
+    const revealedSeat = p => {
+      if (st.phase === 'gameover') return true;
+      if (!counting) return false;
+      const idx = order.findIndex(o => !o.isCrib && o.player === p);
+      return idx >= 0 && st.countStep > idx;
+    };
+    const cribCounted = counting && st.countStep >= countStepsOf(st);
+    seatsOf(st).forEach(p => {
+      if (p === viewer || revealedSeat(p)) return;
+      clone.hands[p] = hide(st.hands[p]);
+      clone.kept[p] = hide(st.kept[p]);
+      clone.pegHands[p] = hide(st.pegHands[p]);
+    });
     const mugginsCribClaim = !!(st.options && st.options.muggins) &&
-      st.phase === 'counting' && st.countStep === 2 && viewer === st.dealer;
+      st.phase === 'counting' && st.countStep === n && viewer === st.dealer;
     if (!cribCounted && !mugginsCribClaim) clone.crib = hide(st.crib);
-    if (st.lastCount && st.lastCount.step === 2 && !cribCounted) clone.lastCount = null;
-    // History: redact the in-progress hand's hidden cards for this viewer.
-    // Completed hands and the archived last match are fully revealed.
+    if (st.lastCount && st.lastCount.isCrib && !cribCounted) clone.lastCount = null;
     if (Array.isArray(clone.history) && clone.history.length && st.phase !== 'gameover') {
       const e = clone.history[clone.history.length-1];
       if (e && e.handNumber === st.handNumber && !e.complete) {
         if (!cribCounted) {
           // Dealt/throws reveal the crib cards, so they stay hidden until
           // the crib is counted — even after a hand itself is counted.
-          e.dealt[opp] = hide(e.dealt[opp]);
-          e.throws[opp] = hide(e.throws[opp]);
+          seatsOf(st).forEach(p => {
+            if (p === viewer) return;
+            if (e.dealt && e.dealt[p]) e.dealt[p] = hide(e.dealt[p]);
+            if (e.throws && e.throws[p]) e.throws[p] = hide(e.throws[p]);
+          });
           e.crib = hide(e.crib);
         }
-        if (!oppRevealed) e.kept[opp] = hide(e.kept[opp]);
+        seatsOf(st).forEach(p => {
+          if (p !== viewer && !revealedSeat(p) && e.kept && e.kept[p])
+            e.kept[p] = hide(e.kept[p]);
+        });
       }
     }
     return clone;
@@ -1016,7 +1136,7 @@ const CribClashCore = (() => {
       case 'discard': return applyDiscard(st, player, action.cards);
       case 'peg': return applyPeg(st, player, action.card);
       case 'count': {
-        if (st.options && st.options.muggins && st.phase === 'counting' && st.countStep < 3) {
+        if (st.options && st.options.muggins && st.phase === 'counting' && st.countStep < countStepsOf(st)) {
           const owner = countingOrder(st)[st.countStep].player;
           if (player !== owner) return {ok:false, error: st.names[owner] + ' must claim their own count'};
         }
@@ -1033,6 +1153,9 @@ const CribClashCore = (() => {
 
   return {RANKS:RANKS, SUITS:SUITS, rankOf:rankOf, suitOf:suitOf, valueOf:valueOf,
     cardName:cardName, WIN:WIN, shuffle:shuffle, scoreHand:scoreHand,
+    playerCountOf:playerCountOf, isPartners:isPartners, teamOf:teamOf,
+    discardCountOf:discardCountOf, handSizeOf:handSizeOf,
+    countStepsOf:countStepsOf, seatsOf:seatsOf,
     peggingPoints:peggingPoints, newGame:newGame, dealHand:dealHand,
     startGame:startGame, rematch:rematch, applyDiscard:applyDiscard,
     applyPeg:applyPeg, advanceCounting:advanceCounting, nextHand:nextHand, applyReady:applyReady,
@@ -1049,6 +1172,42 @@ if (typeof module !== 'undefined' && module.exports) module.exports = CribClashC
 const C = CribClashCore;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const pCount = st => C.playerCountOf(st || state);
+const pSeats = st => C.seatsOf(st || state);
+const countSteps = st => C.countStepsOf(st || state);
+const discardNeed = st => C.discardCountOf(st || state);
+function teamNames(st, team) {
+  return pSeats(st).filter(x => C.teamOf(st, x) === team).map(x => st.names[x]).join(' & ');
+}
+function scoreLine(st) {
+  if (pCount(st) === 4) return teamNames(st,0) + ' ' + st.scores[0] + ' – ' +
+    st.scores[1] + ' ' + teamNames(st,1);
+  return pSeats(st).map(x => st.names[x] + ' ' + st.scores[x]).join(' · ');
+}
+function computerSeats() {
+  if (!state) return [];
+  if (mode === 'ai') return pSeats().filter(x => x !== 0);
+  if (mode === 'online' && isHost)
+    return pSeats().filter(x => state.seatKinds && state.seatKinds[x] === 'computer');
+  return [];
+}
+function syncCountPicker() {
+  document.querySelectorAll('[data-count]').forEach(el => {
+    const active = Number(el.getAttribute('data-count')) === chosenCount;
+    el.classList.toggle('active', active);
+    el.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  const hs = $('hostBtnSub'), as = $('aiBtnSub'), ps = $('passBtnSub');
+  if (hs) hs.textContent = chosenCount === 2
+    ? 'Creates your room — share the code or link'
+    : 'Creates a ' + chosenCount + '-player room — share the code or link' +
+      (chosenCount === 4 ? ' (partners across)' : '');
+  if (as) as.textContent = chosenCount === 2 ? 'You vs the computer'
+    : chosenCount === 3 ? 'You vs 2 computers'
+    : 'You + computer partner vs 2 computers';
+  if (ps) ps.textContent = chosenCount === 2 ? 'Two players, one phone'
+    : chosenCount + ' players, one phone';
+}
 
 let mode = null;
 let explicitEntry = false; // game screen only after an explicit tap (resume/start/join)            // 'ai' | 'pass' | 'online'
@@ -1056,12 +1215,17 @@ let state = null;
 let selected = new Set();
 let selectKey = '';
 let isHost = false, roomCode = '';
+let mySeat = 0;             // my seat index (online guest is assigned by host)
+let seatMap = {};           // host: guestId -> seat
+let seatLastSeen = {};      // host: seat -> ts of last guest message
+let subscribedSeat = -1;    // guest: seat topic already subscribed
+let chosenCount = 2;        // home picker: 2 | 3 | 4 (partners)
 let netText = '', netClass = '', netRetryVisible = false;
 let reconnectTimer = null, reconnectTries = 0, aiTimer = null;
 let netSeq = 0, netAttempt = 0, hostReady = false, guestConnected = false;
 let joinStartedAt = 0, connectTimer = null;
 let gateKey = '';           // pass-and-play privacy gate
-let seatComputer = false;   // online host filled empty seat with computer while waiting
+let seatComputer = false;   // legacy: any computer-filled seat online
 let hintState = null;       // {key, html, cards} local-only hint display
 let hostCodeLocked = false; // restored/retrying host must reclaim same room code
 let restoringOnline = false; // refresh restore: show reconnecting, not lobby
@@ -1075,7 +1239,7 @@ let pendingInvite = null;   // invite link waiting for guest to pick a name
 let renameOpen = false, renameDraft = '', pendingRenameName = '';
 let claimDraft = '', claimDraftKey = '';
 /* quickwins:start — prefs, sound, vibration, sort (headless-tested) */
-let prefs = {sound:true, vibrate:true, sort:'rank', muggins:false, pace:'friendly'};
+let prefs = {sound:true, vibrate:true, sort:'rank', muggins:false, pace:'friendly', music:true, playerCount:2};
 const AI_PACE_DELAYS = {
   relaxed:  {discard:1600, peg:1900, claim:2200},
   friendly: {discard:800,  peg:950,  claim:1100},
@@ -1093,11 +1257,13 @@ function syncPaceUI() {
   });
 }
 try { Object.assign(prefs, JSON.parse(localStorage.getItem('cribclash_prefs_v1') || '{}')); } catch(e) {}
+chosenCount = [2,3,4].indexOf(prefs.playerCount) >= 0 ? prefs.playerCount : 2;
 function savePrefs() { try { localStorage.setItem('cribclash_prefs_v1', JSON.stringify(prefs)); } catch(e) {} }
 let audioCtx = null, audioUnlocked = false;
 function unlockAudio() {
   audioUnlocked = true;
-  if (!prefs.sound) return;
+  // Create the context even if sound effects are off — background
+  // music has its own toggle. playSound() still respects prefs.sound.
   try {
     const AC = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
     if (AC && !audioCtx) audioCtx = new AC();
@@ -1133,6 +1299,88 @@ function buzz() {
   } catch(e) {}
   return false;
 }
+/* Calm generative background music: soft plucked notes over a gentle
+   chord progression (Cmaj7 – Am7 – Fmaj7 – G6), pure WebAudio, no
+   files. Starts only after a user tap (autoplay rules), low volume,
+   pauses when the tab is hidden. 🎵 toggle persisted in prefs. */
+let musicTimer = null, musicStep = 0, musicGain = null, musicStarted = false;
+const MUSIC_CHORDS = [
+  [261.63, 329.63, 392.00, 493.88],   // Cmaj7
+  [220.00, 261.63, 329.63, 392.00],   // Am7
+  [174.61, 220.00, 261.63, 329.63],   // Fmaj7
+  [196.00, 246.94, 293.66, 329.63]    // G6
+];
+const MUSIC_MELODY = [0,-1,2,-1, 3,-1,2,1, 0,-1,2,-1, 1,-1,-1,-1];
+function musicNote(freq, t, dur, vol) {
+  if (!audioCtx || !musicGain) return;
+  const o = audioCtx.createOscillator(), o2 = audioCtx.createOscillator();
+  const g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
+  o.type = 'sine'; o.frequency.value = freq;
+  o2.type = 'triangle'; o2.frequency.value = freq * 2;
+  f.type = 'lowpass'; f.frequency.value = 1400;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  const g2 = audioCtx.createGain(); g2.gain.value = 0.25;
+  o.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(musicGain);
+  o.start(t); o2.start(t); o.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+}
+function musicTick() {
+  if (!prefs.music || !audioCtx || document.hidden) return;
+  const bar = Math.floor(musicStep / 16) % MUSIC_CHORDS.length;
+  const chord = MUSIC_CHORDS[bar];
+  const pos = musicStep % 16;
+  const t = audioCtx.currentTime + 0.05;
+  if (pos === 0) {  // soft bass root + gentle chord pad
+    musicNote(chord[0] / 2, t, 3.6, 0.16);
+    chord.forEach((fr, i) => musicNote(fr, t + i * 0.04, 3.4, 0.045));
+  }
+  const m = MUSIC_MELODY[pos];
+  if (m >= 0) musicNote(chord[m] * 2, t, 1.6, 0.07);
+  if (pos === 8) musicNote(chord[1], t, 2.2, 0.05);
+  musicStep++;
+}
+function startMusic() {
+  if (!prefs.music || musicStarted) { syncMusicUI(); return; }
+  unlockAudio();
+  if (!audioCtx) { syncMusicUI(); return; }
+  try {
+    if (!musicGain) {
+      musicGain = audioCtx.createGain();
+      musicGain.gain.value = 0.5;   // overall low volume
+      musicGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.resume) audioCtx.resume();
+  } catch(e) { return; }
+  musicStarted = true;
+  musicTick();
+  clearInterval(musicTimer);
+  musicTimer = setInterval(musicTick, 460);   // ~65bpm eighth notes
+  syncMusicUI();
+}
+function stopMusic() {
+  musicStarted = false;
+  clearInterval(musicTimer); musicTimer = null;
+  syncMusicUI();
+}
+function syncMusicUI() {
+  const b = $('musicBtn');
+  if (b) b.textContent = prefs.music ? '🎵 Music' : '🔇 Music';
+  const t = $('openMusicToggle');
+  if (t) t.checked = !!prefs.music;
+}
+function setMusic(on) {
+  prefs.music = !!on; savePrefs();
+  if (prefs.music) startMusic(); else stopMusic();
+  syncMusicUI();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { clearInterval(musicTimer); musicTimer = null; }
+  else if (prefs.music && musicStarted && !musicTimer) {
+    musicTick();
+    musicTimer = setInterval(musicTick, 460);
+  }
+});
 function sortCards(cards, how) {
   const arr = (cards || []).filter(c => c !== null && c !== undefined).slice();
   if (how === 'suit') arr.sort((a,b) => (C.suitOf(a)-C.suitOf(b)) || (C.rankOf(a)-C.rankOf(b)));
@@ -1144,12 +1392,12 @@ function myTurnKey(st, me, m) {
   if (st.phase === 'discard' && !st.discardsDone[me]) return 'discard-' + st.handNumber;
   if (st.phase === 'pegging' && st.peg.turn === me) return 'peg-' + st.handNumber + '-' +
     ((st.history[st.history.length-1] || {}).pegging || []).length;
-  if (st.phase === 'counting' && st.countStep < 3) {
-    const owner = st.countStep === 0 ? st.pone : st.dealer;
+  if (st.phase === 'counting' && st.countStep < C.countStepsOf(st)) {
+    const owner = C.countingOrder(st)[st.countStep].player;
     const mine = (st.options && st.options.muggins) ? owner === me : true;
     if (mine) return 'count-' + st.handNumber + '-' + st.countStep;
   }
-  if (st.phase === 'counting' && st.countStep >= 3 && !(st.ready && st.ready[me]))
+  if (st.phase === 'counting' && st.countStep >= C.countStepsOf(st) && !(st.ready && st.ready[me]))
     return 'ready-' + st.handNumber;
   return '';
 }
@@ -1165,7 +1413,7 @@ function fxDiff() {
   if (prevFx) {
     out.newHand = cur.hand !== prevFx.hand && state.phase === 'discard';
     out.pileChanged = cur.pegs !== prevFx.pegs;
-    const scored = cur.scores[0] + cur.scores[1] > prevFx.scores[0] + prevFx.scores[1];
+    const scored = cur.scores.reduce((a,b)=>a+b,0) > prevFx.scores.reduce((a,b)=>a+b,0);
     if (cur.winner !== null && prevFx.winner === null) playSound('win');
     else if (scored) { playSound('peg'); setTimeout(() => playSound('score'), 90); }
     else if (out.pileChanged || out.newHand) playSound('card');
@@ -1185,6 +1433,7 @@ function syncPrefUI() {
   if (os) os.checked = !!prefs.sound;
   if (ov) ov.checked = !!prefs.vibrate;
   if (om) om.checked = !!prefs.muggins;
+  syncMusicUI();
   const sb = $('soundBtn'), vb = $('vibrateBtn');
   if (sb) sb.textContent = prefs.sound ? '🔊 Sound' : '🔇 Sound';
   if (vb) vb.textContent = prefs.vibrate ? '📳 Vibrate' : '📴 Vibrate';
@@ -1233,7 +1482,7 @@ function storeStats(st) {
   st.countedHands = st.countedHands.slice(-500);
   try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch(e) {}
 }
-function statsMe() { return mode === 'online' ? (isHost ? 0 : 1) : 0; }
+function statsMe() { return mode === 'online' ? mySeat : 0; }
 function recordHandStat(st, key, total) {
   if (st.countedHands.indexOf(key) !== -1) return false;
   st.countedHands.push(key);
@@ -1264,11 +1513,11 @@ function seedStatsFromHistory(st) {
     });
     const meta = h.lastMatchMeta;
     if (meta && meta.winner !== null && meta.winner !== undefined) {
-      const opp = names[1-me] || 'Friend';
+      const opp = names.filter((_,i) => i !== me).join(' & ') || 'Friend';
       st.played++;
       const rec = st.opponents[opp] || (st.opponents[opp] = {played:0,won:0,lost:0});
       rec.played++;
-      if (meta.winner === me) { st.won++; rec.won++;
+      if (meta.winner === me || (names.length === 4 && meta.winner % 2 === me % 2)) { st.won++; rec.won++;
         if (meta.skunk === 'double') { st.doubleGiven++; st.skunksGiven++; }
         else if (meta.skunk === 'single') st.skunksGiven++;
       } else { st.lost++; rec.lost++;
@@ -1303,11 +1552,11 @@ function updateStatsFromState() {
     const gkey = gid + '|final|' + (state.wins || []).join('-') + '|' + state.scores.join('-');
     if (st.countedGames.indexOf(gkey) === -1) {
       st.countedGames.push(gkey);
-      const opp = state.names[1-me] || 'Friend';
+      const opp = state.names.filter((_,i) => C.teamOf(state,i) !== C.teamOf(state,me)).join(' & ') || 'Friend';
       st.played++;
       const rec = st.opponents[opp] || (st.opponents[opp] = {played:0,won:0,lost:0});
       rec.played++;
-      if (state.winner === me) { st.won++; rec.won++;
+      if (C.teamOf(state, state.winner) === C.teamOf(state, me)) { st.won++; rec.won++;
         if (state.skunk === 'double') { st.doubleGiven++; st.skunksGiven++; }
         else if (state.skunk === 'single') st.skunksGiven++;
       } else { st.lost++; rec.lost++;
@@ -1430,17 +1679,20 @@ function storageSafeHistory() {
   }));
   const e = data.history[data.history.length-1];
   if (e && !e.complete && state.phase !== 'gameover') {
-    const poneCounted = state.phase === 'counting' && state.countStep >= 1;
-    const dealerCounted = state.phase === 'counting' && state.countStep >= 2;
-    const cribCounted = state.phase === 'counting' && state.countStep >= 3;
+    const n = pCount(state);
+    const cribCounted = state.phase === 'counting' && state.countStep >= n + 1;
     const hide = a => (a||[]).map(() => null);
     if (!cribCounted) {
-      e.dealt = [hide(e.dealt[0]), hide(e.dealt[1])];
-      e.throws = [hide(e.throws[0]), hide(e.throws[1])];
+      e.dealt = (e.dealt || []).map(hide);
+      e.throws = (e.throws || []).map(hide);
       e.crib = hide(e.crib);
     }
-    if (!poneCounted) e.kept[e.pone] = hide(e.kept[e.pone]);
-    if (!dealerCounted) e.kept[e.dealer] = hide(e.kept[e.dealer]);
+    const order = C.countingOrder(state);
+    pSeats(state).forEach(p => {
+      const idx = order.findIndex(o => !o.isCrib && o.player === p);
+      const counted = state.phase === 'counting' && idx >= 0 && state.countStep > idx;
+      if (!counted && e.kept && e.kept[p]) e.kept[p] = hide(e.kept[p]);
+    });
   }
   return data;
 }
@@ -1486,28 +1738,38 @@ function repairSavedState(st) {
   if (!st || typeof st !== 'object') return false;
   if (['waiting','discard','pegging','counting','gameover'].indexOf(st.phase) < 0)
     st.phase = 'waiting';
-  const arr2 = a => Array.isArray(a) && a.length === 2;
-  if (!arr2(st.names)) st.names = ['Host','Friend'];
-  st.names = [String(st.names[0] || 'Host'), String(st.names[1] || 'Friend')];
-  if (!arr2(st.scores)) st.scores = [0,0];
-  st.scores = st.scores.map(n => (typeof n === 'number' && isFinite(n)) ? n : 0);
-  if (!arr2(st.wins)) st.wins = [0,0];
+  let n = [2,3,4].indexOf(st.playerCount) >= 0 ? st.playerCount
+    : (Array.isArray(st.names) && [2,3,4].indexOf(st.names.length) >= 0
+        ? st.names.length : 2);
+  st.playerCount = n; st.partners = n === 4;
+  const pad = (a, fill) => {
+    const out = Array.isArray(a) ? a.slice(0, n) : [];
+    while (out.length < n) out.push(fill(out.length));
+    return out;
+  };
+  st.names = pad(st.names, i => i === 0 ? 'Host' : 'Player ' + (i + 1))
+    .map((x,i) => String(x || (i === 0 ? 'Host' : 'Player ' + (i + 1))));
+  st.scores = pad(st.scores, () => 0)
+    .map(x => (typeof x === 'number' && isFinite(x)) ? x : 0);
+  st.wins = pad(st.wins, () => 0)
+    .map(x => (typeof x === 'number' && isFinite(x)) ? x : 0);
   ['hands','kept','pegHands'].forEach(k => {
-    if (!arr2(st[k])) st[k] = [[],[]];
-    st[k] = st[k].map(a => Array.isArray(a) ? a : []);
+    st[k] = pad(st[k], () => []).map(a => Array.isArray(a) ? a : []);
   });
+  st.seatKinds = pad(st.seatKinds, () => 'human')
+    .map(x => ['human','computer','empty'].indexOf(x) >= 0 ? x : 'human');
   if (!Array.isArray(st.crib)) st.crib = [];
   if (!Array.isArray(st.history)) st.history = [];
   if (!Array.isArray(st.lastMatchHistory)) st.lastMatchHistory = [];
-  if (!arr2(st.discardsDone)) st.discardsDone = [false,false];
-  if (!arr2(st.ready)) st.ready = [false,false];
+  st.discardsDone = pad(st.discardsDone, () => false).map(Boolean);
+  st.ready = pad(st.ready, () => false).map(Boolean);
   if (typeof st.handNumber !== 'number') st.handNumber = st.history.length || 0;
-  if (st.dealer !== 0 && st.dealer !== 1) st.dealer = 1;
-  if (st.pone !== 0 && st.pone !== 1) st.pone = 1 - st.dealer;
+  if (!(st.dealer >= 0 && st.dealer < n)) st.dealer = n - 1;
+  if (!(st.pone >= 0 && st.pone < n)) st.pone = (st.dealer + 1) % n;
   if (!st.peg || typeof st.peg !== 'object') st.peg = {count:0, pile:[], turn:st.pone, lastPlayer:null};
   if (!Array.isArray(st.peg.pile)) st.peg.pile = [];
   if (typeof st.peg.count !== 'number') st.peg.count = 0;
-  if (st.peg.turn !== 0 && st.peg.turn !== 1) st.peg.turn = st.pone;
+  if (!(st.peg.turn >= 0 && st.peg.turn < n)) st.peg.turn = st.pone;
   if (typeof st.countStep !== 'number') st.countStep = 0;
   if (!('starter' in st)) st.starter = null;
   if (!('winner' in st)) st.winner = null;
@@ -1528,6 +1790,8 @@ function repairSavedRecord(g) {
   g.roomToken = normalizeToken(g.roomToken);
   g.roomSessionId = normalizeToken(g.roomSessionId);
   g.myName = sanitizeName(g.myName);
+  g.mySeat = (typeof g.mySeat === 'number' && g.mySeat >= 0 && g.mySeat < 4) ? g.mySeat : (g.isHost ? 0 : 1);
+  g.guestId = String(g.guestId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
   g.chat = sanitizeChatRecord(g.chat);
   if (typeof g.savedAt !== 'number') g.savedAt = Date.now();
   g.id = savedGameIdFor(g);
@@ -1589,6 +1853,7 @@ function persistSession() {
       myName: myName || '', state: state,
       countReviewStep: countReviewStep, countReviewHand: countReviewHand,
       seatComputer: (typeof seatComputer !== 'undefined' ? !!seatComputer : false),
+      mySeat: mySeat, guestId: guestId || '', seatMap: seatMap || {},
       chat: chatRecord()
     };
     localStorage.setItem(SESSION_KEY, JSON.stringify(rec));
@@ -1629,6 +1894,7 @@ function saveLastRoom() {
       myName: myName || '', state: state,
       countReviewStep: countReviewStep, countReviewHand: countReviewHand,
       seatComputer: (typeof seatComputer !== 'undefined' ? !!seatComputer : false),
+      mySeat: mySeat, guestId: guestId || '', seatMap: seatMap || {},
       chat: chatRecord()
     }));
   } catch(e) {}
@@ -1681,11 +1947,14 @@ function reopenLastRoom() {
   roomSessionId = last.roomSessionId || '';
   state = sanitizeStateNames(last.state);
   if (!state.options) state.options = {muggins:false};
-  if (!Array.isArray(state.ready)) state.ready = [false,false];
-  if (!Array.isArray(state.lastMatchHistory)) state.lastMatchHistory = [];
+  repairSavedState(state);
   if (typeof seatComputer !== 'undefined')
     seatComputer = !!last.isHost && !!last.seatComputer;
-  applyNameToState(isHost ? 0 : 1, myName);
+  mySeat = isHost ? 0 : (typeof last.mySeat === 'number' ? last.mySeat : 1);
+  guestId = last.guestId || guestId || '';
+  seatMap = (last.seatMap && typeof last.seatMap === 'object') ? last.seatMap : {};
+  seatLastSeen = {}; subscribedSeat = -1;
+  applyNameToState(mySeat, myName);
   loadChatRecord(last.chat, currentGameId);
   selected.clear(); gateKey = ''; prevFx = null; prevTurnKey = '';
   countReviewStep = (typeof last.countReviewStep === 'number') ? last.countReviewStep : null;
@@ -1694,7 +1963,7 @@ function reopenLastRoom() {
   enterGame(true); render();
   setNet('Reopening room ' + roomCode + '…');
   try { history.replaceState(null, '', roomLink()); } catch(e){}
-  if (isHost) createOnline(true);        // same code/token/session, state restored
+  if (isHost) { createOnline(true); setTimeout(scheduleAI, 600); }
   else joinOnline(roomCode, true, roomToken, roomSessionId);   // rejoin + resync
   return true;
 }
@@ -1705,8 +1974,12 @@ async function clearRetainedRoom(rec) {
   if (!rec || !rec.roomCode || !rec.roomToken) return;
   if (!(await loadMqttLibrary())) return;
   const t = topicsFor(rec.roomCode, rec.roomToken);
-  const clears = [rec.isHost ? t.hostPresence : t.guestPresence];
-  if (rec.isHost) { clears.push(t.discover); clears.push(t.host); }
+  const clears = [rec.isHost ? t.hostPresence
+    : (rec.guestId ? t.base + '/presence/guest/' + rec.guestId : t.guestPresence)];
+  if (rec.isHost) {
+    clears.push(t.discover); clears.push(t.host);
+    for (let seat = 1; seat < 4; seat++) clears.push(t.base + '/host-to-guest/' + seat);
+  }
   MQTT_BROKERS.forEach((url, idx) => {
     let client;
     try {
@@ -1720,7 +1993,7 @@ async function clearRetainedRoom(rec) {
     const finish = () => { if (!done) { done = true; try { client.end(true); } catch(e){} } };
     client.on('connect', () => {
       // Tell a still-connected opponent plainly, then clear retained.
-      try { client.publish(rec.isHost ? t.hostPresence : t.guestPresence,
+      try { client.publish(clears[0],
         JSON.stringify({type:'presence', online:false, closed:true,
           sid: rec.roomSessionId || '', code: rec.roomCode, ts: Date.now(),
           ver: APP_VERSION, name: rec.myName || ''}), {qos:1, retain:false}); } catch(e) {}
@@ -1754,10 +2027,16 @@ function replaceLastRoomIfDifferent(code, token, sid) {
 
 function viewer() {
   if (!state) return 0;
-  if (mode === 'online') return isHost ? 0 : 1;
+  if (mode === 'online') return mySeat;
   if (mode === 'pass') {
-    if (state.phase === 'discard') return state.discardsDone[0] ? 1 : 0;
+    if (state.phase === 'discard') {
+      const nxt = pSeats().find(x => !state.discardsDone[x]);
+      return nxt === undefined ? 0 : nxt;
+    }
     if (state.phase === 'pegging') return state.peg.turn;
+    if (state.phase === 'counting' && state.options && state.options.muggins &&
+        state.countStep < countSteps())
+      return C.countingOrder(state)[state.countStep].player;
     return 0;
   }
   return 0;
@@ -1791,16 +2070,18 @@ function showOpenScreen() {
   renderOpenScreen();
 }
 function savedGameLabel(g) {
-  const me = g.mode === 'online' ? (g.isHost ? 0 : 1) : 0;
-  const oppName = (g.state.names && g.state.names[1-me]) || 'Friend';
-  const mine = g.state.scores ? g.state.scores[me] : 0;
-  const theirs = g.state.scores ? g.state.scores[1-me] : 0;
+  const st = g.state, n = pCount(st);
+  const me = g.mode === 'online' ? (typeof g.mySeat === 'number' ? g.mySeat : (g.isHost ? 0 : 1)) : 0;
+  const others = st.names.filter((_,i) => i !== me).join(', ');
   const when = g.savedAt ? new Date(g.savedAt).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '';
   const kind = g.mode === 'online' ? '🌐 Room ' + g.roomCode
     : g.mode === 'ai' ? '🤖 Vs Computer' : '👥 Pass & Play';
-  return {title: '▶ Resume — You vs ' + oppName + ', ' + mine + '–' + theirs,
+  const title = n === 2
+    ? '▶ Resume — You vs ' + others + ', ' + st.scores[me] + '–' + st.scores[1-me]
+    : '▶ Resume — ' + n + '-player' + (n === 4 ? ' partners' : '') + ': ' + scoreLine(st);
+  return {title: title,
           sub: kind + (when ? ' · last played ' + when : '') +
-               (g.state.phase === 'gameover' ? ' · finished' : ' · hand ' + (g.state.handNumber || 1))};
+               (st.phase === 'gameover' ? ' · finished' : ' · hand ' + (st.handNumber || 1))};
 }
 function renderOpenScreen() {
   const ov = $('openVer'); if (ov) ov.textContent = APP_VERSION + ' · first to 121';
@@ -1855,8 +2136,8 @@ function renderStartPrompt() {
     (pendingStartMode ? ' — your new game starts right after you choose:' : ':');
   box.innerHTML = list.map(g => {
     const l = savedGameLabel(g);
-    const me = g.mode === 'online' ? (g.isHost ? 0 : 1) : 0;
-    const opp = (g.state.names && g.state.names[1-me]) || 'Your opponent';
+    const me = g.mode === 'online' ? (typeof g.mySeat === 'number' ? g.mySeat : (g.isHost ? 0 : 1)) : 0;
+    const opp = (g.state.names || []).filter((_,i) => i !== me).join(', ') || 'Your opponents';
     const warn = g.mode === 'online'
       ? '<div class="warn">Closing this: ' + esc(opp) + " won't be able to rejoin this room.</div>" : '';
     return '<div class="start-saved"><div class="grow"><b>' +
@@ -1972,7 +2253,7 @@ function leaveGame() {
   netSeq++; clearTimeout(aiTimer); clearTimeout(reconnectTimer); clearTimeout(connectTimer);
   hostReady = false; guestConnected = false; netRetryVisible = false; netAttempt = 0; joinStartedAt = 0;
   destroyTransport(mode === 'online' ? 'keep' : true);
-  mode = null; state = null; roomCode = ''; roomToken = ''; roomSessionId = ''; isHost = false; seatComputer = false; hintState = null; selected.clear(); gateKey = ''; clearCountReview(); prevFx = null; prevTurnKey = '';
+  mode = null; state = null; roomCode = ''; roomToken = ''; roomSessionId = ''; isHost = false; seatComputer = false; mySeat = 0; guestId = ''; seatMap = {}; seatLastSeen = {}; subscribedSeat = -1; hintState = null; selected.clear(); gateKey = ''; clearCountReview(); prevFx = null; prevTurnKey = '';
   currentGameId = '';
   clearChatContext();
   showOpenScreen();
@@ -2030,7 +2311,7 @@ function applyNameToState(player, rawName) {
     });
   });
   if (state.lastCount && state.lastCount.player === player)
-    state.lastCount.label = name + (state.lastCount.step === 2 ? "'s crib" : "'s hand");
+    state.lastCount.label = name + (state.lastCount.isCrib ? "'s crib" : "'s hand");
   if (old && old !== 'Friend' && old !== 'Host') {
     if (state.message) state.message = state.message.split(old).join(name);
     if (state.detail) state.detail = state.detail.split(old).join(name);
@@ -2039,17 +2320,19 @@ function applyNameToState(player, rawName) {
 }
 function sanitizeStateNames(st) {
   if (!st || !Array.isArray(st.names)) return st;
-  st.names = [sanitizeName(st.names[0]) || 'Host', sanitizeName(st.names[1]) || 'Friend'];
+  repairSavedState(st);
+  st.names = st.names.map((x,i) => sanitizeName(x) ||
+    (i === 0 ? 'Host' : 'Player ' + (i + 1)));
   (st.history || []).concat(st.lastMatchHistory || []).forEach(e => {
     if (Array.isArray(e.names))
-      e.names = [sanitizeName(e.names[0]) || st.names[0], sanitizeName(e.names[1]) || st.names[1]];
+      e.names = e.names.map((x,i) => sanitizeName(x) || st.names[i] || ('Player ' + (i + 1)));
     (e.counting || []).forEach(cn => {
       if (typeof cn.player === 'number' && st.names[cn.player])
         cn.label = st.names[cn.player] + (cn.isCrib ? "'s crib" : "'s hand");
     });
   });
   if (st.lastMatchMeta && Array.isArray(st.lastMatchMeta.names))
-    st.lastMatchMeta.names = st.lastMatchMeta.names.map((n,i) => sanitizeName(n) || st.names[i]);
+    st.lastMatchMeta.names = st.lastMatchMeta.names.map((x,i) => sanitizeName(x) || st.names[i]);
   return st;
 }
 /* Mid-game rename: update locally at once, then re-sync live —
@@ -2060,14 +2343,14 @@ function changeMyName(raw) {
   if (!name) return '';
   renameDraft = name;
   if (mode === 'online' && state) {
-    applyNameToState(isHost ? 0 : 1, name);
+    applyNameToState(mySeat, name);
     if (isHost) {
       publishPresence(true); publishDiscovery(); broadcast();
     } else {
       pendingRenameName = name;
       if (roomToken && mqttConnected) {
         publish(topics().guest, payloadBase({type:'rename', id: newMsgId(),
-          name: name, guestId: guestId}), {});
+          name: name, guestId: guestId, seat: mySeat}), {});
         publishPresence(true);
       }
     }
@@ -2084,10 +2367,19 @@ function startLocal(m) {
   destroyTransport(true);
   hostReady = false; guestConnected = false; netRetryVisible = false;
   hostCodeLocked = false; restoringOnline = false;
-  mode = m; isHost = false; roomCode = ''; roomToken = ''; roomSessionId = '';
+  mode = m; isHost = false; mySeat = 0; guestId = ''; seatMap = {}; seatLastSeen = {}; subscribedSeat = -1;
+  roomCode = ''; roomToken = ''; roomSessionId = '';
   currentGameId = 'local:' + m + ':' + Date.now() + ':' + Math.floor(Math.random()*1e9).toString(36); seatComputer = false; hintState = null;
-  const names = m === 'ai' ? [myName || 'You', 'Computer'] : [myName || 'Player 1', 'Player 2'];
-  state = C.newGame(names, {muggins: !!prefs.muggins});
+  const n = chosenCount;
+  let names;
+  if (m === 'ai') {
+    names = [myName || 'You', 'Computer', 'Computer 2', 'Computer 3'].slice(0, n);
+    if (n === 4) names = [myName || 'You', 'Computer', 'Partner (Computer)', 'Computer 2'];
+  } else {
+    names = Array.from({length:n}, (_,i) =>
+      i === 0 ? (myName || 'Player 1') : 'Player ' + (i + 1));
+  }
+  state = C.newGame(names, {muggins: !!prefs.muggins, playerCount: n});
   attachSavedArchive();
   C.startGame(state);
   selected.clear(); gateKey = ''; clearCountReview();
@@ -2098,21 +2390,26 @@ function startLocal(m) {
 /* ---------- actions ---------- */
 function doAction(action) {
   hintState = null;
-  // Advancing counting / dealing / rematch jumps this phone back to live.
   if (action && (action.kind === 'count' || action.kind === 'next' || action.kind === 'rematch')) clearCountReview();
   if (mode === 'online' && !isHost) { sendGuestAction(action); return; }
   let res;
   if (action && action.kind === 'ready' && mode === 'ai') {
-    C.applyAction(state, 1, action);          // computer is auto-ready
+    computerSeats().forEach(p => C.applyAction(state, p, action));
     res = C.applyAction(state, 0, action);
   } else if (action && action.kind === 'ready' && mode === 'pass') {
-    C.applyAction(state, 0, action);          // one phone: single Ready deals
-    res = C.applyAction(state, 1, action);
+    pSeats().slice(1).forEach(p => C.applyAction(state, p, action));
+    res = C.applyAction(state, 0, action);
+  } else if (action && action.kind === 'ready' && mode === 'online' && isHost) {
+    computerSeats().forEach(p => C.applyAction(state, p, action));
+    res = C.applyAction(state, 0, action);
   } else {
-    let actor = mode === 'pass' ? viewer() : 0;
+    let actor = mode === 'pass' ? viewer() : mySeat;
     if (action && action.kind === 'count' && state.options && state.options.muggins &&
-        state.phase === 'counting' && state.countStep < 3) {
+        state.phase === 'counting' && state.countStep < countSteps()) {
       actor = C.countingOrder(state)[state.countStep].player;
+      // Online host may only claim for host/computer seats; guests claim own.
+      if (mode === 'online' && isHost && actor !== 0 &&
+          computerSeats().indexOf(actor) < 0) actor = 0;
     }
     res = C.applyAction(state, actor, action);
   }
@@ -2124,48 +2421,65 @@ function doAction(action) {
 function scheduleAI() {
   clearTimeout(aiTimer);
   if (!state) return;
-  const computerSeat = mode === 'ai' || (mode === 'online' && isHost && seatComputer);
-  if (!computerSeat) return;
+  const comps = computerSeats();
+  if (!comps.length) return;
   const afterComputer = () => {
-    if (mode === 'online' && isHost && seatComputer) broadcast();
+    if (mode === 'online' && isHost) broadcast();
     render(); scheduleAI();
   };
-  if (state.phase === 'discard' && !state.discardsDone[1]) {
-    aiTimer = setTimeout(() => {
-      C.applyAction(state, 1, {kind:'discard', cards: C.aiChooseDiscard(state, 1)});
-      afterComputer();
-    }, aiDelay('discard'));
+  const act = (delay, fn) => { aiTimer = setTimeout(() => { fn(); afterComputer(); }, delay); };
+  if (state.phase === 'discard') {
+    const p = comps.find(x => !state.discardsDone[x]);
+    if (p !== undefined) act(aiDelay('discard'), () =>
+      C.applyAction(state, p, {kind:'discard', cards: C.aiChooseDiscard(state, p)}));
   } else if (state.phase === 'counting' && state.options && state.options.muggins &&
-             state.countStep < 3 && C.countingOrder(state)[state.countStep].player === 1) {
-    aiTimer = setTimeout(() => {
+             state.countStep < countSteps() &&
+             comps.indexOf(C.countingOrder(state)[state.countStep].player) >= 0) {
+    const p = C.countingOrder(state)[state.countStep].player;
+    act(aiDelay('claim'), () => {
       const step = C.countingOrder(state)[state.countStep];
       const exact = C.scoreHand(step.cards, state.starter, step.isCrib).total;
-      C.applyAction(state, 1, {kind:'count', claim: exact, step: state.countStep});
-      afterComputer();
-    }, aiDelay('claim'));
-  } else if (state.phase === 'counting' && state.countStep >= 3 &&
-             !(state.ready && state.ready[1])) {
-    aiTimer = setTimeout(() => {
-      C.applyAction(state, 1, {kind:'ready', step:3, hand:state.handNumber});
-      afterComputer();
-    }, aiDelay('claim'));
-  } else if (state.phase === 'pegging' && state.peg.turn === 1) {
-    aiTimer = setTimeout(() => {
-      const card = C.aiChoosePeg(state, 1);
-      if (card !== null) C.applyAction(state, 1, {kind:'peg', card: card});
-      afterComputer();
-    }, aiDelay('peg'));
+      C.applyAction(state, p, {kind:'count', claim: exact, step: state.countStep});
+    });
+  } else if (state.phase === 'counting' && state.countStep >= countSteps()) {
+    const p = comps.find(x => !(state.ready && state.ready[x]));
+    if (p !== undefined) act(aiDelay('claim'), () =>
+      C.applyAction(state, p, {kind:'ready', step: countSteps(), hand: state.handNumber}));
+  } else if (state.phase === 'pegging' && comps.indexOf(state.peg.turn) >= 0) {
+    const p = state.peg.turn;
+    act(aiDelay('peg'), () => {
+      const card = C.aiChoosePeg(state, p);
+      if (card !== null && card !== undefined)
+        C.applyAction(state, p, {kind:'peg', card: card});
+    });
   }
 }
 function startComputerWhileWaiting() {
-  if (mode !== 'online' || !isHost || !state || state.phase !== 'waiting' || guestConnected) return;
+  if (mode !== 'online' || !isHost || !state || state.phase !== 'waiting') return;
+  let c = 0;
+  pSeats().forEach(p => {
+    if (p !== 0 && state.seatKinds[p] !== 'human') {
+      state.seatKinds[p] = 'computer';
+      c++;
+      state.names[p] = pCount() === 4 && p === 2 ? 'Partner (Computer)'
+        : 'Computer' + (c > 1 ? ' ' + c : '');
+    }
+  });
   seatComputer = true;
-  state.names[1] = 'Computer';
-  state.message = 'Computer took the empty seat';
-  state.detail = 'Your friend can still join room ' + roomCode + ' and take over this seat.';
+  state.message = 'Computers filled the empty seats';
+  state.detail = 'Friends can still join room ' + roomCode +
+    ' and take over a computer seat.';
   C.startGame(state);
   hintState = null;
-  render(); scheduleAI();
+  broadcast(); render(); scheduleAI();
+}
+function maybeStartOnlineGame() {
+  if (mode !== 'online' || !isHost || !state || state.phase !== 'waiting') return false;
+  const full = pSeats().every(p => p === 0 || state.seatKinds[p] === 'human' ||
+    state.seatKinds[p] === 'computer');
+  if (!full) return false;
+  C.startGame(state);
+  return true;
 }
 
 /* ---------- online ---------- */
@@ -2197,7 +2511,7 @@ function startComputerWhileWaiting() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.0.11';
+const APP_VERSION = 'v1.1.0';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -2305,10 +2619,14 @@ function topicsFor(code, token) {
     discover: 'crib-v1/' + MQTT_APP_ID + '/discover/' + code,
     host: base + '/host-to-guest',
     guest: base + '/guest-to-host',
+    chat: base + '/chat',
     hostPresence: base + '/presence/host',
     guestPresence: base + '/presence/guest'
   };
 }
+function seatTopic(seat) { return topics().base + '/host-to-guest/' + seat; }
+function assignTopic(gid) { return topics().base + '/assign/' + gid; }
+function guestPresenceTopic(gid) { return topics().base + '/presence/guest/' + gid; }
 function topics() { return topicsFor(roomCode, roomToken); }
 function newMsgId() {
   msgCounter++;
@@ -2362,7 +2680,7 @@ function refreshNetStatus() {
     return;
   }
   if (opponentAwaySince && state && state.phase !== 'waiting') {
-    const who = isHost ? ((state.names[1] || 'Friend') + ' away') : 'Host away';
+    const who = isHost ? 'A player away' : 'Host away';
     setNet(who + ' — game saved, waiting for them to return (' +
       elapsedText(opponentAwaySince) + ')' +
       (n ? '' : ' · reconnecting…') + ' (' + relayCountText() + ')',
@@ -2373,12 +2691,15 @@ function refreshNetStatus() {
     if (!n) {
       setNet('Reconnecting to room ' + roomCode + '… no relay reachable yet', 'off', true, 'conn');
     } else if (guestConnected) {
-      setNet((state && state.names[1] ? state.names[1] : 'Friend') +
-        ' connected ✓ (' + relayCountText() + ')', 'on', false, 'conn');
+      const filled = state ? pSeats().filter(x => x === 0 ||
+        state.seatKinds[x] === 'human' || state.seatKinds[x] === 'computer').length : 1;
+      setNet('Connected ✓ seats ' + filled + '/' + (state ? pCount() : 2) +
+        ' filled (' + relayCountText() + ')', 'on', false, 'conn');
     } else {
       setNet((restoringOnline && state && state.phase !== 'waiting'
-        ? 'Reconnected ✓ room ' + roomCode + ' — waiting for friend to rejoin'
-        : 'Room ready ✓ code ' + roomCode + ' — share the link, waiting for friend') +
+        ? 'Reconnected ✓ room ' + roomCode + ' — waiting for friends to rejoin'
+        : 'Room ready ✓ code ' + roomCode + ' — share the link, waiting for ' +
+          (state && pCount() > 2 ? (pCount() - 1) + ' friends' : 'friend')) +
         ' (' + relayCountText() + ')', 'on', false, 'conn');
     }
   } else {
@@ -2461,15 +2782,18 @@ function publish(topic, payload, opts) {
 function publishPresence(online) {
   if (!roomCode || !roomToken) return;
   const t = topics();
-  publish(isHost ? t.hostPresence : t.guestPresence,
+  publish(isHost ? t.hostPresence : guestPresenceTopic(guestId),
     payloadBase({type:'presence', online: !!online, name: myName || '',
-      guestId: isHost ? '' : guestId}),
+      guestId: isHost ? '' : guestId, seat: mySeat}),
     {retain: true});
 }
 function publishDiscovery() {
   if (!isHost || !roomCode || !roomToken) return;
   publish(topics().discover,
-    payloadBase({type:'discover', token: roomToken, host: myName || 'Host'}),
+    payloadBase({type:'discover', token: roomToken, host: myName || 'Host',
+      playerCount: state ? pCount() : chosenCount,
+      partners: state ? pCount() === 4 : chosenCount === 4,
+      seats: state ? state.seatKinds.slice() : []}),
     {retain: true});
 }
 function startHeartbeat(seq) {
@@ -2484,10 +2808,13 @@ function startHeartbeat(seq) {
     // Watchdog: presence heartbeats keep last*MsgAt fresh; long
     // silence means the other phone really went away.
     const now = Date.now();
-    if (isHost && guestConnected && lastGuestMsgAt && now - lastGuestMsgAt > 45000) {
-      guestConnected = false;
-      markOpponentAway(lastGuestMsgAt);
-      render();
+    if (isHost && state) {
+      const humanGuests = pSeats().filter(x => x !== 0 && state.seatKinds[x] === 'human');
+      const away = humanGuests.filter(x => seatLastSeen[x] && now - seatLastSeen[x] > 45000);
+      guestConnected = humanGuests.some(x => seatLastSeen[x] && now - seatLastSeen[x] <= 45000);
+      if (away.length && state.phase !== 'waiting')
+        markOpponentAway(Math.min.apply(null, away.map(x => seatLastSeen[x])));
+      else if (!away.length && opponentAwaySince) { opponentAwaySince = 0; refreshNetStatus(); }
     }
     if (!isHost && guestSynced && lastHostMsgAt && now - lastHostMsgAt > 45000) {
       guestAcked = false; guestSynced = false; guestConnected = false;
@@ -2522,7 +2849,7 @@ function destroyTransport(clearPresence) {
       let ended = false;
       const finish = () => { if (!ended) { ended = true; try { c.end(true); } catch(err){} } };
       try {
-        c.publish(isHost ? t.hostPresence : t.guestPresence,
+        c.publish(isHost ? t.hostPresence : guestPresenceTopic(guestId),
           JSON.stringify(payloadBase({type:'presence', online:false,
             name: myName || '', guestId: isHost ? '' : guestId})),
           {qos: 1, retain: true}, finish);
@@ -2534,8 +2861,11 @@ function destroyTransport(clearPresence) {
       // ending — end(true) immediately can drop the clears.
       let pending = 0, ended = false;
       const finish = () => { if (!ended) { ended = true; try { c.end(true); } catch(err){} } };
-      const clears = [isHost ? t.hostPresence : t.guestPresence];
-      if (isHost) { clears.push(t.discover); clears.push(t.host); }
+      const clears = [isHost ? t.hostPresence : guestPresenceTopic(guestId)];
+      if (isHost) {
+        clears.push(t.discover); clears.push(t.host);
+        for (let seat = 1; seat < 4; seat++) clears.push(seatTopic(seat));
+      }
       clears.forEach(topic => {
         pending++;
         try {
@@ -2566,11 +2896,14 @@ function subscribeRole(entry) {
   const t = topics();
   if (isHost) {
     subscribeOn(entry, t.guest);
-    subscribeOn(entry, t.guestPresence);
+    subscribeOn(entry, t.guestPresence + '/#');
+    subscribeOn(entry, t.chat);
   } else {
     subscribeOn(entry, t.discover);   // always: freshest-room discovery
     if (roomToken) {
-      subscribeOn(entry, t.host);
+      subscribeOn(entry, assignTopic(guestId));
+      if (mySeat > 0) subscribeOn(entry, seatTopic(mySeat));
+      subscribeOn(entry, t.chat);
       subscribeOn(entry, t.hostPresence);
     }
   }
@@ -2585,7 +2918,7 @@ function connectBrokers(seq) {
   MQTT_BROKERS.forEach((url, idx) => {
     const t = topics();
     const willTopic = roomToken
-      ? (isHost ? t.hostPresence : t.guestPresence) : null;
+      ? (isHost ? t.hostPresence : guestPresenceTopic(guestId)) : null;
     let client;
     try {
       client = mqtt.connect(url, {
@@ -2598,7 +2931,7 @@ function connectBrokers(seq) {
         will: willTopic ? {
           topic: willTopic,
           payload: JSON.stringify(payloadBase({type:'presence', online:false,
-            guestId: isHost ? '' : guestId})),
+            guestId: isHost ? '' : guestId, seat: mySeat})),
           qos: 1, retain: true
         } : undefined
       });
@@ -2694,7 +3027,7 @@ async function createOnline(reuseCode) {
   roomCode = preserve ? roomCode : makeCode();
   roomToken = preserve && roomToken ? roomToken : makeToken();
   roomSessionId = preserve && roomSessionId ? roomSessionId : makeToken();
-  guestId = '';
+  guestId = ''; mySeat = 0; seatMap = {}; seatLastSeen = {}; subscribedSeat = -1;
   if (!preserve) { replaceLastRoomIfDifferent(roomCode, roomToken, roomSessionId);
     currentGameId = 'online:' + roomCode + ':' + roomSessionId; }
   hostReady = false; guestConnected = false; netAttempt = 0; brokerIdx = 0;
@@ -2705,11 +3038,16 @@ async function createOnline(reuseCode) {
   if (typeof hintState !== 'undefined') hintState = null;
   if (!preserve) {
     if (typeof seatComputer !== 'undefined') seatComputer = false;
-    state = C.newGame([myName || 'Host', 'Friend'], {muggins: !!prefs.muggins});
-    if (myName) applyNameToState(0, myName);
+    const n = chosenCount;
+    const names = [myName || 'Host'];
+    while (names.length < n) names.push('Waiting…');
+    state = C.newGame(names, {muggins: !!prefs.muggins, playerCount: n});
+    state.seatKinds = pSeats().map(x => x === 0 ? 'human' : 'empty');
     attachSavedArchive();
-    state.message = 'Waiting for your friend to join…';
-    state.detail = 'Share the room code or link once the room is ready.';
+    state.message = n === 2 ? 'Waiting for your friend to join…'
+      : 'Waiting for ' + (n - 1) + ' friends to join…';
+    state.detail = 'Share the room code or link once the room is ready.' +
+      (n === 4 ? ' Partners sit across: seats 1 & 3 vs 2 & 4.' : '');
   }
   if (preserve && myName) applyNameToState(0, myName);
   if (!preserve) loadChatRecord(null, currentGameId);
@@ -2726,87 +3064,138 @@ async function createOnline(reuseCode) {
   connectBrokers(seq);
 }
 function hostBrokerReady(seq) { refreshNetStatus(); }
-function markGuestSeen(msg) {
-  // ANY valid guest message (hello / action / fresh presence) means
-  // the friend is here — flip to Connected and push state at once.
+function markGuestSeen(seat, msg) {
+  if (seat === null || seat === undefined || seat < 1) return;
   lastGuestMsgAt = Date.now();
+  seatLastSeen[seat] = Date.now();
   opponentAwaySince = 0;
   if (msg) noteOpponentVersion(msg.ver);
-  const tookOverComputer = (typeof seatComputer !== 'undefined' && seatComputer);
-  if (tookOverComputer) { seatComputer = false; clearTimeout(aiTimer); }
-  const wasConnected = guestConnected;
   guestConnected = true;
-  const renamed = !!(msg && msg.name && applyNameToState(1, msg.name));
-  const started = state.phase === 'waiting';
-  if (started) C.startGame(state);
-  if (!wasConnected || tookOverComputer || renamed || started) render();
+  if (msg && msg.name) applyNameToState(seat, msg.name);
   refreshNetStatus();
+}
+function assignSeat(msg) {
+  const gid = String((msg && msg.guestId) || '');
+  if (!gid) return null;
+  if (seatMap[gid] !== undefined) return seatMap[gid];
+  const hint = typeof msg.seat === 'number' ? msg.seat : -1;
+  if (hint >= 1 && hint < pCount() && state.seatKinds[hint] === 'human' &&
+      sanitizeName(msg.name) && state.names[hint] === sanitizeName(msg.name) &&
+      !Object.values(seatMap).includes(hint)) {
+    seatMap[gid] = hint;
+    return hint;
+  }
+  let seat = pSeats().find(x => x !== 0 && state.seatKinds[x] === 'empty');
+  let takeover = false;
+  if (seat === undefined) {
+    seat = pSeats().find(x => x !== 0 && state.seatKinds[x] === 'computer');
+    takeover = seat !== undefined;
+  }
+  if (seat === undefined) return null;   // room full of humans
+  seatMap[gid] = seat;
+  state.seatKinds[seat] = 'human';
+  seatComputer = computerSeats().length > 0;
+  if (takeover) {
+    clearTimeout(aiTimer);
+    state.detail = (sanitizeName(msg.name) || 'Your friend') +
+      ' joined and took over a computer seat.';
+  }
+  if (msg.name) applyNameToState(seat, msg.name);
+  return seat;
+}
+function ackSeat(seat, ackId, extra) {
+  if (seat === null || seat === undefined || !ackId) return;
+  publish(seatTopic(seat), payloadBase(Object.assign(
+    {type:'ack', ackId: ackId, seat: seat}, extra || {})), {});
 }
 function onHostMessage(topic, msg, seq) {
   const t = topics();
-  if (topic === t.guestPresence) {
+  if (topic.indexOf(t.guestPresence + '/') === 0) {
     if (!validSession(msg)) return;
+    const gid = topic.slice((t.guestPresence + '/').length);
+    const seat = seatMap[gid];
     if (msg.online) {
-      // Retained presence can be stale: only fresh presence counts.
       const ts = typeof msg.ts === 'number' ? msg.ts : 0;
-      if (Date.now() - ts < 60000) {
-        markGuestSeen(msg);
+      if (seat !== undefined && Date.now() - ts < 60000) {
+        markGuestSeen(seat, msg);
         broadcast();
       }
-    } else if (guestConnected || (state && state.phase !== 'waiting')) {
-      guestConnected = false;
-      markOpponentAway(typeof msg.ts === 'number' ? msg.ts : Date.now());
+    } else if (seat !== undefined && state && state.phase !== 'waiting') {
+      seatLastSeen[seat] = typeof msg.ts === 'number' ? msg.ts : Date.now() - 46000;
+      markOpponentAway(seatLastSeen[seat]);
       render();
     }
     return;
   }
   if (topic !== t.guest) return;
   if (!validSession(msg)) return;
+  if (msg.type === 'hello' || msg.type === 'rename') {
+    const seat = assignSeat(msg);
+    if (seat === null) {
+      if (msg.guestId) publish(assignTopic(msg.guestId),
+        payloadBase({type:'assign', full: true,
+          error: 'That room is full — all seats are taken.'}), {});
+      return;
+    }
+    markGuestSeen(seat, msg);
+    publish(assignTopic(msg.guestId),
+      payloadBase({type:'assign', seat: seat, playerCount: pCount()}), {});
+    ackSeat(seat, msg.id);
+    maybeStartOnlineGame();
+    broadcast(); render(); scheduleAI();
+    return;
+  }
+  const seat = seatMap[String(msg.guestId || '')];
+  if (seat === undefined) return;   // must hello first for a seat
+  markGuestSeen(seat, msg);
   if (msg.type === 'chat') {
-    markGuestSeen(msg);
-    receiveChat(msg, 1);
-    if (msg.id) publish(t.host, payloadBase({type:'ack', ackId: msg.id, chatAck: true}), {});
+    const fresh = receiveChat(msg, seat);
+    if (fresh) {
+      const raw = msg.chat || {};
+      publish(t.chat, payloadBase({type:'chat', id: msg.id,
+        chat: {id: msg.id, from: seat, name: state.names[seat],
+          text: raw.text, ts: raw.ts || msg.ts},
+        name: state.names[seat]}), {});
+    }
+    ackSeat(seat, msg.id, {chatAck: true});
     return;
   }
   if (msg.type === 'ack') {
-    markGuestSeen(msg);
     if (msg.ackId) markChatDelivered(msg.ackId);
     return;
   }
-  if (msg.type === 'hello' || msg.type === 'rename') {
-    markGuestSeen(msg);
-    if (msg.id) publish(t.host, payloadBase({type:'ack', ackId: msg.id}), {});
-    broadcast(); render();
-  } else if (msg.type === 'action') {
-    markGuestSeen(msg);
-    if (msg.id) publish(t.host, payloadBase({type:'ack', ackId: msg.id}), {});
-    if (msg.id && seenActionIds[msg.id]) { broadcast(); return; }  // resend: dedupe
+  if (msg.type === 'action') {
+    ackSeat(seat, msg.id);
+    if (msg.id && seenActionIds[msg.id]) { broadcast(); return; }
     if (msg.id) {
       seenActionIds[msg.id] = true;
       seenActionOrder.push(msg.id);
       if (seenActionOrder.length > 300) delete seenActionIds[seenActionOrder.shift()];
     }
     const a = msg.action || {};
-    // Guard double-taps on counting/next/rematch.
     if ((a.kind === 'count' || a.kind === 'next') && typeof a.step === 'number' &&
         !(state.phase === 'counting' && a.step === state.countStep)) { broadcast(); return; }
     if (a.kind === 'rematch' && state.phase !== 'gameover') { broadcast(); return; }
     if (a.kind === 'ready' && typeof a.hand === 'number' && a.hand !== state.handNumber) { broadcast(); return; }
-    const res = C.applyAction(state, 1, a);
-    if (!res.ok) publish(t.host, payloadBase({type:'error', error: res.error, ackId: msg.id || null}), {});
-    broadcast(); render();
+    if (a.kind === 'ready') computerSeats().forEach(p => C.applyAction(state, p, a));
+    const res = C.applyAction(state, seat, a);
+    if (!res.ok) publish(seatTopic(seat),
+      payloadBase({type:'error', error: res.error, ackId: msg.id || null, seat: seat}), {});
+    broadcast(); render(); scheduleAI();
   }
 }
 function broadcast() {
   if (mode !== 'online' || !isHost || !state) return;
   stateSeq++;
-  // Retained + QoS 1 on every relay: a joining/reconnecting guest
-  // immediately receives the latest sanitized state. Hidden cards
-  // never leave this phone.
-  publish(topics().host,
-    payloadBase({type:'state', id: newMsgId(), seq: stateSeq,
-      state: C.sanitizeForPlayer(state, 1)}),
-    {retain: true});
+  // Per-seat retained state: each guest only ever receives the state
+  // sanitized for THEIR seat — hidden cards never leave this phone.
+  pSeats().forEach(seat => {
+    if (seat === 0 || state.seatKinds[seat] !== 'human') return;
+    publish(seatTopic(seat),
+      payloadBase({type:'state', id: newMsgId(), seq: stateSeq, seat: seat,
+        state: C.sanitizeForPlayer(state, seat)}),
+      {retain: true});
+  });
 }
 
 /* ---------- guest ---------- */
@@ -2846,6 +3235,8 @@ async function joinOnline(code, preserveState, token, sessionId) {
   roomToken = normalizeToken(token) || (preserve ? roomToken : '');
   roomSessionId = normalizeToken(sessionId) || (preserve ? roomSessionId : '');
   guestId = preserve && guestId ? guestId : newMsgId();
+  if (!preserve) mySeat = 1;   // placeholder until host assigns a seat
+  seatMap = {}; seatLastSeen = {}; subscribedSeat = -1;
   invitePinned = !!(roomToken && roomSessionId);
   if (!preserve) currentGameId = 'online:' + roomCode + ':' + (roomSessionId || roomToken || code);
   hostReady = false; guestConnected = false;
@@ -2861,7 +3252,7 @@ async function joinOnline(code, preserveState, token, sessionId) {
     state.message = 'Joining room ' + code + '…';
     state.detail = 'Connecting through the relay…';
   }
-  if (preserve && myName) applyNameToState(1, myName);
+  if (preserve && myName) applyNameToState(mySeat, myName);
   if (!preserve) loadChatRecord(null, currentGameId);
   else chatGameId = currentGameId;
   enterGame(true); render();
@@ -2894,7 +3285,8 @@ function sendHello(seq) {
   if (!helloId) helloId = newMsgId();
   helloCount++;
   publish(topics().guest,
-    payloadBase({type:'hello', id: helloId, name: myName || 'Friend', guestId: guestId}), {});
+    payloadBase({type:'hello', id: helloId, name: myName || 'Friend',
+      guestId: guestId, seat: mySeat}), {});
   publishPresence(true);
   refreshNetStatus();
 }
@@ -2910,7 +3302,9 @@ function adoptDiscovery(msg, seq) {
     guestConnected = false; lastStateSeq = -1; helloId = newMsgId();
   }
   const t = topics();
-  subscribe(t.host);
+  subscribe(assignTopic(guestId));
+  if (mySeat > 0 && subscribedSeat !== mySeat) { subscribedSeat = mySeat; subscribe(seatTopic(mySeat)); }
+  subscribe(t.chat);
   subscribe(t.hostPresence);
   publishPresence(true);
   scheduleHello(seq, true);
@@ -2959,18 +3353,49 @@ function onGuestMessage(topic, msg, seq) {
     }
     return;
   }
-  if (topic !== t.host) return;
+  if (topic === assignTopic(guestId)) {
+    if (!validSession(msg)) return;
+    lastHostMsgAt = Date.now(); opponentAwaySince = 0;
+    noteOpponentVersion(msg.ver);
+    if (msg.full) {
+      clearTimeout(helloTimer);
+      failNet(msg.error || 'That room is full — all seats are taken.');
+      if (state) { state.message = 'Room full'; state.detail = msg.error || ''; render(); }
+      return;
+    }
+    if (typeof msg.seat === 'number' && msg.seat >= 1 && msg.seat < 4) {
+      const changed = mySeat !== msg.seat;
+      mySeat = msg.seat;
+      if (subscribedSeat !== mySeat) { subscribedSeat = mySeat; subscribe(seatTopic(mySeat)); }
+      if (changed) { guestStateReceived = false; lastStateSeq = -1; }
+      // Re-hello once we know our seat — but NOT on every assign, or
+      // host assign <-> guest hello loops forever. The hello timer
+      // keeps resending until ack+state anyway.
+      if (changed) sendHello(seq);
+      render();
+    }
+    return;
+  }
+  if (topic === t.chat) {
+    if (!validSession(msg)) return;
+    lastHostMsgAt = Date.now(); opponentAwaySince = 0;
+    noteOpponentVersion(msg.ver);
+    if (msg.type === 'chat') {
+      const from = msg.chat && typeof msg.chat.from === 'number' ? msg.chat.from : 0;
+      if (from !== mySeat) {
+        receiveChat(msg, from);
+        if (msg.id) publish(t.guest, payloadBase({type:'ack', ackId: msg.id,
+          chatAck: true, guestId: guestId, seat: mySeat, name: myName || 'Friend'}), {});
+      }
+    }
+    refreshNetStatus();
+    return;
+  }
+  if (topic !== seatTopic(mySeat)) return;
   if (!validSession(msg)) return;               // stale retained state/ack
   lastHostMsgAt = Date.now();
   opponentAwaySince = 0;
   noteOpponentVersion(msg.ver);
-  if (msg.type === 'chat') {
-    receiveChat(msg, 0);
-    if (msg.id) publish(t.guest, payloadBase({type:'ack', ackId: msg.id,
-      chatAck: true, guestId: guestId, name: myName || 'Friend'}), {});
-    refreshNetStatus();
-    return;
-  }
   if (msg.type === 'ack') {
     if (msg.ackId) markChatDelivered(msg.ackId);
     if (msg.ackId && pendingActions[msg.ackId]) {
@@ -2993,14 +3418,12 @@ function onGuestMessage(topic, msg, seq) {
     if (typeof msg.seq === 'number') lastStateSeq = msg.seq;
     state = sanitizeStateNames(msg.state);
     if (pendingRenameName) {
-      if (state.names[1] === pendingRenameName) pendingRenameName = '';
+      if (state.names[mySeat] === pendingRenameName) pendingRenameName = '';
       else {
-        // Stale state from before our rename: keep our chosen name
-        // on screen and re-send the rename until the host echoes it.
-        applyNameToState(1, pendingRenameName);
+        applyNameToState(mySeat, pendingRenameName);
         if (roomToken && mqttConnected)
           publish(topics().guest, payloadBase({type:'rename', id: newMsgId(),
-            name: pendingRenameName, guestId: guestId}), {});
+            name: pendingRenameName, guestId: guestId, seat: mySeat}), {});
       }
     }
     guestStateReceived = true;
@@ -3029,7 +3452,7 @@ function publishAction(id) {
   if (!p) return;
   publish(topics().guest,
     payloadBase({type:'action', id: id, action: p.action, guestId: guestId,
-      name: myName || 'Friend'}), {});
+      seat: mySeat, name: myName || 'Friend'}), {});
 }
 function sendGuestAction(action) {
   const id = newMsgId();
@@ -3213,16 +3636,21 @@ function chipHTML(card) {
 const chipsHTML = cards => '<span class="chips">' + ((cards||[]).length ? cards.map(chipHTML).join('') : '<span style="opacity:.6">—</span>') + '</span>';
 function handEntryHTML(e, names, open) {
   const nm = e.names || names || ['Player 1','Player 2'];
+  const n = nm.length;
+  const seats = Array.from({length:n}, (_,i) => i);
   const label = p => esc(nm[p]) + (e.dealer === p ? ' 🂡 dealer' : '');
+  const scoreStr = arr => n === 4
+    ? (arr[0] + '–' + arr[1] + ' (teams)')
+    : seats.map(p => arr[p]).join('–');
   let h = '<details' + (open ? ' open' : '') + '><summary>Hand ' + e.handNumber + ' · ' +
-    esc(nm[e.dealer]) + ' dealt · ' + e.scoreBefore[0] + '–' + e.scoreBefore[1] +
-    ' → ' + e.scoreAfter[0] + '–' + e.scoreAfter[1] + (e.complete ? '' : ' · in progress') + '</summary>';
+    esc(nm[e.dealer]) + ' dealt · ' + scoreStr(e.scoreBefore) +
+    ' → ' + scoreStr(e.scoreAfter) + (e.complete ? '' : ' · in progress') + '</summary>';
   h += '<div class="hsec">Dealt</div>';
-  for (const p of [0,1]) h += '<div class="hrow"><span class="who">' + label(p) + '</span>' + chipsHTML(e.dealt[p]) + '</div>';
+  seats.forEach(p => { h += '<div class="hrow"><span class="who">' + label(p) + '</span>' + chipsHTML(e.dealt[p]) + '</div>'; });
   h += '<div class="hsec">Threw to crib</div>';
-  for (const p of [0,1]) h += '<div class="hrow"><span class="who">' + esc(nm[p]) + '</span>' + chipsHTML(e.throws[p]) + '</div>';
+  seats.forEach(p => { h += '<div class="hrow"><span class="who">' + esc(nm[p]) + '</span>' + chipsHTML(e.throws[p]) + '</div>'; });
   h += '<div class="hsec">Kept</div>';
-  for (const p of [0,1]) h += '<div class="hrow"><span class="who">' + esc(nm[p]) + '</span>' + chipsHTML(e.kept[p]) + '</div>';
+  seats.forEach(p => { h += '<div class="hrow"><span class="who">' + esc(nm[p]) + '</span>' + chipsHTML(e.kept[p]) + '</div>'; });
   h += '<div class="hrow"><span class="who">Crib (' + esc(nm[e.dealer]) + ')</span>' + chipsHTML(e.crib) + '</div>';
   h += '<div class="hrow"><span class="who">Starter</span>' +
     (e.starter === null || e.starter === undefined ? '<span style="opacity:.7">not cut yet</span>'
@@ -3246,12 +3674,12 @@ function handEntryHTML(e, names, open) {
     h += '<div class="hrow"><b>Total</b><span class="pts">' + cn.total + '</span></div>';
     if (cn.claim !== null && cn.claim !== undefined) {
       h += '<div class="hrow"><span>🃏 Claimed ' + cn.claim + '</span><span class="pts">' +
-        (cn.mugginsPts ? 'muggins +' + cn.mugginsPts + ' to opponent'
+        (cn.mugginsPts ? 'muggins +' + cn.mugginsPts + ' to next player'
           : cn.penalty ? 'peg back ' + cn.penalty : 'spot on') + '</span></div>';
     }
   });
-  h += '<div class="hsec">Score</div><div class="pegline">' + esc(nm[0]) + ' ' + e.scoreBefore[0] + ' → ' + e.scoreAfter[0] +
-    ' · ' + esc(nm[1]) + ' ' + e.scoreBefore[1] + ' → ' + e.scoreAfter[1] + '</div>';
+  h += '<div class="hsec">Score</div><div class="pegline">' +
+    seats.map(p => esc(nm[p]) + ' ' + e.scoreBefore[p] + ' → ' + e.scoreAfter[p]).join(' · ') + '</div>';
   if (e.winner !== null && e.winner !== undefined) {
     h += '<div class="pegline">🏆 ' + esc(nm[e.winner]) + ' won the game this hand' +
       (e.skunk === 'double' ? ' · 💀 double skunk' : e.skunk === 'single' ? ' · 🦨 skunk' : '') + '</div>';
@@ -3286,7 +3714,7 @@ function renderHistory() {
   if ((data.lastMatchHistory||[]).length) {
     const meta = data.lastMatchMeta || {};
     h += '<div class="hsec">Last match' + (meta.names ? ' · ' + esc(meta.names.join(' vs ')) : '') +
-      (meta.scores ? ' · final ' + meta.scores[0] + '–' + meta.scores[1] : '') + '</div>';
+      (meta.scores ? ' · final ' + meta.scores.join('–') : '') + '</div>';
     data.lastMatchHistory.slice().reverse().forEach(e => { h += handEntryHTML(e, meta.names || data.names, false); });
   }
   panel.innerHTML = h;
@@ -3314,11 +3742,11 @@ function backsHTML(n, mini, anim) {
   for (let i = 0; i < n; i++) s += cardHTML(null, {mini: mini, anim: anim, delay: anim ? i*60 : 0});
   return s || '<div style="opacity:.6;padding:18px">—</div>';
 }
-function laneHTML(p) {
+function laneHTML(p, label) {
   const pct = Math.min(100, state.scores[p] / 121 * 100);
   let holes = '';
   for (let i = 0; i <= 120; i += 5) holes += '<span class="hole" style="left:' + (i/121*100) + '%"></span>';
-  return '<div class="lane"><div class="who">' + esc(state.names[p]) + (state.dealer === p && state.phase !== 'waiting' ? ' 🂡' : '') + '</div>' +
+  return '<div class="lane"><div class="who">' + esc(label || state.names[p]) + (state.dealer === p && state.phase !== 'waiting' ? ' 🂡' : '') + '</div>' +
     '<div class="track"><div class="rail"></div>' + holes +
     '<span class="skunk" style="left:' + (61/121*100) + '%"><i>DS</i></span>' +
     '<span class="skunk" style="left:' + (91/121*100) + '%"><i>S</i></span>' +
@@ -3423,25 +3851,48 @@ async function copyInvite() {
   }
   render();
 }
+function seatListHTML() {
+  if (!state) return '';
+  return '<div class="seat-list">' + pSeats().map(p => {
+    const kind = p === 0 ? 'human' : (state.seatKinds[p] || 'empty');
+    const team = pCount() === 4
+      ? '<span class="team-tag">Team ' + (p % 2 === 0 ? 'A' : 'B') + '</span>' : '';
+    const status = kind === 'human' ? '✓ ' + esc(state.names[p])
+      : kind === 'computer' ? '🤖 ' + esc(state.names[p]) : '… waiting';
+    return '<div class="seat-row' + (pCount() === 4 ? ' team' + (p % 2) : '') +
+      '"><span>Seat ' + (p + 1) + ' ' + team + '</span><span>' + status + '</span></div>';
+  }).join('') + '</div>';
+}
 function waitingRoomHTML() {
-  if (mode !== 'online' || !isHost || !state || state.phase !== 'waiting') return '';
+  if (mode !== 'online' || !state || state.phase !== 'waiting') return '';
+  if (!isHost) {
+    return '<div class="waiting-room"><div class="big-emoji">🪑</div>' +
+      '<h2>Waiting for the table to fill…</h2>' + seatListHTML() +
+      '<p style="opacity:.9;line-height:1.45">The game starts when every seat is filled, ' +
+      'or when the host fills empty seats with computers.</p></div>';
+  }
   const pending = !hostReady;
+  const n = pCount();
   return '<div class="waiting-room"><div class="big-emoji">🪑</div>' +
-    '<h2>' + (pending ? 'Creating your table…' : 'Waiting for your friend…') + '</h2>' +
+    '<h2>' + (pending ? 'Creating your table…'
+      : n === 2 ? 'Waiting for your friend…'
+      : 'Waiting for ' + (n - 1) + ' friends…') + '</h2>' +
     '<div>Room code</div><div class="big-code">' + (pending ? '······' : esc(roomCode)) + '</div>' +
-    '<p style="opacity:.9;line-height:1.45">Send your friend the invite. The game starts as soon as they join — keep this screen open.</p>' +
+    seatListHTML() +
+    '<p style="opacity:.9;line-height:1.45">Send your friends the invite. The game starts as soon as every seat is filled — keep this screen open.</p>' +
     '<div class="actions">' +
       '<button class="btn" id="copyInviteBtn" type="button"' + (pending ? ' disabled' : '') + '>📋 Copy invite</button>' +
       '<button class="btn ghost" id="shareInviteBtn" type="button"' + (pending ? ' disabled' : '') + '>↗ Share</button>' +
     '</div>' +
-    '<div class="actions"><button class="btn ghost" id="computerSeatBtn" type="button">🤖 Play computer while I wait</button>' +
+    '<div class="actions"><button class="btn ghost" id="computerSeatBtn" type="button">🤖 Fill empty seats with computers &amp; start</button>' +
     '<button class="btn ghost" id="cancelRoomBtn" type="button">Cancel</button></div>' +
-    '<p style="font-size:13px;opacity:.85">If your friend joins during a computer game, they take over the computer seat.</p></div>';
+    '<p style="font-size:13px;opacity:.85">If a friend joins during a computer game, they take over a computer seat.</p></div>';
 }
 function revealed(player) {
   if (state.phase === 'gameover') return true;
   if (state.phase !== 'counting') return false;
-  return player === state.pone ? state.countStep >= 1 : state.countStep >= 2;
+  const idx = C.countingOrder(state).findIndex(o => !o.isCrib && o.player === player);
+  return idx >= 0 && state.countStep > idx;
 }
 
 /* end-hands:start — both hands + crib + starter together at hand end.
@@ -3449,19 +3900,15 @@ function revealed(player) {
    over, so hidden-card rules during counting are unchanged. */
 function endHandsHTML() {
   if (!state) return '';
-  const handDone = state.phase === 'counting' && state.countStep >= 3;
+  const handDone = state.phase === 'counting' && state.countStep >= countSteps();
   if (!handDone && state.phase !== 'gameover') return '';
   const stages = countingStages();
-  const sections = [
-    {step:0, title: state.names[state.pone] + "'s hand", cards: state.kept[state.pone], isCrib:false},
-    {step:1, title: state.names[state.dealer] + "'s hand", cards: state.kept[state.dealer], isCrib:false},
-    {step:2, title: state.names[state.dealer] + "'s crib", cards: state.crib, isCrib:true}
-  ];
-  let h = '<div class="endhands"><h3>🃏 Both hands</h3>' +
+  const sections = C.countingOrder(state).map((o, i) => ({
+    step: i, title: o.label, cards: o.cards, isCrib: o.isCrib}));
+  let h = '<div class="endhands"><h3>🃏 All hands</h3>' +
     '<div class="endsub">Starter ' + (state.starter !== null && state.starter !== undefined
       ? esc(C.cardName(state.starter)) : '—') +
-    ' · score ' + esc(state.names[0]) + ' ' + state.scores[0] +
-    ' – ' + state.scores[1] + ' ' + esc(state.names[1]) + '</div><div class="endgrid">';
+    ' · score ' + esc(scoreLine(state)) + '</div><div class="endgrid">';
   sections.forEach(sec => {
     const rec = stages.filter(c => c.step === sec.step)[0] || null;
     const computed = (!rec && state.starter !== null && state.starter !== undefined &&
@@ -3485,7 +3932,6 @@ function endHandsHTML() {
   });
   return h + '</div></div>';
 }
-/* end-hands:end */
 function hintKey() {
   if (!state) return '';
   return [mode, state.handNumber, state.phase, viewer(), state.peg.pile.length,
@@ -3521,19 +3967,39 @@ function render() {
   if (historyOpen) renderHistory();
   renderNet();
   syncChatUI();
-  $('board').innerHTML = '<div class="scoreboard">' +
-    '<div><div class="sname">' + esc(state.names[0]) + (state.dealer === 0 && state.phase !== 'waiting' ? ' 🂡' : '') + '</div><div class="sscore">' + state.scores[0] + '</div></div>' +
-    '<div class="smid">First to<br>121' + (state.handNumber ? '<br>Hand ' + state.handNumber : '') + '</div>' +
-    '<div><div class="sname">' + esc(state.names[1]) + (state.dealer === 1 && state.phase !== 'waiting' ? ' 🂡' : '') + '</div><div class="sscore">' + state.scores[1] + '</div></div></div>' +
-    '<div class="board">' + laneHTML(0) + laneHTML(1) +
+  const nP = pCount();
+  let scoreboard;
+  if (nP === 4) {
+    scoreboard = '<div class="scoreboard">' +
+      '<div class="team0"><div class="sname">' + esc(teamNames(state,0)) + '</div><div class="sscore">' + state.scores[0] + '</div></div>' +
+      '<div class="smid">Partners<br>First to 121' + (state.handNumber ? '<br>Hand ' + state.handNumber : '') + '</div>' +
+      '<div class="team1"><div class="sname">' + esc(teamNames(state,1)) + '</div><div class="sscore">' + state.scores[1] + '</div></div></div>';
+  } else if (nP === 3) {
+    scoreboard = '<div class="scoreboard multi">' + pSeats().map(x =>
+      '<div><div class="sname">' + esc(state.names[x]) +
+      (state.dealer === x && state.phase !== 'waiting' ? ' 🂡' : '') +
+      '</div><div class="sscore">' + state.scores[x] + '</div></div>').join('') + '</div>';
+  } else {
+    scoreboard = '<div class="scoreboard">' +
+      '<div><div class="sname">' + esc(state.names[0]) + (state.dealer === 0 && state.phase !== 'waiting' ? ' 🂡' : '') + '</div><div class="sscore">' + state.scores[0] + '</div></div>' +
+      '<div class="smid">First to<br>121' + (state.handNumber ? '<br>Hand ' + state.handNumber : '') + '</div>' +
+      '<div><div class="sname">' + esc(state.names[1]) + (state.dealer === 1 && state.phase !== 'waiting' ? ' 🂡' : '') + '</div><div class="sscore">' + state.scores[1] + '</div></div></div>';
+  }
+  const lanes = nP === 4
+    ? laneHTML(0, teamNames(state,0)) + laneHTML(1, teamNames(state,1))
+    : pSeats().map(x => laneHTML(x)).join('');
+  $('board').innerHTML = scoreboard +
+    '<div class="board">' + lanes +
     '<div class="scale"><span>0</span><span>61 double skunk</span><span>91 skunk</span><span>121 🏆</span></div></div>';
   $('banner').textContent = state.message || '';
   $('sub').textContent = state.detail || '';
-  $('wins').textContent = 'Games won — ' + state.names[0] + ': ' + state.wins[0] + ' · ' + state.names[1] + ': ' + state.wins[1] +
+  $('wins').textContent = 'Games won — ' + (nP === 4
+      ? teamNames(state,0) + ': ' + state.wins[0] + ' · ' + teamNames(state,1) + ': ' + state.wins[1]
+      : pSeats().map(x => state.names[x] + ': ' + state.wins[x]).join(' · ')) +
     (state.handNumber ? ' · Hand ' + state.handNumber : '') +
     (state.options && state.options.muggins ? ' · 🃏 Muggins on' : '');
 
-  const me = viewer(), opp = 1 - me;
+  const me = viewer(), opp = nP === 2 ? 1 - me : -1;
   if (hintState && hintState.key !== hintKey()) hintState = null;
   // Pass-and-play privacy gate
   const gateNow = mode === 'pass' && (state.phase === 'discard' || state.phase === 'pegging')
@@ -3553,21 +4019,49 @@ function render() {
   if (sk !== selectKey) { selectKey = sk; selected.clear(); }
 
   let table = '';
-  // Opponent zone
-  let oppCards, oppLabel = state.names[opp] + (state.dealer === opp ? ' · dealer' : '');
-  if (state.phase === 'waiting') oppCards = backsHTML(0);
-  else if (state.phase === 'discard') oppCards = backsHTML(state.discardsDone[opp] ? 4 : 6, false, fx.newHand ? 'dealin' : '');
-  else if (state.phase === 'pegging') oppCards = backsHTML(state.pegHands[opp].length);
-  else oppCards = revealed(opp)
-    ? state.kept[opp].map(c => cardHTML(c, {mini:true})).join('')
-    : backsHTML(state.kept[opp].length, true);
-  table += '<div class="zone table-zone"><div class="zlabel"><span>👤 ' + esc(oppLabel) + '</span><span>' + state.scores[opp] + ' pts</span></div>' +
-    '<div class="hand" style="min-height:70px">' + oppCards + '</div></div>';
+  // Other seats around the table (you are always at the bottom).
+  // Order relative to you: next player first, partner across in 4p.
+  const others = [];
+  for (let k = 1; k < nP; k++) others.push((me + k) % nP);
+  const seatCards = p => {
+    if (state.phase === 'waiting') return backsHTML(0, true);
+    if (state.phase === 'discard')
+      return backsHTML(state.discardsDone[p] ? 4 : C.handSizeOf(state), true, fx.newHand ? 'dealin' : '');
+    if (state.phase === 'pegging') return backsHTML(state.pegHands[p].length, true);
+    return revealed(p)
+      ? state.kept[p].map(c => cardHTML(c, {mini:true})).join('')
+      : backsHTML(state.kept[p].length, true);
+  };
+  if (nP === 2) {
+    const p = others[0];
+    table += '<div class="zone table-zone' +
+      (state.phase === 'pegging' && state.peg.turn === p ? ' turn' : '') +
+      '"><div class="zlabel"><span>👤 ' + esc(state.names[p] + (state.dealer === p ? ' · dealer' : '')) +
+      '</span><span>' + state.scores[p] + ' pts</span></div>' +
+      '<div class="hand" style="min-height:70px">' + seatCards(p) + '</div></div>';
+  } else {
+    table += '<div class="seats-row">' + others.map(p => {
+      const isPartner = nP === 4 && C.teamOf(state,p) === C.teamOf(state,me);
+      const turn = (state.phase === 'pegging' && state.peg.turn === p) ||
+        (state.phase === 'discard' && !state.discardsDone[p]);
+      return '<div class="seat-zone' + (nP === 4 ? ' team' + (p % 2) : '') +
+        (turn ? ' turn' : '') + '"><div class="zlabel"><span>' +
+        (turn ? '▶ ' : '') + esc(state.names[p]) +
+        (state.dealer === p && state.phase !== 'waiting' ? ' 🂡' : '') +
+        (isPartner ? ' 🤝 partner' : '') +
+        '</span></div><div class="hand">' + seatCards(p) + '</div>' +
+        '<div style="font-size:12px;font-weight:800;opacity:.9">' +
+        state.scores[p] + ' pts' +
+        (state.phase === 'discard' ? (state.discardsDone[p] ? ' · threw ✓' : ' · choosing…') : '') +
+        '</div></div>';
+    }).join('') + '</div>';
+  }
 
   // Center: starter, crib, pegging pile
-  const cribRevealed = state.phase === 'gameover' || (state.phase === 'counting' && state.countStep >= 3) ||
-    (!!(state.options && state.options.muggins) && state.phase === 'counting' && state.countStep === 2 &&
-     (mode === 'pass' || state.dealer === me));
+  const cribRevealed = state.phase === 'gameover' ||
+    (state.phase === 'counting' && state.countStep >= countSteps()) ||
+    (!!(state.options && state.options.muggins) && state.phase === 'counting' &&
+     state.countStep === nP && (mode === 'pass' || state.dealer === me));
   let center = '<div class="center">';
   center += '<div class="slot">' + (state.starter !== null && state.starter !== undefined
       ? cardHTML(state.starter, {mini:true}) : cardHTML(null, {mini:true})) +
@@ -3592,7 +4086,8 @@ function render() {
   // My zone
   const myTurnPeg = state.phase === 'pegging' && state.peg.turn === me &&
     (mode === 'pass' || mode === 'ai' || mode === 'online');
-  let myCardsHTML = '', myLabel = state.names[me] + (state.dealer === me ? ' · dealer' : '') + ' (you)';
+  let myCardsHTML = '', myLabel = state.names[me] + (state.dealer === me ? ' · dealer' : '') + ' (you)' +
+    (nP === 4 ? ' · Team ' + (me % 2 === 0 ? 'A' : 'B') : '');
   if (mode === 'pass') myLabel = state.names[me] + (state.dealer === me ? ' · dealer' : '');
   if (state.phase === 'waiting') {
     myCardsHTML = '<div style="opacity:.85;padding:16px;text-align:center">Waiting for the game to start…</div>';
@@ -3615,7 +4110,9 @@ function render() {
   } else {
     myCardsHTML = sortCards(state.kept[me], prefs.sort).map(c => cardHTML(c)).join('');
   }
-  table += '<div class="zone table-zone you-zone"><div class="zlabel"><span>🙂 ' + esc(myLabel) + '</span>' +
+  table += '<div class="zone table-zone you-zone' +
+    (state.phase === 'pegging' && state.peg.turn === me ? ' turn' : '') +
+    '"><div class="zlabel"><span>🙂 ' + esc(myLabel) + '</span>' +
     '<button class="sortbtn" id="sortBtn" type="button">⇅ Sort: ' + (prefs.sort === 'suit' ? 'Suit' : 'Rank') + '</button>' +
     '<span>' + state.scores[me] + ' pts</span></div>' +
     '<div class="hand">' + myCardsHTML + '</div></div>';
@@ -3631,7 +4128,7 @@ function render() {
     const stages = countingStages();
     const lc = stages[viewStep] || state.lastCount;
     panel = '<div class="breakdown"><h3>' + esc(lc.label) +
-      ' <span class="reviewing">· count ' + (viewStep + 1) + ' of 3' +
+      ' <span class="reviewing">· count ' + (viewStep + 1) + ' of ' + countSteps() + '' +
       (reviewing ? ' · reviewing' : '') + '</span></h3>' +
       '<div class="hand" style="min-height:70px;justify-content:flex-start">' +
       lc.cards.map(c => cardHTML(c, {mini:true})).join('') +
@@ -3644,7 +4141,8 @@ function render() {
   if (state.phase === 'gameover' && state.winner !== null) {
     const w = state.winner;
     panel += '<div class="breakdown" style="text-align:center"><div class="big-emoji">🏆</div>' +
-      '<h3>' + esc(state.names[w]) + ' wins ' + state.scores[w] + '–' + state.scores[1-w] + '!</h3>' +
+      '<h3>' + esc(nP === 4 ? teamNames(state, C.teamOf(state,w)) : state.names[w]) +
+      ' win' + (nP === 4 ? '' : 's') + ' — ' + esc(scoreLine(state)) + '!</h3>' +
       (state.skunk === 'double' ? '<p>💀 Double skunk! Loser never passed 60.</p>'
         : state.skunk === 'single' ? '<p>🦨 Skunk! Loser never passed 90.</p>' : '') + '</div>';
   }
@@ -3653,12 +4151,16 @@ function render() {
   // Actions
   let actions = '';
   if (state.phase === 'discard' && !state.discardsDone[me]) {
-    actions = '<button class="btn" id="discardBtn" type="button" ' + (selected.size === 2 ? '' : 'disabled') +
-      '>Throw ' + selected.size + '/2 to crib</button>' +
+    const need = discardNeed();
+    actions = '<button class="btn" id="discardBtn" type="button" ' + (selected.size === need ? '' : 'disabled') +
+      '>Throw ' + selected.size + '/' + need + ' to crib</button>' +
       '<button class="btn ghost" id="hintBtn" type="button">💡 Hint</button>';
-    if (!state.detail) $('sub').textContent = 'Tap 2 cards to throw to ' + state.names[state.dealer] + "'s crib.";
+    if (!state.detail) $('sub').textContent = 'Tap ' + need + (need === 1 ? ' card' : ' cards') +
+      ' to throw to ' + state.names[state.dealer] + "'s crib.";
   } else if (state.phase === 'discard') {
-    actions = '<span style="opacity:.9">Waiting for ' + esc(state.names[opp]) + ' to throw to the crib…</span>';
+    const waiting = pSeats().filter(x => !state.discardsDone[x]);
+    actions = '<span style="opacity:.9">Waiting for ' +
+      esc(waiting.map(x => state.names[x]).join(', ')) + ' to throw to the crib…</span>';
   } else if (state.phase === 'pegging') {
     actions = myTurnPeg
       ? '<span style="font-weight:800">👆 Your turn — tap a glowing card</span>' +
@@ -3667,15 +4169,15 @@ function render() {
   } else if (state.phase === 'counting' || state.phase === 'gameover') {
     // ◀ Back / Next ▶ review already-scored stages on this phone only.
     // The forward button only scores/deals once back at the live stage.
-    const labels = ['Count ' + state.names[state.pone] + "'s hand",
-                    'Count ' + state.names[state.dealer] + "'s hand",
-                    'Count the crib'];
+    const labels = C.countingOrder(state).map(o =>
+      o.isCrib ? 'Count the crib' : 'Count ' + o.label);
     const backBtn = state.countStep >= 1
       ? '<button class="btn ghost" id="countBackBtn" type="button"' +
         (viewStep <= 0 ? ' disabled' : '') + '>◀ Back</button>'
       : '';
-    const dealReady = state.phase === 'counting' && state.countStep >= 3;
-    const readyOf = p => !!(state.ready && state.ready[p]) || (mode === 'ai' && p === 1);
+    const dealReady = state.phase === 'counting' && state.countStep >= countSteps();
+    const readyOf = p => !!(state.ready && state.ready[p]) ||
+      (computerSeats().indexOf(p) >= 0 && mode !== 'online');
     const myReady = readyOf(me);
     const readyLabel = mode === 'online'
       ? (myReady ? '✓ You\'re ready' : '✓ Ready for next deal')
@@ -3687,14 +4189,14 @@ function render() {
       fwdBtn = '<button class="btn" id="countFwdBtn" type="button">Next ▶</button>';
     } else if (state.phase === 'gameover') {
       fwdBtn = '<button class="btn" id="rematchBtn" type="button">🔁 Rematch</button>';
-    } else if (state.countStep < 3 && state.options && state.options.muggins) {
+    } else if (state.countStep < countSteps() && state.options && state.options.muggins) {
       const owner = C.countingOrder(state)[state.countStep].player;
       const canClaim = mode === 'pass' || owner === me;
       fwdBtn = canClaim
         ? '<div class="claimbox"><input type="number" id="claimInput" min="0" max="29" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" placeholder="Claim" aria-label="Your claimed count" value="' + esc(claimDraftKey === state.handNumber + '-' + state.countStep ? claimDraft : '') + '">' +
           '<button class="btn" id="claimBtn" type="button">Claim &amp; count ' + esc(labels[state.countStep].replace(/^Count /, '')) + '</button></div>'
         : '<button class="btn" type="button" disabled>🃏 Muggins — ' + esc(state.names[owner]) + ' claims their count…</button>';
-    } else if (state.countStep < 3) {
+    } else if (state.countStep < countSteps()) {
       fwdBtn = '<button class="btn" id="countBtn" type="button">' + esc(labels[state.countStep]) + '</button>';
     } else {
       fwdBtn = readyBtn;
@@ -3713,14 +4215,17 @@ function render() {
       };
       actions += '<div class="readybox"><div class="rtitle">Ready for next deal?</div>' +
         (mode === 'pass'
-          ? '<div class="readyrow"><span>Both players</span><span class="no">… tap Ready when done counting</span></div>'
-          : row(me) + row(opp)) +
+          ? '<div class="readyrow"><span>Everyone</span><span class="no">… tap Ready when done counting</span></div>'
+          : pSeats().map(row).join('')) +
         '</div>';
       if (reviewing && !myReady) {
         actions += '<div class="countnav">' + readyBtn + '</div>';
-      } else if (mode === 'online' && myReady && !readyOf(opp)) {
-        actions += '<div class="reviewnote">Waiting for ' + esc(state.names[opp]) +
-          ' to tap Ready — next hand deals as soon as you\'re both ready.</div>';
+      } else if (mode === 'online' && myReady) {
+        const notReady = pSeats().filter(x => x !== me && !readyOf(x) &&
+          state.seatKinds[x] === 'human');
+        if (notReady.length) actions += '<div class="reviewnote">Waiting for ' +
+          esc(notReady.map(x => state.names[x]).join(', ')) +
+          ' to tap Ready — next hand deals as soon as everyone is ready.</div>';
       }
     }
     actions += reviewing
@@ -3775,7 +4280,7 @@ function render() {
     savePrefs(); render();
   });
   const rdb = $('readyBtn');
-  if (rdb) rdb.addEventListener('click', () => doAction({kind:'ready', step: 3, hand: state.handNumber}));
+  if (rdb) rdb.addEventListener('click', () => doAction({kind:'ready', step: countSteps(), hand: state.handNumber}));
   const rb = $('rematchBtn');
   if (rb) rb.addEventListener('click', () => doAction({kind:'rematch'}));
   const sb = $('shareRoom2');
@@ -3797,7 +4302,7 @@ function render() {
       const card = Number(el.getAttribute('data-card'));
       if (state.phase === 'discard' && !state.discardsDone[viewer()]) {
         if (selected.has(card)) selected.delete(card);
-        else if (selected.size < 2) selected.add(card);
+        else if (selected.size < discardNeed()) selected.add(card);
         render();
       } else if (state.phase === 'pegging' && state.peg.turn === viewer()) {
         doAction({kind:'peg', card: card});
@@ -3837,8 +4342,8 @@ function sanitizeChatMessage(m) {
   if (!id) return null;
   return {
     id: id,
-    from: m.from === 1 ? 1 : 0,
-    name: sanitizeName(m.name) || (m.from === 1 ? 'Friend' : 'Host'),
+    from: (typeof m.from === 'number' && m.from >= 0 && m.from < 4) ? m.from : 0,
+    name: sanitizeName(m.name) || 'Player',
     text: text,
     ts: (typeof m.ts === 'number' && isFinite(m.ts)) ? m.ts : Date.now(),
     delivered: !!m.delivered
@@ -3876,7 +4381,7 @@ function loadChatRecord(rec, gameId) {
   syncChatUI();
   // Own undelivered online messages resume resending on reconnect.
   if (mode === 'online') chatMessages.forEach(m => {
-    if (m.from === (isHost ? 0 : 1) && !m.delivered) armPendingChat(m.id);
+    if (m.from === mySeat && !m.delivered) armPendingChat(m.id);
   });
 }
 function clearChatContext() {
@@ -3894,7 +4399,8 @@ function chatAvailable() {
 }
 function chatOpponentName() {
   if (!state || !Array.isArray(state.names)) return 'Chat';
-  const me = mode === 'online' ? (isHost ? 0 : 1) : 0;
+  if (pCount() > 2) return 'the table';
+  const me = mode === 'online' ? mySeat : 0;
   return state.names[1 - me] || 'Friend';
 }
 function syncChatUI() {
@@ -3920,7 +4426,7 @@ function chatTimeText(ts) {
 function renderChatMessages() {
   const box = $('chatMsgs');
   if (!box) return;
-  const me = mode === 'online' ? (isHost ? 0 : 1) : 0;
+  const me = mode === 'online' ? mySeat : 0;
   if (!chatMessages.length) {
     box.innerHTML = '<div class="chat-empty">No messages yet — say hello, ' +
       'or tap a quick emote below. 👋</div>';
@@ -3977,9 +4483,11 @@ function addChatMessage(msg, opts) {
 function publishChat(msg) {
   if (mode !== 'online' || !roomToken || !mqttConnected) return false;
   const t = topics();
-  return publish(isHost ? t.host : t.guest,
+  // Host chats straight to the table topic; guests send to the host,
+  // who relays to everyone (and acks the sender's seat).
+  return publish(isHost ? t.chat : t.guest,
     payloadBase({type:'chat', id: msg.id, chat: msg,
-      name: msg.name, guestId: isHost ? '' : guestId}), {});
+      name: msg.name, guestId: isHost ? '' : guestId, seat: mySeat}), {});
 }
 function armPendingChat(id) {
   clearTimeout(pendingChat[id]);
@@ -3993,7 +4501,7 @@ function armPendingChat(id) {
 function flushPendingChat() {
   if (mode !== 'online') return;
   chatMessages.forEach(m => {
-    if (m.from === (isHost ? 0 : 1) && !m.delivered) {
+    if (m.from === mySeat && !m.delivered) {
       publishChat(m);
       armPendingChat(m.id);
     }
@@ -4055,7 +4563,7 @@ function maybeAiChatReply(text) {
 function sendChat(rawText) {
   const text = sanitizeChatText(rawText);
   if (!text || !chatAvailable()) return false;
-  const me = mode === 'online' ? (isHost ? 0 : 1) : 0;
+  const me = mode === 'online' ? mySeat : 0;
   const msg = {
     id: newMsgId(), from: me,
     name: sanitizeName(myName) || (state.names && state.names[me]) || 'You',
@@ -4187,12 +4695,15 @@ function restoreSavedSession(saved) {
   roomSessionId = saved.mode === 'online' ? (saved.roomSessionId || '') : '';
   myName = sanitizeName(saved.myName) || myName;
   if (myName) { try { localStorage.setItem(NAME_KEY, myName); } catch(e){} }
+  mySeat = saved.mode === 'online'
+    ? (saved.isHost ? 0 : (typeof saved.mySeat === 'number' ? saved.mySeat : 1)) : 0;
+  guestId = saved.guestId || '';
+  seatMap = (saved.seatMap && typeof saved.seatMap === 'object') ? saved.seatMap : {};
+  seatLastSeen = {}; subscribedSeat = -1;
   state = saved.state;
   repairSavedState(state);
   state = sanitizeStateNames(state);
   if (!state.options) state.options = {muggins:false};
-  if (!Array.isArray(state.ready)) state.ready = [false,false];
-  if (!Array.isArray(state.lastMatchHistory)) state.lastMatchHistory = [];
   selected.clear(); gateKey = ''; prevFx = null; prevTurnKey = ''; hintState = null;
   seatComputer = saved.mode === 'online' && !!saved.isHost && !!saved.seatComputer;
   countReviewStep = (typeof saved.countReviewStep === 'number') ? saved.countReviewStep : null;
@@ -4205,7 +4716,7 @@ function restoreSavedSession(saved) {
     try { history.replaceState(null, '', roomLink()); } catch(e){}
     try { render(); } catch(e) {}
     setNet('Reconnecting to room ' + roomCode + '…');
-    if (isHost) createOnline(true);       // preserve state, reclaim same code
+    if (isHost) { createOnline(true); setTimeout(scheduleAI, 600); }
     else joinOnline(roomCode, true, roomToken, roomSessionId);      // preserve last state, resync from host
   } else {
     restoringOnline = false; hostCodeLocked = false;
@@ -4288,6 +4799,21 @@ $('topJoinCode').addEventListener('keydown', e => { if (e.key === 'Enter') topJo
 $('startName').addEventListener('keydown', e => {
   if (e.key === 'Enter' && normalizeRoomCode($('topJoinCode').value)) topJoin();
 });
+document.querySelectorAll('[data-count]').forEach(el => {
+  el.addEventListener('click', () => {
+    chosenCount = Number(el.getAttribute('data-count')) || 2;
+    prefs.playerCount = chosenCount; savePrefs();
+    syncCountPicker();
+  });
+});
+syncCountPicker();
+const musicBtnEl = $('musicBtn');
+if (musicBtnEl) musicBtnEl.addEventListener('click', () => setMusic(!prefs.music));
+const musicToggleEl = $('openMusicToggle');
+if (musicToggleEl) musicToggleEl.addEventListener('change', e => setMusic(e.target.checked));
+// Music starts on first tap anywhere (autoplay rules), if enabled.
+document.addEventListener('pointerdown', () => { if (prefs.music) startMusic(); });
+syncMusicUI();
 loadMqttLibrary();
 
 /* update-check:start — refreshing the app refreshes the version:
