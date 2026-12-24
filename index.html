@@ -421,6 +421,8 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 
 .awaynotice{background:rgba(0,0,0,.35);border:1px solid var(--gold);border-radius:12px;padding:10px 12px;margin:6px 0;font-size:14px;line-height:1.45}
 .awaybtns{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.game-history-row{display:flex;justify-content:flex-end;margin:2px 0 6px}
+.game-history-row .btn{padding:5px 10px;font-size:12.5px;opacity:.92}
 </style>
 </head>
 <body>
@@ -429,9 +431,8 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
-  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.14 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.15 · first to 121</div></div>
   <div class="sp"></div>
-  <button class="btn ghost small" id="historyBtn" type="button">📜 History</button>
   <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
 </header>
 <div id="gameMenu" class="hidden">
@@ -464,7 +465,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.1.14 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.1.15 · first to 121</div>
   <div id="openErr"></div>
   <div class="home-name">
     <label for="startName">Your name</label>
@@ -568,6 +569,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 
 <section id="game" class="hidden">
   <div id="netbar"></div>
+  <div class="game-history-row"><button class="btn ghost small" id="historyBtn" type="button">📜 History</button></div>
   <div id="board"></div>
   <div class="banner" id="banner"></div>
   <div class="sub" id="sub"></div>
@@ -706,7 +708,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
       <div class="welcome-cards">
         <div class="welcome-card"><b>🏠 Home screen</b> — your name, player count, and big play buttons. You always land here first; nothing drops you into a room by surprise.</div>
         <div class="welcome-card"><b>💾 Saved games &amp; resume</b> — up to 5 games saved on your phone. Leave mid-game, refresh, or lose signal: your game, score, and chat are waiting. Online rooms can be rejoined for 7 days.</div>
-        <div class="welcome-card"><b>☰ Menu (in game)</b> — Music, Sound, Vibrate, Share, Chat, and <b>Leave game</b>. History stays up top. Leaving is safe: the game stays saved to resume later.</div>
+        <div class="welcome-card"><b>☰ Menu (in game)</b> — Music, Sound, Vibrate, Share, Chat, and <b>Leave game</b>. History sits with the board, above the score. Leaving is safe: the game stays saved to resume later.</div>
         <div class="welcome-card"><b>💡 Hint</b> — stuck on a discard or a peg? The hint button suggests a card and explains why. It only uses your cards and what's face-up — never peeks at anyone's hand.</div>
         <div class="welcome-card"><b>◀ Counting back</b> — counting too fast? Tap Back to review the last hand on your phone only. It never changes the score or your opponent's screen.</div>
         <div class="welcome-card"><b>✓ Ready for next deal</b> — after counting, tap Ready. You can see who's ready and who's still counting; the next hand deals when everyone is.</div>
@@ -2985,7 +2987,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.1.14';
+const APP_VERSION = 'v1.1.15';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5480,7 +5482,7 @@ $('gameOverMenuHintBtn').addEventListener('click', () => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && gameOverBubbleOpenKey) dismissGameOverBubble();
 });
-$('historyBtn').addEventListener('click', () => { historyOpen = !historyOpen; renderHistory(); });
+$('historyBtn').addEventListener('click', () => { historyOpen = !historyOpen; renderHistory(); if (historyOpen) $('historyPanel').scrollIntoView({behavior:'smooth',block:'start'}); });
 $('shareBtn').addEventListener('click', () => {
   if (mode === 'online' && roomCode) { shareRoom(); return; }
   shareApp();
@@ -5857,7 +5859,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.1.14 -->
+<!-- Support & Feedback v1.1.15 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -5901,7 +5903,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='Crib Clash', VER='v1.1.14', cat='Bug';
+ var APP='Crib Clash', VER='v1.1.15', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
