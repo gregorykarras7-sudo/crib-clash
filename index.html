@@ -420,7 +420,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
-  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.9 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.10 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="musicBtn" type="button" aria-label="Background music: Calm Piano. Tap to change style" title="Background music — tap to cycle: Calm Piano, Cabin Guitar, Night Jazz, Off">🎵 Piano</button>
   <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
@@ -454,7 +454,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.1.9 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.1.10 · first to 121</div>
   <div id="openErr"></div>
   <div class="home-name">
     <label for="startName">Your name</label>
@@ -2941,7 +2941,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.1.9';
+const APP_VERSION = 'v1.1.10';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5210,9 +5210,9 @@ $('shareBtn').addEventListener('click', () => {
   shareApp();
 });
 
-/* session-restore:start — on load the OPEN screen shows first:
-   saved games wait in a list, tap one to resume it exactly.
-   Nothing auto-joins a room.
+/* session-restore:start — refresh mid-online-game auto-rejoins the
+   room (active session; Leave clears it). Otherwise the OPEN screen
+   shows first and saved games wait in a list, tap one to resume.
    An explicit ?room= invite for a DIFFERENT room wins over a saved
    session; the same room restores the saved role (host stays host). */
 function restoreSavedSession(saved) {
@@ -5501,7 +5501,9 @@ function maybeShowWelcome(isInviteLanding) {
         (!roomTok || !last.roomToken || last.roomToken === roomTok) &&
         (!roomSid || !last.roomSessionId || last.roomSessionId === roomSid)) {
       try { history.replaceState(null, '', location.pathname); } catch(e) {}
-      showOpenScreen();   // your room waits in the list — tap to resume
+      if (!(saved && !saved.invalid && saved.mode === 'online' && saved.roomCode === room) &&
+          reopenLastRoom()) return;   // explicit own-room link: reopen it
+      showOpenScreen();   // active session auto-resumes below / tap to resume
       maybeShowWelcome(false);
       return;
     }
@@ -5512,8 +5514,27 @@ function maybeShowWelcome(isInviteLanding) {
     maybeShowWelcome(true);
     return;
   }
+  // Refresh-in-game: an active online session (explicit Leave clears
+  // it) auto-rejoins the room instead of dumping the player home.
+  // Fresh visits and saved-but-left games still land home first.
+  if (saved && !saved.invalid && saved.mode === 'online') {
+    if (Date.now() - (saved.savedAt || 0) > LAST_ROOM_TTL_MS) {
+      clearSavedSession();
+      showOpenScreen();
+      const oe2 = $('openErr');
+      if (oe2) oe2.innerHTML = '<div class="err">That room expired after 7 days — start a new game below.</div>';
+      maybeShowWelcome(false);
+      return;
+    }
+    try { restoreSavedSession(saved); return; }
+    catch(e) {
+      try { showOpenScreen(); } catch(e2) {}
+      showToast('Could not reconnect to your room — it is still saved below, tap to resume.');
+      return;
+    }
+  }
   if (room) { try { history.replaceState(null, '', location.pathname); } catch(e) {} }
-  showOpenScreen();   // choose which game — nothing auto-joins
+  showOpenScreen();   // home first when no active game
   maybeShowWelcome(false);
   return;
   if (room) { showInviteLanding(room, roomTok, roomSid); return; }
@@ -5545,7 +5566,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.1.9 -->
+<!-- Support & Feedback v1.1.10 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -5589,7 +5610,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='Crib Clash', VER='v1.1.9', cat='Bug';
+ var APP='Crib Clash', VER='v1.1.10', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
