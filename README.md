@@ -6,6 +6,8 @@ A table-style cribbage app: play the computer at your pace, invite a friend with
 
 Features: name + scoreboard table layout, computer pace (Relaxed/Friendly/Quick), hints, waiting room with copyable invite, computer fills the empty seat while you wait, history, counting review, ready indicator, muggins, sounds and vibration.
 
+**v1.3.7:** 🏆 PopMash Community Leaderboard: opt-in with a username only — no email or account. Finished games record once (win = 100 pts).
+
 **v1.3.6:** 🎵 Music controls split: 🎵 Music: ON/OFF is the master toggle, ⏭ Switch track cycles tracks only and never turns music off. On/off and track saved separately.
 
 **v1.3.5:** ⚠️ Relay join watchdog: if a room still has not joined after 20 seconds (or a relay failure message shows), a banner tells the player there might be a relay error and to close the current room and start a new room, with buttons for both.
