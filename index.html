@@ -130,6 +130,7 @@ label{font-size:13px;font-weight:700;opacity:.9;display:block;margin:12px 0 6px}
 .actions{display:flex;gap:10px;justify-content:center;margin:14px 0 6px;flex-wrap:wrap}
 .countnav{display:flex;gap:10px;width:100%}
 .countnav .btn{flex:1}
+.actions-top{margin:6px 0}.actions-top:empty{display:none}
 .reviewnote{width:100%;text-align:center;font-size:13px;opacity:.9}
 .readybox{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
 .readybox .rtitle{font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;opacity:.85;margin-bottom:6px}
@@ -431,7 +432,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
-  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.15 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.16 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
 </header>
@@ -465,7 +466,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.1.15 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.1.16 · first to 121</div>
   <div id="openErr"></div>
   <div class="home-name">
     <label for="startName">Your name</label>
@@ -570,6 +571,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <section id="game" class="hidden">
   <div id="netbar"></div>
   <div class="game-history-row"><button class="btn ghost small" id="historyBtn" type="button">📜 History</button></div>
+  <div class="actions actions-top" id="actionsTop"></div>
   <div id="board"></div>
   <div class="banner" id="banner"></div>
   <div class="sub" id="sub"></div>
@@ -2987,7 +2989,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.1.15';
+const APP_VERSION = 'v1.1.16';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -4860,6 +4862,7 @@ function render() {
 
   // Actions
   let actions = '';
+  let actionsTop = ''; // duplicate Ready button at top of game area (synced with bottom)
   if (state.phase === 'discard' && !state.discardsDone[me]) {
     const need = discardNeed();
     actions = '<button class="btn" id="discardBtn" type="button" ' + (selected.size === need ? '' : 'disabled') +
@@ -4892,8 +4895,10 @@ function render() {
     const readyLabel = mode === 'online'
       ? (myReady ? '✓ You\'re ready' : '✓ Ready for next deal')
       : '✓ Ready — deal next hand';
-    const readyBtn = '<button class="btn" id="readyBtn" type="button"' +
+    const readyBtnFor = id => '<button class="btn readyBtn" id="' + id + '" type="button"' +
       (myReady && mode === 'online' ? ' disabled' : '') + '>' + readyLabel + '</button>';
+    const readyBtn = readyBtnFor('readyBtn');
+    const readyBtnTop = readyBtnFor('readyBtnTop');
     let fwdBtn;
     if (reviewing) {
       fwdBtn = '<button class="btn" id="countFwdBtn" type="button">Next ▶</button>';
@@ -4913,6 +4918,7 @@ function render() {
     }
     actions = '<div class="countnav">' + backBtn + fwdBtn + '</div>';
     if (dealReady) {
+      actionsTop = '<div class="countnav">' + readyBtnTop + '</div>';
       // Ready indicator: shared state online (synced via host); each
       // player readies on their own phone. Reviewing never auto-readies.
       const row = p => {
@@ -4951,6 +4957,7 @@ function render() {
   const claimFocused = !!(document.activeElement && document.activeElement.id === 'claimInput' &&
     $('claimInput') && actions.indexOf('claimInput') !== -1);
   if (!claimFocused) $('actions').innerHTML = actions;
+  $('actionsTop').innerHTML = actionsTop;
 
   const db = $('discardBtn');
   if (db) db.addEventListener('click', () => doAction({kind:'discard', cards:[...selected]}));
@@ -4989,8 +4996,10 @@ function render() {
     prefs.sort = prefs.sort === 'suit' ? 'rank' : 'suit';
     savePrefs(); render();
   });
-  const rdb = $('readyBtn');
-  if (rdb) rdb.addEventListener('click', () => doAction({kind:'ready', step: countSteps(), hand: state.handNumber}));
+  document.querySelectorAll('.readyBtn').forEach(btn => {
+    if (!btn.dataset.wired) { btn.dataset.wired = '1';
+      btn.addEventListener('click', () => doAction({kind:'ready', step: countSteps(), hand: state.handNumber})); }
+  });
   const rb = $('rematchBtn');
   if (rb) rb.addEventListener('click', () => doAction({kind:'rematch'}));
   const sb = $('shareRoom2');
@@ -5859,7 +5868,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.1.15 -->
+<!-- Support & Feedback v1.1.16 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -5903,7 +5912,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='Crib Clash', VER='v1.1.15', cat='Bug';
+ var APP='Crib Clash', VER='v1.1.16', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
