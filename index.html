@@ -285,6 +285,7 @@ input[type=text],input[type=number]{font-size:17px}
 .stat-row{display:flex;justify-content:space-between;gap:10px;padding:6px 2px;border-bottom:1px dashed rgba(255,255,255,.14);font-size:15px}
 .open-empty{opacity:.85;line-height:1.5;text-align:left;margin:4px 2px}
 footer{text-align:center;font-size:12px;opacity:.65;margin-top:16px;line-height:1.5}
+.foot-ver{font-size:11px;opacity:.8;margin-top:2px}
 @media(max-width:380px){.pcard{width:50px;height:74px}.pcard:not(.mini) .pips{inset:5px 12px}.pcard:not(.mini) .pip{font-size:13px}.pcard:not(.mini) .acepip{font-size:34px}.pcard:not(.mini) .court{inset:7px 13px}.pcard:not(.mini) .court .fl{font-size:27px}.lane .who{width:58px}}
 
 .start-top{background:var(--panel);border:2px solid var(--gold);border-radius:18px;padding:16px 14px 14px;margin:14px 0 4px;text-align:left;box-shadow:0 10px 28px rgba(0,0,0,.35)}
@@ -432,7 +433,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
-  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.16 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">Race to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
 </header>
@@ -466,7 +467,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.1.16 · first to 121</div>
+  <div class="open-ver" id="openVer">Race to 121</div>
   <div id="openErr"></div>
   <div class="home-name">
     <label for="startName">Your name</label>
@@ -504,7 +505,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
   </nav>
   <div id="rulesPanel" class="menu-panel hidden">
     <h3>📖 Rules</h3>
-    <p><b>Goal:</b> be first to peg <b>121 points</b>. Winning before your opponent reaches 91 is a skunk; before 61 is a double skunk.</p>
+    <p><b>Goal:</b> race to peg <b>121 points</b>. Winning before your opponent reaches 91 is a skunk; before 61 is a double skunk.</p>
     <ul>
       <li><b>2 players:</b> 6 cards each, throw 2 into the dealer's <b>crib</b>.</li>
       <li><b>3 players:</b> 5 cards each, throw 1 to the crib, and one card from the deck joins it.</li>
@@ -580,7 +581,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
   <div class="actions" id="actions"></div>
   <div class="wins" id="wins"></div>
 </section>
-<footer>Free to play · no account · online games connect through a relay — no account needed</footer>
+<footer>Free to play · no account · online games connect through a relay — no account needed<div class="foot-ver" id="footVer">v1.1.17</div></footer>
 </div>
 <div id="overlay"></div>
 <div id="toast" class="toast hidden" role="status"></div>
@@ -645,7 +646,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 
     <div id="welcomeRulesView" class="hidden">
       <h2>📖 Cribbage Rules</h2>
-      <p><b>Goal:</b> first to <b>121 points</b>. Win before your opponent reaches 91 and it's a <b>skunk</b>; before 61, a <b>double skunk</b>.</p>
+      <p><b>Goal:</b> race to <b>121 points</b>. Win before your opponent reaches 91 and it's a <b>skunk</b>; before 61, a <b>double skunk</b>.</p>
       <h3>The deal &amp; the crib</h3>
       <ul>
         <li><b>2 players:</b> 6 cards each. Each throws 2 cards into the dealer's extra hand, the <b>crib</b>. You keep 4.</li>
@@ -2459,7 +2460,7 @@ function savedGameLabel(g) {
                (st.phase === 'gameover' ? ' · finished' : ' · hand ' + (st.handNumber || 1))};
 }
 function renderOpenScreen() {
-  const ov = $('openVer'); if (ov) ov.textContent = APP_VERSION + ' · first to 121';
+  const ov = $('openVer'); if (ov) ov.textContent = 'Race to 121'; const fv = $('footVer'); if (fv) fv.textContent = APP_VERSION;
   checkForUpdate();
   const box = $('savedGames'); if (!box) return;
   const list = loadSavedGames();
@@ -2989,7 +2990,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.1.16';
+const APP_VERSION = 'v1.1.17';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -4684,7 +4685,7 @@ function render() {
   if (nP === 4) {
     scoreboard = '<div class="scoreboard">' +
       '<div class="team0"><div class="sname">' + esc(teamNames(state,0)) + '</div><div class="sscore">' + state.scores[0] + '</div></div>' +
-      '<div class="smid">Partners<br>First to 121' + (state.handNumber ? '<br>Hand ' + state.handNumber : '') + '</div>' +
+      '<div class="smid">Partners<br>Race to 121' + (state.handNumber ? '<br>Hand ' + state.handNumber : '') + '</div>' +
       '<div class="team1"><div class="sname">' + esc(teamNames(state,1)) + '</div><div class="sscore">' + state.scores[1] + '</div></div></div>';
   } else if (nP === 3) {
     scoreboard = '<div class="scoreboard multi">' + pSeats().map(x =>
@@ -4694,7 +4695,7 @@ function render() {
   } else {
     scoreboard = '<div class="scoreboard">' +
       '<div><div class="sname">' + esc(state.names[0]) + (state.dealer === 0 && state.phase !== 'waiting' ? ' 🂡' : '') + '</div><div class="sscore">' + state.scores[0] + '</div></div>' +
-      '<div class="smid">First to<br>121' + (state.handNumber ? '<br>Hand ' + state.handNumber : '') + '</div>' +
+      '<div class="smid">Race to<br>121' + (state.handNumber ? '<br>Hand ' + state.handNumber : '') + '</div>' +
       '<div><div class="sname">' + esc(state.names[1]) + (state.dealer === 1 && state.phase !== 'waiting' ? ' 🂡' : '') + '</div><div class="sscore">' + state.scores[1] + '</div></div></div>';
   }
   const lanes = nP === 4
@@ -5868,7 +5869,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.1.16 -->
+<!-- Support & Feedback v1.1.17 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -5912,7 +5913,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='Crib Clash', VER='v1.1.16', cat='Bug';
+ var APP='Crib Clash', VER='v1.1.17', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
