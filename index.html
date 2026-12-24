@@ -412,6 +412,9 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .welcome-actions .btn{width:100%;padding:15px 14px;font-size:16px}
 .welcome-skip{width:100%;margin-top:9px;background:none;border:none;color:var(--cream);opacity:.85;font-size:15px;font-weight:700;padding:10px;cursor:pointer;text-decoration:underline}
 .welcome-back{margin-top:14px}
+
+.awaynotice{background:rgba(0,0,0,.35);border:1px solid var(--gold);border-radius:12px;padding:10px 12px;margin:6px 0;font-size:14px;line-height:1.45}
+.awaybtns{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
 </style>
 </head>
 <body>
@@ -420,7 +423,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
-  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.11 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.12 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="musicBtn" type="button" aria-label="Background music: Calm Piano. Tap to change style" title="Background music — tap to cycle: Calm Piano, Cabin Guitar, Night Jazz, Off">🎵 Piano</button>
   <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
@@ -454,7 +457,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.1.11 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.1.12 · first to 121</div>
   <div id="openErr"></div>
   <div class="home-name">
     <label for="startName">Your name</label>
@@ -2941,7 +2944,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.1.11';
+const APP_VERSION = 'v1.1.12';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -3101,6 +3104,7 @@ function netDiagText() {
 }
 function refreshNetStatus() {
   if (mode !== 'online') return;
+  if (!opponentAwaySince) { opponentLeftExplicit = false; awayNoticeDismissed = false; awaySeatSet = {}; }
   const n = updateMqttConnected();
   const queued = Object.keys(pendingActions).length;
   if (!isHost && queued && (!n || !guestSynced)) {
@@ -3111,7 +3115,7 @@ function refreshNetStatus() {
   }
   if (opponentAwaySince && state && state.phase !== 'waiting') {
     const who = isHost ? 'A player away' : 'Host away';
-    setNet(who + ' — game saved, waiting for them to return (' +
+    setNet(who + ' — game saved. Keep playing your moves; it syncs when they return (' +
       elapsedText(opponentAwaySince) + ')' +
       (n ? '' : ' · reconnecting…') + ' (' + relayCountText() + ')',
       n ? '' : 'off', !n, 'conn');
@@ -3242,9 +3246,11 @@ function startHeartbeat(seq) {
       const humanGuests = pSeats().filter(x => x !== 0 && state.seatKinds[x] === 'human');
       const away = humanGuests.filter(x => seatLastSeen[x] && now - seatLastSeen[x] > 45000);
       guestConnected = humanGuests.some(x => seatLastSeen[x] && now - seatLastSeen[x] <= 45000);
-      if (away.length && state.phase !== 'waiting')
+      if (away.length && state.phase !== 'waiting') {
+        away.forEach(x => { awaySeatSet[x] = true; });
         markOpponentAway(Math.min.apply(null, away.map(x => seatLastSeen[x])));
-      else if (!away.length && opponentAwaySince) { opponentAwaySince = 0; refreshNetStatus(); }
+        renderNet();
+      } else if (!away.length && opponentAwaySince) { clearOpponentAway(); refreshNetStatus(); renderNet(); }
     }
     if (!isHost && guestSynced && lastHostMsgAt && now - lastHostMsgAt > 45000) {
       guestAcked = false; guestSynced = false; guestConnected = false;
@@ -3280,7 +3286,7 @@ function destroyTransport(clearPresence) {
       const finish = () => { if (!ended) { ended = true; try { c.end(true); } catch(err){} } };
       try {
         c.publish(isHost ? t.hostPresence : guestPresenceTopic(guestId),
-          JSON.stringify(payloadBase({type:'presence', online:false,
+          JSON.stringify(payloadBase({type:'presence', online:false, left:true,
             name: myName || '', guestId: isHost ? '' : guestId})),
           {qos: 1, retain: true}, finish);
       } catch(err) { finish(); }
@@ -3498,7 +3504,7 @@ function markGuestSeen(seat, msg) {
   if (seat === null || seat === undefined || seat < 1) return;
   lastGuestMsgAt = Date.now();
   seatLastSeen[seat] = Date.now();
-  opponentAwaySince = 0;
+  clearOpponentAway(seat);
   if (msg) noteOpponentVersion(msg.ver);
   guestConnected = true;
   if (msg && msg.name) applyNameToState(seat, msg.name);
@@ -3557,7 +3563,7 @@ function onHostMessage(topic, msg, seq) {
       }
     } else if (seat !== undefined && state && state.phase !== 'waiting') {
       seatLastSeen[seat] = typeof msg.ts === 'number' ? msg.ts : Date.now() - 46000;
-      markOpponentAway(seatLastSeen[seat]);
+      markOpponentAway(seatLastSeen[seat], !!msg.left, seat);
       render();
     }
     return;
@@ -3783,7 +3789,8 @@ function onGuestMessage(topic, msg, seq) {
       refreshNetStatus();
     } else if (guestStateReceived && state && state.phase !== 'waiting') {
       guestAcked = false; guestSynced = false; guestConnected = false;
-      markOpponentAway(typeof msg.ts === 'number' ? msg.ts : Date.now());
+      markOpponentAway(typeof msg.ts === 'number' ? msg.ts : Date.now(), !!msg.left, 0);
+      render();
       scheduleHello(seq);
     }
     return;
@@ -3895,6 +3902,15 @@ function publishAction(id) {
       seat: mySeat, name: myName || 'Friend'}), {});
 }
 function sendGuestAction(action) {
+  // Same move already queued (e.g. double-tap while host is away):
+  // never queue it twice.
+  const dup = Object.keys(pendingActions).some(id => {
+    const a = pendingActions[id].action || {};
+    return a.kind === action.kind &&
+      (action.kind !== 'count' || a.step === action.step) &&
+      (action.kind !== 'ready' || a.hand === action.hand);
+  });
+  if (dup) { if (state) { state.detail = 'Already saved — it will sync when your friend returns.'; render(); } return; }
   const id = newMsgId();
   const entry = {action: action, timer: null, queuedAt: Date.now(),
     seq: ++actionQueueSeq};
@@ -3902,7 +3918,11 @@ function sendGuestAction(action) {
   persistPendingActions();          // survives refresh/tab-kill/restart
   armPendingAction(id);
   if (mqttConnected && roomToken && guestSynced) publishAction(id);
-  else refreshNetStatus();          // "Offline — move saved…"
+  else {
+    // Host away: advance my side of the board now, sync on return.
+    if (applyGuestLocalAction(action)) { selected.clear(); render(); }
+    refreshNetStatus();             // "Offline — move saved…"
+  }
 }
 /* ---------- stability: version skew, away, offline queue, wake ---------- */
 function versionParts(v) {
@@ -3932,9 +3952,30 @@ function elapsedText(since) {
   return hr < 24 ? hr + 'h ' + (min % 60) + 'm'
                  : Math.floor(hr / 24) + 'd ' + (hr % 24) + 'h';
 }
-function markOpponentAway(since) {
-  if (!opponentAwaySince) opponentAwaySince = since || Date.now();
+function markOpponentAway(since, explicit, seat) {
+  const fresh = !opponentAwaySince;
+  if (fresh) { opponentAwaySince = since || Date.now(); awayNoticeDismissed = false; }
+  if (explicit) opponentLeftExplicit = true;
+  if (typeof seat === 'number') awaySeatSet[seat] = true;
+  else if (!isHost) awaySeatSet[0] = true;
   refreshNetStatus();               // non-blocking banner, board stays up
+  if (fresh && state && state.phase !== 'waiting' && typeof showToast === 'function') {
+    const who = awayNames().join(', ') || 'Your friend';
+    showToast('👋 ' + who + (opponentLeftExplicit ? ' left' : ' disconnected') +
+      ' — you can keep playing your moves.');
+    if (typeof render === 'function') render();
+  }
+}
+function clearOpponentAway(seat) {
+  if (typeof seat === 'number') delete awaySeatSet[seat];
+  if (isHost && Object.keys(awaySeatSet).length) { refreshNetStatus(); return; }
+  const backName = state && typeof seat === 'number' ? state.names[seat] : '';
+  if (opponentAwaySince && state && state.phase !== 'waiting' &&
+      typeof showToast === 'function')
+    showToast('✅ ' + (backName || awayNames().join(', ') || 'Your friend') +
+      ' is back — game on!');
+  opponentAwaySince = 0; opponentLeftExplicit = false;
+  awayNoticeDismissed = false; awaySeatSet = {};
 }
 function persistPendingActions() {
   try {
@@ -4245,6 +4286,189 @@ function saveRenameFromUI() {
     if (e.key === 'Escape' && renameOpen) closeRenameModal();
   });
 })();
+
+/* ---------- presence: opponent left / disconnected ----------
+   Gregory's rule: tell the player, never block them. They keep
+   playing every move that only needs them; the game only pauses
+   when progress truly needs the missing player. */
+let opponentLeftExplicit = false;
+let awayNoticeDismissed = false;
+let awaySeatSet = {};            // seat -> true (host: guests; guest: seat 0)
+function awaySeats() {
+  if (!state) return [];
+  if (!isHost) return opponentAwaySince ? [0] : [];
+  return Object.keys(awaySeatSet).map(Number)
+    .filter(p => pSeats().indexOf(p) >= 0 && (p => state.seatKinds && state.seatKinds[p] === 'human')(p));
+}
+function awayNames() {
+  return awaySeats().map(p => state.names[p] || 'Your friend');
+}
+function soloMoveAvailable() {
+  if (!state || mode !== 'online') return false;
+  const me = viewer();
+  if (state.phase === 'discard') return !state.discardsDone[me];
+  if (state.phase === 'pegging') return state.peg.turn === me;
+  if (state.phase === 'counting') {
+    if (state.countStep < countSteps()) {
+      const step = C.countingOrder(state)[state.countStep];
+      // Own hand (or a crib whose cards are visible) can count now.
+      if (step.cards.length === 4 && step.cards.every(c => c !== null && c !== undefined) &&
+          (!(state.options && state.options.muggins) || step.player === me))
+        return true;
+      return false;
+    }
+    return !(state.ready && state.ready[me]);
+  }
+  return false;
+}
+function awayNeedsOpponent() {
+  if (!opponentAwaySince || !state) return false;
+  if (state.phase === 'waiting' || state.phase === 'gameover') return true;
+  return !soloMoveAvailable();
+}
+function awayNoticeHTML() {
+  if (mode !== 'online' || !opponentAwaySince || !state ||
+      state.phase === 'waiting' || awayNoticeDismissed) return '';
+  const who = awayNames().join(', ') || (isHost ? 'Your friend' : (state.names[0] || 'Host'));
+  const verb = opponentLeftExplicit ? 'left the game' : 'disconnected';
+  const needs = awayNeedsOpponent();
+  const body = needs
+    ? 'The game is saved right here — it will pick up the moment they return. You can look over the board, history and chat meanwhile.'
+    : 'You can keep going — make your move and it will sync when they return.';
+  return '<div class="awaynotice" role="status"><b>👋 ' + esc(who) + ' ' + verb +
+    '</b> (' + elapsedText(opponentAwaySince) + ' ago)<br>' + body +
+    '<div class="awaybtns">' +
+    '<button class="btn small" id="awayWaitBtn" type="button">' +
+      (needs ? '⏳ Wait for them' : '▶ Keep playing') + '</button>' +
+    '<button class="btn ghost small" id="awayInviteBtn" type="button">↗ Invite someone</button>' +
+    (isHost && awaySeats().length
+      ? '<button class="btn ghost small" id="awayComputerBtn" type="button">🤖 Computer takes their seat</button>' : '') + +
+    '<button class="btn ghost small" id="awayLeaveBtn" type="button">Leave game</button>' +
+    '</div></div>';
+}
+function wireAwayNotice() {
+  const w = $('awayWaitBtn');
+  if (w) w.addEventListener('click', () => { awayNoticeDismissed = true; renderNet(); });
+  const i = $('awayInviteBtn');
+  if (i) i.addEventListener('click', shareRoom);
+  const l = $('awayLeaveBtn');
+  if (l) l.addEventListener('click', leaveGame);
+  const c = $('awayComputerBtn');
+  if (c) c.addEventListener('click', computerTakeoverAwaySeats);
+}
+
+/* Host: hand an away player's seat to a computer so the game keeps
+   moving. If they return, assignSeat lets them take the computer
+   seat back (their saved room link still works). */
+function computerTakeoverAwaySeats() {
+  if (!isHost || !state) return;
+  const seats = awaySeats();
+  if (!seats.length) return;
+  seats.forEach(p => {
+    state.seatKinds[p] = 'computer';
+    Object.keys(seatMap).forEach(gid => { if (seatMap[gid] === p) delete seatMap[gid]; });
+    delete seatLastSeen[p];
+  });
+  seatComputer = true;
+  const names = seats.map(p => state.names[p]).join(', ');
+  clearOpponentAway();
+  state.detail = '🤖 A computer took over for ' + names +
+    '. If they come back, their invite link takes the seat back.';
+  broadcast(); render(); scheduleAI(); refreshNetStatus();
+}
+
+/* Guest solo play while the host is away: apply my own move to the
+   local (hidden-card) state so the board advances, and queue the
+   same action for the host — host state overwrites on return, and
+   action ids dedupe, so nothing double-applies. Moves that need
+   hidden cards are never guessed. */
+function applyGuestLocalAction(action) {
+  if (!state || !action) return false;
+  const me = viewer();
+  try {
+    if (action.kind === 'discard' && state.phase === 'discard' &&
+        !state.discardsDone[me] && Array.isArray(action.cards) &&
+        action.cards.every(c => state.hands[me].includes(c))) {
+      state.kept[me] = state.hands[me].filter(c => !action.cards.includes(c));
+      state.pegHands[me] = state.kept[me].slice();
+      state.crib = state.crib.concat(action.cards);
+      state.discardsDone[me] = true;
+      const waiting = pSeats().filter(p => !state.discardsDone[p]);
+      state.message = 'You threw to the crib';
+      state.detail = waiting.length
+        ? 'Waiting for ' + waiting.map(p => state.names[p]).join(', ') +
+          ' to throw — your throw is saved and will sync.'
+        : 'Everyone has thrown — the starter is cut when your friend returns.';
+      return true;
+    }
+    if (action.kind === 'peg' && state.phase === 'pegging' &&
+        state.peg.turn === me && state.pegHands[me].includes(action.card) &&
+        state.peg.count + C.valueOf(action.card) <= 31) {
+      state.pegHands[me] = state.pegHands[me].filter(c => c !== action.card);
+      const res = C.peggingPoints(state.peg.pile.map(p => p.card), action.card);
+      state.peg.pile.push({player: me, card: action.card});
+      state.peg.count = res.count;
+      state.peg.lastPlayer = me;
+      let pts = res.pts; const why = res.why.slice();
+      const allOut = pSeats().every(p => state.pegHands[p].length === 0);
+      if (allOut && res.count !== 31) { pts += 1; why.push('Last card'); }
+      if (pts) {
+        const idx = (pCount() === 4 ? me % 2 : me);
+        state.scores[idx] = (state.scores[idx] || 0) + pts;
+      }
+      state.message = 'You play ' + C.cardName(action.card) + ' — count ' + res.count +
+        (pts ? ' · +' + pts + ' (' + why.join(', ') + ')' : '');
+      if ((pCount() === 4 ? me % 2 : me) >= 0 && state.scores[(pCount() === 4 ? me % 2 : me)] >= 121) {
+        state.winner = me; state.phase = 'gameover';
+        state.detail = 'That pegs you out — confirmed when your friend returns.';
+      } else if (allOut) {
+        state.phase = 'counting'; state.countStep = 0;
+        state.detail = 'Pegging done — count your hand when it comes up.';
+      } else if (res.count === 31) {
+        state.peg.count = 0; state.peg.pile = [];
+        const nxt = (() => { const n = pCount(); for (let k = 1; k <= n; k++) { const p = (me + k) % n; if (state.pegHands[p].length) return p; } return me; })();
+        state.peg.turn = nxt;
+        state.detail = 'New count — ' + state.names[nxt] + ' leads.';
+      } else {
+        // Next seat with cards: if they cannot play ("go") the host
+        // resolves that on return — never guess hidden cards.
+        const nxt = (() => { const n = pCount(); for (let k = 1; k <= n; k++) { const p = (me + k) % n; if (state.pegHands[p].length) return p; } return me; })();
+        state.peg.turn = nxt;
+        state.detail = nxt === me ? 'Your turn again.'
+          : 'Waiting for ' + state.names[nxt] + ' — your card is saved and will sync.';
+      }
+      return true;
+    }
+    if (action.kind === 'count' && state.phase === 'counting' &&
+        state.countStep < countSteps()) {
+      const step = C.countingOrder(state)[state.countStep];
+      if (step.cards.length === 4 && step.cards.every(c => c !== null && c !== undefined) &&
+          (!(state.options && state.options.muggins) || step.player === me)) {
+        const res = C.applyAction(state, me, action);
+        if (res.ok) {
+          state.detail = (state.detail ? state.detail + ' ' : '') +
+            'Saved — syncs when your friend returns.';
+          return true;
+        }
+      }
+      state.detail = 'Count queued — it scores as soon as your friend returns.';
+      return true;   // queued only; board stays, no guessing
+    }
+    if (action.kind === 'ready' && state.phase === 'counting' &&
+        state.countStep >= countSteps()) {
+      if (!Array.isArray(state.ready)) state.ready = pSeats().map(() => false);
+      state.ready[me] = true;
+      state.detail = 'You are ready — the next hand deals when everyone is back and ready.';
+      return true;
+    }
+    if (action.kind === 'rematch' && state.phase === 'gameover') {
+      state.detail = 'Rematch asked — it deals when your friend returns.';
+      return true;
+    }
+  } catch(e) { return false; }
+  return false;
+}
+
 function renderNet() {
   if (mode !== 'online') { $('netbar').innerHTML = ''; return; }
   const pending = isHost && !hostReady;
@@ -4256,7 +4480,8 @@ function renderNet() {
     '<button class="btn ghost small" id="renameBtn" type="button" title="Change your name">✏️ Name</button>' +
     '<button class="btn ghost small" id="netDiagBtn" type="button" title="Connection details">ⓘ</button></div>' +
     (versionNotice ? '<div class="netdiag">⚠️ ' + esc(versionNotice) + '</div>' : '') +
-    (diagExpanded ? '<div class="netdiag" id="netDiag">' + esc(netDiagText()) + '</div>' : '');
+    (diagExpanded ? '<div class="netdiag" id="netDiag">' + esc(netDiagText()) + '</div>' : '') +
+    awayNoticeHTML();
   const b = $('shareRoom');
   if (b) b.addEventListener('click', shareRoom);
   const r = $('netRetry');
@@ -4265,6 +4490,7 @@ function renderNet() {
   if (d) d.addEventListener('click', () => { diagExpanded = !diagExpanded; renderNet(); });
   const rnb = $('renameBtn');
   if (rnb) rnb.addEventListener('click', openRenameModal);
+  wireAwayNotice();
 }
 async function shareRoom() {
   if (isHost && !hostReady) { setNet('Creating room… wait for "Room ready ✓" before sharing.'); return; }
@@ -5566,7 +5792,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.1.11 -->
+<!-- Support & Feedback v1.1.12 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -5610,7 +5836,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='Crib Clash', VER='v1.1.11', cat='Bug';
+ var APP='Crib Clash', VER='v1.1.12', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
