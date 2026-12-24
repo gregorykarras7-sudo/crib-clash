@@ -439,7 +439,8 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 </header>
 <div id="gameMenu" class="hidden">
   <div class="gm-row">
-    <button class="btn ghost small" id="musicBtn" type="button" aria-label="Background music: Calm Piano. Tap to change style" title="Background music — tap to cycle: Calm Piano, Cabin Guitar, Night Jazz, Off">✓ 🎵 Music: Piano</button>
+    <button class="btn ghost small" id="musicBtn" type="button" aria-pressed="true" aria-label="Music is ON — tap to turn music off" title="Music is ON — tap to turn music off">✓ 🎵 Music: ON</button>
+    <button class="btn ghost small" id="musicTrackBtn" type="button" aria-label="Switch track (now: Calm Piano) — cycles tracks only, never turns music off" title="Switch track — cycles tracks only, never turns music off">⏭ Switch track: 🎹 Calm Piano</button>
     <button class="btn ghost small" id="soundBtn" type="button" aria-pressed="true" title="Sound is ON — tap to turn off">✓ 🔊 Sound: ON</button>
     <button class="btn ghost small" id="vibrateBtn" type="button" aria-pressed="true" title="Vibrate is ON — tap to turn off">✓ 📳 Vibrate: ON</button>
     <button class="btn ghost small" id="shareBtn" type="button">↗ Share</button>
@@ -521,7 +522,8 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
     <h3>⚙️ Settings</h3>
     <label class="settings-row"><input type="checkbox" id="openSoundToggle"> 🔊 Sound <span class="pref-state on" id="openSoundState">✓ ON</span></label>
     <p style="margin:12px 0 4px;font-weight:800">🎵 Background music</p>
-    <label class="settings-row"><input type="radio" name="musicStyle" value="off"> 🔇 Off</label>
+    <label class="settings-row"><input type="checkbox" id="openMusicToggle"> 🎵 Music <span class="pref-state on" id="openMusicState">✓ ON</span></label>
+    <p style="margin:8px 0 4px;font-weight:800">⏭ Track (switching never turns music off)</p>
     <label class="settings-row"><input type="radio" name="musicStyle" value="piano"> 🎹 Calm Piano</label>
     <label class="settings-row"><input type="radio" name="musicStyle" value="cabin"> 🎸 Cabin Guitar</label>
     <label class="settings-row"><input type="radio" name="musicStyle" value="jazz"> 🎷 Night Jazz</label>
@@ -580,7 +582,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
   <div class="actions" id="actions"></div>
   <div class="wins" id="wins"></div>
 </section>
-<footer>Free to play · no account · online games connect through a relay — no account needed<div class="foot-ver" id="footVer">v1.3.5</div></footer>
+<footer>Free to play · no account · online games connect through a relay — no account needed<div class="foot-ver" id="footVer">v1.3.6</div></footer>
 </div>
 <div id="overlay"></div>
 <div id="toast" class="toast hidden" role="status"></div>
@@ -715,7 +717,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
         <div class="welcome-card"><b>◀ Counting back</b> — counting too fast? Tap Back to review the last hand on your phone only. It never changes the score or your opponent's screen.</div>
         <div class="welcome-card"><b>✓ Ready for next deal</b> — after counting, tap Ready. You can see who's ready and who's still counting; the next hand deals when everyone is.</div>
         <div class="welcome-card"><b>💬 Chat</b> — tap the chat bubble in online and computer games. Quick emotes or type a message; it stays with the saved game.</div>
-        <div class="welcome-card"><b>🎵 Music</b> — in the ☰ Menu, tap the music button to cycle Calm Piano, Cabin Guitar, Night Jazz, or Off.</div>
+        <div class="welcome-card"><b>🎵 Music</b> — in the ☰ Menu, 🎵 Music: ON/OFF is the master switch. ⏭ Switch track cycles Calm Piano, Cabin Guitar and Night Jazz only — it never turns music off.</div>
         <div class="welcome-card"><b>📜 History</b> — every hand: what was dealt, thrown, pegged, and counted, with the score after each hand.</div>
         <div class="welcome-card"><b>🏆 Stats</b> — wins, skunks, best hand, and your record against each opponent.</div>
         <div class="welcome-card"><b>⚙️ Settings</b> — sound, vibration on your turn, music style, computer pace, and Muggins (claim your own count or lose the points you miss).</div>
@@ -1469,12 +1471,19 @@ function syncPaceUI() {
 try {
   const storedPrefs = JSON.parse(localStorage.getItem('cribclash_prefs_v1') || '{}');
   Object.assign(prefs, storedPrefs);
-  // Migrate the old on/off music toggle to a style choice: only a
-  // stored style counts — the default above must not mask music:false.
-  if (['off','piano','cabin','jazz'].indexOf(storedPrefs.musicStyle) < 0)
-    prefs.musicStyle = storedPrefs.music === false ? 'off' : 'piano';
+  // Music on/off (prefs.music, master) and track (prefs.musicStyle)
+  // are separate. Migrate old saved value where musicStyle 'off'
+  // meant master OFF (track forgotten -> default 'piano'); a stored
+  // track + music:false is the new format (off, track preserved).
+  if (['piano','cabin','jazz'].indexOf(storedPrefs.musicStyle) >= 0) {
+    prefs.musicStyle = storedPrefs.musicStyle;
+    prefs.music = storedPrefs.music !== false;
+  } else if (storedPrefs.musicStyle === 'off') {
+    prefs.musicStyle = 'piano'; prefs.music = false;
+  } else {
+    prefs.musicStyle = 'piano'; prefs.music = storedPrefs.music !== false;
+  }
 } catch(e) {}
-prefs.music = prefs.musicStyle !== 'off';
 chosenCount = [2,3,4].indexOf(prefs.playerCount) >= 0 ? prefs.playerCount : 2;
 function savePrefs() { try { localStorage.setItem('cribclash_prefs_v1', JSON.stringify(prefs)); } catch(e) {} }
 let audioCtx = null, audioUnlocked = false;
@@ -1517,18 +1526,18 @@ function buzz() {
   } catch(e) {}
   return false;
 }
-/* Calm generative background music — three styles, pure WebAudio,
+/* Calm generative background music — three tracks, pure WebAudio,
    no files. Starts only after a user tap (autoplay rules), low
-   volume, pauses when the tab is hidden. 🎵 header button cycles
-   Calm Piano → Cabin Guitar → Night Jazz → Off; Settings has the
-   same choice as a radio list. Choice persisted in prefs. */
+   volume, pauses when the tab is hidden. 🎵 Music: ON/OFF is the
+   MASTER toggle; ⏭ Switch track cycles Calm Piano → Cabin Guitar →
+   Night Jazz (wraps, never Off). Settings mirrors both. On/off and
+   track persisted separately in prefs (music / musicStyle). */
 let musicTimer = null, musicStep = 0, musicGain = null, musicStarted = false;
-const MUSIC_STYLE_ORDER = ['piano', 'cabin', 'jazz', 'off'];
+const MUSIC_STYLE_ORDER = ['piano', 'cabin', 'jazz']; // tracks only — no 'off'
 const MUSIC_STYLE_LABELS = {
-  off:   {btn:'✕ 🔇 Music: OFF', name:'Off'},
-  piano: {btn:'✓ 🎵 Music: Piano', name:'Calm Piano'},
-  cabin: {btn:'✓ 🎸 Music: Cabin', name:'Cabin Guitar'},
-  jazz:  {btn:'✓ 🎷 Music: Jazz', name:'Night Jazz'}
+  piano: {btn:'⏭ Switch track: 🎹 Calm Piano', name:'Calm Piano'},
+  cabin: {btn:'⏭ Switch track: 🎸 Cabin Guitar', name:'Cabin Guitar'},
+  jazz:  {btn:'⏭ Switch track: 🎷 Night Jazz', name:'Night Jazz'}
 };
 const MUSIC_STYLES = {
   // Soft piano-ish notes over Cmaj7 – Am7 – Fmaj7 – G6.
@@ -1567,7 +1576,7 @@ const MUSIC_STYLES = {
   }
 };
 function musicStyle() {
-  return MUSIC_STYLES[prefs.musicStyle] ? prefs.musicStyle : 'off';
+  return MUSIC_STYLES[prefs.musicStyle] ? prefs.musicStyle : 'piano';
 }
 function musicNote(freq, t, dur, vol, opts) {
   if (!audioCtx || !musicGain) return; vol = Math.min(0.5, vol * 2.6);
@@ -1604,7 +1613,7 @@ function musicBrush(t, vol) {
 }
 function musicTick() {
   const style = musicStyle();
-  if (style === 'off' || !audioCtx || document.hidden) return;
+  if (!prefs.music || !audioCtx || document.hidden) return;
   const cfg = MUSIC_STYLES[style];
   const bar = Math.floor(musicStep / 16) % cfg.chords.length;
   const chord = cfg.chords[bar];
@@ -1643,7 +1652,7 @@ function musicIntervalMs() {
   return cfg ? cfg.interval : 460;
 }
 function startMusic() {
-  if (musicStyle() === 'off' || musicStarted) { syncMusicUI(); return; }
+  if (!prefs.music || musicStarted) { syncMusicUI(); return; }
   unlockAudio();
   if (!audioCtx) { syncMusicUI(); return; }
   try {
@@ -1666,40 +1675,53 @@ function stopMusic() {
   syncMusicUI();
 }
 function syncMusicUI() {
-  const style = MUSIC_STYLE_LABELS[prefs.musicStyle] ? prefs.musicStyle : 'off';
-  const b = $('musicBtn');
+  const style = musicStyle();
+  const b = $('musicBtn'); // MASTER on/off
   if (b) {
-    b.textContent = MUSIC_STYLE_LABELS[style].btn;
-    b.classList.toggle('toggle-on', style !== 'off');
-    b.classList.toggle('toggle-off', style === 'off');
-    b.setAttribute('aria-pressed', style !== 'off' ? 'true' : 'false');
-    b.setAttribute('aria-label', 'Background music: ' + MUSIC_STYLE_LABELS[style].name + '. Tap to change style');
-    b.title = 'Background music: ' + MUSIC_STYLE_LABELS[style].name +
-      ' — tap to cycle Calm Piano, Cabin Guitar, Night Jazz, Off';
+    b.textContent = prefs.music ? '✓ 🎵 Music: ON' : '✕ 🔇 Music: OFF';
+    b.classList.toggle('toggle-on', !!prefs.music);
+    b.classList.toggle('toggle-off', !prefs.music);
+    b.setAttribute('aria-pressed', prefs.music ? 'true' : 'false');
+    b.setAttribute('aria-label', 'Music is ' + (prefs.music ? 'ON — tap to turn music off' : 'OFF — tap to turn music on') + ' (track: ' + MUSIC_STYLE_LABELS[style].name + ')');
+    b.title = b.getAttribute('aria-label');
   }
+  const tb = $('musicTrackBtn'); // track switch only
+  if (tb) {
+    tb.textContent = MUSIC_STYLE_LABELS[style].btn;
+    tb.setAttribute('aria-label', 'Switch track (now: ' + MUSIC_STYLE_LABELS[style].name + ') — cycles tracks only, never turns music off');
+    tb.title = tb.getAttribute('aria-label');
+  }
+  const om = $('openMusicToggle');
+  if (om) om.checked = !!prefs.music;
+  const os = $('openMusicState');
+  if (os) { os.textContent = prefs.music ? '✓ ON' : '✕ OFF'; os.className = 'pref-state ' + (prefs.music ? 'on' : 'off'); }
   document.querySelectorAll('input[name="musicStyle"]').forEach(el => {
     el.checked = el.value === style;
   });
 }
-function setMusicStyle(style) {
-  if (!MUSIC_STYLE_LABELS[style]) style = 'off';
+function setMusicStyle(style) { // switch track only — never changes on/off
+  if (!MUSIC_STYLE_LABELS[style]) style = 'piano';
   prefs.musicStyle = style;
-  prefs.music = style !== 'off';
   savePrefs();
   stopMusic();
   musicStep = 0;
-  if (style !== 'off') startMusic();
+  if (prefs.music) startMusic();
   syncMusicUI();
 }
-function cycleMusic() {
-  const cur = MUSIC_STYLE_LABELS[prefs.musicStyle] ? prefs.musicStyle : 'off';
-  const next = MUSIC_STYLE_ORDER[(MUSIC_STYLE_ORDER.indexOf(cur) + 1) % MUSIC_STYLE_ORDER.length];
+function cycleMusic() { // ⏭ wraps through tracks only, no Off
+  const next = MUSIC_STYLE_ORDER[(MUSIC_STYLE_ORDER.indexOf(musicStyle()) + 1) % MUSIC_STYLE_ORDER.length];
   setMusicStyle(next);
 }
-function setMusic(on) { setMusicStyle(on ? 'piano' : 'off'); }
+function setMusic(on) { // MASTER toggle — track choice preserved
+  prefs.music = !!on;
+  savePrefs();
+  if (prefs.music) startMusic(); else stopMusic();
+  syncMusicUI();
+}
+function toggleMusic() { setMusic(!prefs.music); }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { clearInterval(musicTimer); musicTimer = null; }
-  else if (musicStyle() !== 'off' && musicStarted && !musicTimer) {
+  else if (prefs.music && musicStarted && !musicTimer) {
     musicTick();
     musicTimer = setInterval(musicTick, musicIntervalMs());
   }
@@ -2989,7 +3011,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.3.5';
+const APP_VERSION = 'v1.3.6';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5647,12 +5669,16 @@ document.querySelectorAll('[data-count]').forEach(el => {
 });
 syncCountPicker();
 const musicBtnEl = $('musicBtn');
-if (musicBtnEl) musicBtnEl.addEventListener('click', cycleMusic);
+if (musicBtnEl) musicBtnEl.addEventListener('click', toggleMusic);
+const musicTrackBtnEl = $('musicTrackBtn');
+if (musicTrackBtnEl) musicTrackBtnEl.addEventListener('click', cycleMusic);
+const openMusicToggleEl = $('openMusicToggle');
+if (openMusicToggleEl) openMusicToggleEl.addEventListener('change', e => setMusic(e.target.checked));
 document.querySelectorAll('input[name="musicStyle"]').forEach(el => {
   el.addEventListener('change', e => { if (e.target.checked) setMusicStyle(e.target.value); });
 });
 // Music starts on first tap anywhere (autoplay rules), if enabled.
-document.addEventListener('pointerdown', () => { if (musicStyle() !== 'off') startMusic(); });
+document.addEventListener('pointerdown', () => { if (prefs.music) startMusic(); });
 syncMusicUI();
 loadMqttLibrary();
 
@@ -5867,7 +5893,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.3.5 -->
+<!-- Support & Feedback v1.3.6 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -5911,7 +5937,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='Crib Clash', VER='v1.3.5', cat='Bug';
+ var APP='Crib Clash', VER='v1.3.6', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
