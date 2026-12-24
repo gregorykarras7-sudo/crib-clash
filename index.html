@@ -579,7 +579,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
   <div class="actions" id="actions"></div>
   <div class="wins" id="wins"></div>
 </section>
-<footer>Free to play · no account · online games connect through a relay — no account needed<div class="foot-ver" id="footVer">v1.1.19</div></footer>
+<footer>Free to play · no account · online games connect through a relay — no account needed<div class="foot-ver" id="footVer">v1.1.20</div></footer>
 </div>
 <div id="overlay"></div>
 <div id="toast" class="toast hidden" role="status"></div>
@@ -2988,7 +2988,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.1.19';
+const APP_VERSION = 'v1.1.20';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5868,7 +5868,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.1.19 -->
+<!-- Support & Feedback v1.1.20 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -5912,7 +5912,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='Crib Clash', VER='v1.1.19', cat='Bug';
+ var APP='Crib Clash', VER='v1.1.20', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
@@ -5960,7 +5960,7 @@ if ('serviceWorker' in navigator) {
     if(!raw) return;
     var key='crib-clash_src_first_touch';
     try{ if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({src:raw,ts:Date.now()})); }catch(e){}
-    var path='/src/crib-clash/'+raw, tries=0;
+    var path='/src/cribclash/'+raw, tries=0;
     (function send(){
       if(window.goatcounter&&typeof window.goatcounter.count==='function'){
         window.goatcounter.count({path:path,title:'Source tag'});
@@ -5973,6 +5973,7 @@ if ('serviceWorker' in navigator) {
   }catch(e){}
 })();
 </script>
+<script>window.goatcounter={path:'/cribclash/'};</script>
 <script data-goatcounter="https://cribclash.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
