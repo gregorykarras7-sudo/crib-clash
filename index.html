@@ -429,7 +429,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
-  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.13 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.14 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="historyBtn" type="button">📜 History</button>
   <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
@@ -464,7 +464,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.1.13 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.1.14 · first to 121</div>
   <div id="openErr"></div>
   <div class="home-name">
     <label for="startName">Your name</label>
@@ -2207,14 +2207,32 @@ function persistSession() {
       mySeat: mySeat, guestId: guestId || '', seatMap: seatMap || {},
       chat: chatRecord()
     };
-    localStorage.setItem(SESSION_KEY, JSON.stringify(rec));
     upsertSavedGame(rec);   // starting a new game never overwrites others
+    if (state.phase === 'gameover') {
+      // Finished: keep it in Saved games for review/rematch, but clear
+      // the active flag so a refresh lands home instead of trapping the
+      // player back in a finished game. A rematch re-persists as active.
+      clearSavedSession();
+    } else {
+      // Active session (online, vs Computer, or Pass & Play): a refresh
+      // or tab-kill auto-restores this game screen on boot. Explicit
+      // Leave clears it; the Saved-games list entry remains.
+      localStorage.setItem(SESSION_KEY, JSON.stringify(rec));
+    }
     if (mode === 'online') saveLastRoom();
   } catch(e) {}
 }
 function clearSavedSession() {
   try { localStorage.removeItem(SESSION_KEY); } catch(e) {}
 }
+/* Belt-and-braces flush: render() already persists on every state
+   change, but a refresh/tab-kill between renders must not lose the
+   active local (or online) game. No-op after Leave (mode is null)
+   and on the home screen; a finished game stays cleared. */
+window.addEventListener('pagehide', () => { try { persistSession(); } catch(e) {} });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { try { persistSession(); } catch(e) {} }
+});
 function validSavedState(st) { return repairSavedState(st); }
 function loadSavedSession() {
   let raw = null;
@@ -2967,7 +2985,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.1.13';
+const APP_VERSION = 'v1.1.14';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5468,9 +5486,11 @@ $('shareBtn').addEventListener('click', () => {
   shareApp();
 });
 
-/* session-restore:start — refresh mid-online-game auto-rejoins the
-   room (active session; Leave clears it). Otherwise the OPEN screen
-   shows first and saved games wait in a list, tap one to resume.
+/* session-restore:start — refresh mid-game auto-restores the active
+   session: online rejoins the room, vs Computer / Pass & Play return
+   straight to the game screen (explicit Leave clears the active flag;
+   the Saved-games list entry remains). With no active session the
+   OPEN screen shows first and saved games wait in a list to resume.
    An explicit ?room= invite for a DIFFERENT room wins over a saved
    session; the same room restores the saved role (host stays host). */
 function restoreSavedSession(saved) {
@@ -5772,22 +5792,35 @@ function maybeShowWelcome(isInviteLanding) {
     maybeShowWelcome(true);
     return;
   }
-  // Refresh-in-game: an active online session (explicit Leave clears
-  // it) auto-rejoins the room instead of dumping the player home.
+  // Refresh-in-game: an active session in ANY mode — online, vs
+  // Computer, or Pass & Play (explicit Leave clears it) — auto-restores
+  // the game screen instead of dumping the player on the main menu.
   // Fresh visits and saved-but-left games still land home first.
-  if (saved && !saved.invalid && saved.mode === 'online') {
+  if (saved && !saved.invalid) {
+    if (saved.state && saved.state.phase === 'gameover') {
+      // Finished before the refresh: don't trap the player back in.
+      // It stays in Saved games for review/rematch; home shows first.
+      clearSavedSession();
+      showOpenScreen();
+      maybeShowWelcome(false);
+      return;
+    }
     if (Date.now() - (saved.savedAt || 0) > LAST_ROOM_TTL_MS) {
       clearSavedSession();
       showOpenScreen();
       const oe2 = $('openErr');
-      if (oe2) oe2.innerHTML = '<div class="err">That room expired after 7 days — start a new game below.</div>';
+      if (oe2) oe2.innerHTML = '<div class="err">' + (saved.mode === 'online'
+        ? 'That room expired after 7 days — start a new game below.'
+        : 'That saved game expired after 7 days — start a new game below.') + '</div>';
       maybeShowWelcome(false);
       return;
     }
     try { restoreSavedSession(saved); return; }
     catch(e) {
       try { showOpenScreen(); } catch(e2) {}
-      showToast('Could not reconnect to your room — it is still saved below, tap to resume.');
+      showToast(saved.mode === 'online'
+        ? 'Could not reconnect to your room — it is still saved below, tap to resume.'
+        : 'Could not restore your game — it is still saved below, tap to resume.');
       return;
     }
   }
@@ -5824,7 +5857,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.1.13 -->
+<!-- Support & Feedback v1.1.14 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -5868,7 +5901,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='Crib Clash', VER='v1.1.13', cat='Bug';
+ var APP='Crib Clash', VER='v1.1.14', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
