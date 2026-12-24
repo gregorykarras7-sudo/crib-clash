@@ -580,7 +580,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
   <div class="actions" id="actions"></div>
   <div class="wins" id="wins"></div>
 </section>
-<footer>Free to play · no account · online games connect through a relay — no account needed<div class="foot-ver" id="footVer">v1.3.4</div></footer>
+<footer>Free to play · no account · online games connect through a relay — no account needed<div class="foot-ver" id="footVer">v1.3.5</div></footer>
 </div>
 <div id="overlay"></div>
 <div id="toast" class="toast hidden" role="status"></div>
@@ -2989,7 +2989,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.3.4';
+const APP_VERSION = 'v1.3.5';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -3484,7 +3484,7 @@ function connectBrokers(seq) {
   clearTimeout(connectTimer);
   connectTimer = setTimeout(() => {
     if (seq !== netSeq || mode !== 'online' || mqttConnected) return;
-    failNet('Could not reach any relay yet — check your internet. Still retrying in the background, or tap Try again.');
+    failNet('Could not reach any relay yet — check your internet. Still retrying in the background, or tap Try again. There might be a relay error — close the current room and start a new room.');
   }, 12000);
 }
 /* Back-compat name: older code/tests called connectBroker(seq, cb). */
@@ -3538,7 +3538,7 @@ async function createOnline(reuseCode) {
                          : 'Connecting…', '', false, 'conn');
   if (!(await loadMqttLibrary())) {
     if (seq !== netSeq) return;
-    failNet('Could not load the online connection library from any source. Check your internet, then tap Try again — Computer and Pass & Play still work.');
+    failNet('Could not load the online connection library from any source. Check your internet, then tap Try again — Computer and Pass & Play still work. There might be a relay error — close the current room and start a new room.');
     return;
   }
   if (seq !== netSeq || mode !== 'online' || !isHost) return;
@@ -3746,7 +3746,7 @@ async function joinOnline(code, preserveState, token, sessionId) {
                          : 'Connecting…', '', false, 'conn');
   if (!(await loadMqttLibrary())) {
     if (seq !== netSeq) return;
-    failNet('Could not load the online connection library from any source. Check your internet, then tap Try again — Computer and Pass & Play still work.');
+    failNet('Could not load the online connection library from any source. Check your internet, then tap Try again — Computer and Pass & Play still work. There might be a relay error — close the current room and start a new room.');
     return;
   }
   if (seq !== netSeq || mode !== 'online' || isHost) return;
@@ -5867,7 +5867,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.3.4 -->
+<!-- Support & Feedback v1.3.5 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -5911,7 +5911,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='Crib Clash', VER='v1.3.4', cat='Bug';
+ var APP='Crib Clash', VER='v1.3.5', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
@@ -5976,5 +5976,57 @@ if ('serviceWorker' in navigator) {
 <script data-goatcounter="https://cribclash.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 
 <nav class="popmash-home-nav popmash-home-nav-bottom" aria-label="PopMash" style="display:flex;justify-content:center;align-items:center;padding:12px 16px;margin:0 auto;box-sizing:border-box"><a id="popmash-home-bottom" class="popmash-home-link" href="https://popmash.pages.dev/?src=cribclash-home" aria-label="PopMash home" title="PopMash home" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;background:linear-gradient(180deg,#ffd95e,#ffb703);color:#231400;font:800 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.7);border:2px solid rgba(255,255,255,.85)">🍿🏠 PopMash Home</a></nav>
+<script id="relay-join-watchdog">
+(function () {
+  var JOIN_RE = /joining room|looking for room|looking up room|waiting for host|connecting to a relay|no relay reachable/i;
+  var FAIL_RE = /could not reach any relay|could not load[^.]*?(relay|connection) library|room not found/i;
+  var joinSince = 0, failSince = 0, banner = null;
+  function showBanner() {
+    if (banner && document.body.contains(banner)) return;
+    banner = document.createElement('div');
+    banner.setAttribute('role', 'alert');
+    banner.style.cssText = 'display:block;margin:0;padding:14px 16px;background:linear-gradient(180deg,#fff3cd,#ffe08a);color:#5c0a0a;border-bottom:4px solid #c0392b;font:600 16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;box-sizing:border-box';
+    var msg = document.createElement('div');
+    msg.textContent = '\u26A0\uFE0F Relay error? This room still has not joined. Close the current room and start a new room, then share the new invite.';
+    banner.appendChild(msg);
+    var row = document.createElement('div');
+    row.style.cssText = 'margin-top:10px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap';
+    var closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = 'Close current room';
+    closeBtn.style.cssText = 'padding:10px 16px;border-radius:999px;border:2px solid #c0392b;background:#c0392b;color:#fff;font:800 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer';
+    closeBtn.addEventListener('click', function () { location.href = location.pathname; });
+    var newBtn = document.createElement('button');
+    newBtn.type = 'button';
+    newBtn.textContent = 'Start a new room';
+    newBtn.style.cssText = 'padding:10px 16px;border-radius:999px;border:2px solid #8a6d00;background:#ffd95e;color:#231400;font:800 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer';
+    newBtn.addEventListener('click', function () { location.href = location.pathname + '#new-room'; });
+    row.appendChild(closeBtn);
+    row.appendChild(newBtn);
+    banner.appendChild(row);
+    document.body.insertBefore(banner, document.body.firstChild);
+  }
+  function hideBanner() {
+    if (banner && banner.parentNode) banner.parentNode.removeChild(banner);
+    banner = null;
+  }
+  function check() {
+    if (!document.body) return;
+    var text = document.body.innerText || '';
+    if (banner && document.body.contains(banner)) {
+      var own = banner.innerText || '';
+      if (own) text = text.replace(own, '');
+    }
+    var now = Date.now();
+    var joining = JOIN_RE.test(text);
+    var failing = FAIL_RE.test(text);
+    if (!joining && !failing) { joinSince = 0; failSince = 0; hideBanner(); return; }
+    if (joining) { if (!joinSince) joinSince = now; } else { joinSince = 0; }
+    if (failing) { if (!failSince) failSince = now; } else { failSince = 0; }
+    if ((joinSince && now - joinSince >= 20000) || (failSince && now - failSince >= 2000)) showBanner();
+  }
+  setInterval(check, 2000);
+})();
+</script>
 </body>
 </html>
