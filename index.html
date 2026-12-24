@@ -36,6 +36,12 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px}
 .btn:active{transform:translateY(2px);box-shadow:none}
 .btn:disabled{opacity:.45;cursor:default}
 .btn.ghost{background:rgba(255,255,255,.12);color:var(--cream);box-shadow:none;border:1px solid var(--line)}
+.btn.toggle-on{background:#15803d!important;color:#fff!important;border:2px solid #86efac!important;box-shadow:0 0 0 2px rgba(34,197,94,.35)!important;font-weight:900}
+.btn.toggle-off{background:rgba(0,0,0,.35)!important;color:rgba(255,255,255,.62)!important;border:2px dashed rgba(255,255,255,.45)!important;box-shadow:none!important;font-weight:800}
+.pref-state{margin-left:auto;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:900;letter-spacing:.5px}
+.pref-state.on{background:#15803d;color:#fff;border:2px solid #86efac}
+.pref-state.off{background:rgba(0,0,0,.35);color:rgba(255,255,255,.65);border:2px dashed rgba(255,255,255,.45)}
+
 .btn.small{padding:9px 13px;font-size:14px}
 .card-panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
 .mode{display:block;width:100%;text-align:left;background:rgba(255,255,255,.09);color:var(--cream);border:1px solid var(--line);padding:16px;margin:10px 0;border-radius:16px}
@@ -423,21 +429,22 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
-  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.12 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.13 · first to 121</div></div>
   <div class="sp"></div>
-  <button class="btn ghost small" id="musicBtn" type="button" aria-label="Background music: Calm Piano. Tap to change style" title="Background music — tap to cycle: Calm Piano, Cabin Guitar, Night Jazz, Off">🎵 Piano</button>
+  <button class="btn ghost small" id="historyBtn" type="button">📜 History</button>
   <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
 </header>
 <div id="gameMenu" class="hidden">
   <div class="gm-row">
-    <button class="btn ghost small" id="historyBtn" type="button">📜 History</button>
-    <button class="btn ghost small" id="soundBtn" type="button" title="Sound on/off">🔊 Sound</button>
-    <button class="btn ghost small" id="vibrateBtn" type="button" title="Vibration on/off">📳 Vibrate</button>
+    <button class="btn ghost small" id="musicBtn" type="button" aria-label="Background music: Calm Piano. Tap to change style" title="Background music — tap to cycle: Calm Piano, Cabin Guitar, Night Jazz, Off">✓ 🎵 Music: Piano</button>
+    <button class="btn ghost small" id="soundBtn" type="button" aria-pressed="true" title="Sound is ON — tap to turn off">✓ 🔊 Sound: ON</button>
+    <button class="btn ghost small" id="vibrateBtn" type="button" aria-pressed="true" title="Vibrate is ON — tap to turn off">✓ 📳 Vibrate: ON</button>
     <button class="btn ghost small" id="shareBtn" type="button">↗ Share</button>
   </div>
   <div class="gm-row" style="margin-top:8px">
     <button class="btn ghost small" id="quitBtn" type="button">← Leave game</button>
     <button class="btn ghost small" type="button" data-support-feedback>💬 Support &amp; Feedback</button>
+    <button class="btn ghost small" id="menuChatBtn" type="button">💬 Chat</button>
     <button class="btn ghost small" id="menuTourBtn" type="button">👋 Replay tour</button>
   </div>
 </div>
@@ -457,7 +464,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.1.12 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.1.13 · first to 121</div>
   <div id="openErr"></div>
   <div class="home-name">
     <label for="startName">Your name</label>
@@ -509,13 +516,13 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
   </div>
   <div id="settingsPanel" class="menu-panel hidden">
     <h3>⚙️ Settings</h3>
-    <label class="settings-row"><input type="checkbox" id="openSoundToggle"> 🔊 Sound</label>
+    <label class="settings-row"><input type="checkbox" id="openSoundToggle"> 🔊 Sound <span class="pref-state on" id="openSoundState">✓ ON</span></label>
     <p style="margin:12px 0 4px;font-weight:800">🎵 Background music</p>
     <label class="settings-row"><input type="radio" name="musicStyle" value="off"> 🔇 Off</label>
     <label class="settings-row"><input type="radio" name="musicStyle" value="piano"> 🎹 Calm Piano</label>
     <label class="settings-row"><input type="radio" name="musicStyle" value="cabin"> 🎸 Cabin Guitar</label>
     <label class="settings-row"><input type="radio" name="musicStyle" value="jazz"> 🎷 Night Jazz</label>
-    <label class="settings-row"><input type="checkbox" id="openVibrateToggle"> 📳 Vibrate on my turn</label>
+    <label class="settings-row"><input type="checkbox" id="openVibrateToggle"> 📳 Vibrate on my turn <span class="pref-state on" id="openVibrateState">✓ ON</span></label>
     <label class="settings-row"><input type="checkbox" id="openMugginsToggle"> 🃏 Muggins (claim your count)</label>
     <p style="margin:12px 0 4px;font-weight:800">🤖 Computer pace</p>
     <div class="pace-row" role="group" aria-label="Computer pace">
@@ -699,12 +706,12 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
       <div class="welcome-cards">
         <div class="welcome-card"><b>🏠 Home screen</b> — your name, player count, and big play buttons. You always land here first; nothing drops you into a room by surprise.</div>
         <div class="welcome-card"><b>💾 Saved games &amp; resume</b> — up to 5 games saved on your phone. Leave mid-game, refresh, or lose signal: your game, score, and chat are waiting. Online rooms can be rejoined for 7 days.</div>
-        <div class="welcome-card"><b>☰ Menu (in game)</b> — History, Sound, Vibrate, Share, and <b>Leave game</b>. Leaving is safe: the game stays saved to resume later.</div>
+        <div class="welcome-card"><b>☰ Menu (in game)</b> — Music, Sound, Vibrate, Share, Chat, and <b>Leave game</b>. History stays up top. Leaving is safe: the game stays saved to resume later.</div>
         <div class="welcome-card"><b>💡 Hint</b> — stuck on a discard or a peg? The hint button suggests a card and explains why. It only uses your cards and what's face-up — never peeks at anyone's hand.</div>
         <div class="welcome-card"><b>◀ Counting back</b> — counting too fast? Tap Back to review the last hand on your phone only. It never changes the score or your opponent's screen.</div>
         <div class="welcome-card"><b>✓ Ready for next deal</b> — after counting, tap Ready. You can see who's ready and who's still counting; the next hand deals when everyone is.</div>
         <div class="welcome-card"><b>💬 Chat</b> — tap the chat bubble in online and computer games. Quick emotes or type a message; it stays with the saved game.</div>
-        <div class="welcome-card"><b>🎵 Music</b> — tap the music button up top to cycle Calm Piano, Cabin Guitar, Night Jazz, or Off.</div>
+        <div class="welcome-card"><b>🎵 Music</b> — in the ☰ Menu, tap the music button to cycle Calm Piano, Cabin Guitar, Night Jazz, or Off.</div>
         <div class="welcome-card"><b>📜 History</b> — every hand: what was dealt, thrown, pegged, and counted, with the score after each hand.</div>
         <div class="welcome-card"><b>🏆 Stats</b> — wins, skunks, best hand, and your record against each opponent.</div>
         <div class="welcome-card"><b>⚙️ Settings</b> — sound, vibration on your turn, music style, computer pace, and Muggins (claim your own count or lose the points you miss).</div>
@@ -1514,10 +1521,10 @@ function buzz() {
 let musicTimer = null, musicStep = 0, musicGain = null, musicStarted = false;
 const MUSIC_STYLE_ORDER = ['piano', 'cabin', 'jazz', 'off'];
 const MUSIC_STYLE_LABELS = {
-  off:   {btn:'🔇 Off',   name:'Off'},
-  piano: {btn:'🎵 Piano', name:'Calm Piano'},
-  cabin: {btn:'🎸 Cabin', name:'Cabin Guitar'},
-  jazz:  {btn:'🎷 Jazz',  name:'Night Jazz'}
+  off:   {btn:'✕ 🔇 Music: OFF', name:'Off'},
+  piano: {btn:'✓ 🎵 Music: Piano', name:'Calm Piano'},
+  cabin: {btn:'✓ 🎸 Music: Cabin', name:'Cabin Guitar'},
+  jazz:  {btn:'✓ 🎷 Music: Jazz', name:'Night Jazz'}
 };
 const MUSIC_STYLES = {
   // Soft piano-ish notes over Cmaj7 – Am7 – Fmaj7 – G6.
@@ -1659,6 +1666,9 @@ function syncMusicUI() {
   const b = $('musicBtn');
   if (b) {
     b.textContent = MUSIC_STYLE_LABELS[style].btn;
+    b.classList.toggle('toggle-on', style !== 'off');
+    b.classList.toggle('toggle-off', style === 'off');
+    b.setAttribute('aria-pressed', style !== 'off' ? 'true' : 'false');
     b.setAttribute('aria-label', 'Background music: ' + MUSIC_STYLE_LABELS[style].name + '. Tap to change style');
     b.title = 'Background music: ' + MUSIC_STYLE_LABELS[style].name +
       ' — tap to cycle Calm Piano, Cabin Guitar, Night Jazz, Off';
@@ -1744,8 +1754,21 @@ function syncPrefUI() {
   if (om) om.checked = !!prefs.muggins;
   syncMusicUI();
   const sb = $('soundBtn'), vb = $('vibrateBtn');
-  if (sb) sb.textContent = prefs.sound ? '🔊 Sound' : '🔇 Sound';
-  if (vb) vb.textContent = prefs.vibrate ? '📳 Vibrate' : '📴 Vibrate';
+  const paintToggle = (btn, on, label, iconOn, iconOff) => {
+    if (!btn) return;
+    btn.textContent = (on ? '✓ ' + iconOn + ' ' : '✕ ' + iconOff + ' ') + label + ': ' + (on ? 'ON' : 'OFF');
+    btn.classList.toggle('toggle-on', !!on);
+    btn.classList.toggle('toggle-off', !on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.title = label + ' is ' + (on ? 'ON — tap to turn off' : 'OFF — tap to turn on');
+  };
+  paintToggle(sb, prefs.sound, 'Sound', '🔊', '🔇');
+  paintToggle(vb, prefs.vibrate, 'Vibrate', '📳', '📴');
+  [['openSoundState', prefs.sound], ['openVibrateState', prefs.vibrate]].forEach(([id, on]) => {
+    const el = $(id); if (!el) return;
+    el.textContent = on ? '✓ ON' : '✕ OFF';
+    el.className = 'pref-state ' + (on ? 'on' : 'off');
+  });
   syncPaceUI();
 }
 
@@ -2944,7 +2967,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.1.12';
+const APP_VERSION = 'v1.1.13';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5152,7 +5175,14 @@ function syncChatUI() {
   if (!btn) return;
   const show = chatAvailable();
   document.body.classList.toggle('chat-on', show);
-  btn.classList.toggle('hidden', !show);
+  btn.classList.add('hidden'); // chat lives in ☰ Menu now (Gregory: only History stays out)
+  const mc = $('menuChatBtn');
+  if (mc) {
+    mc.textContent = chatUnread ? '💬 Chat (' + (chatUnread > 99 ? '99+' : chatUnread) + ' unread)' : '💬 Chat';
+    mc.classList.toggle('hidden', !show);
+  }
+  const gmBtn = $('gameMenuBtn');
+  if (gmBtn) gmBtn.textContent = chatUnread ? '☰ Menu (' + (chatUnread > 99 ? '99+' : chatUnread) + ')' : '☰ Menu';
   if (!show && chatOpen) { chatOpen = false; if (panel) panel.classList.add('hidden'); }
   if (badge) {
     badge.textContent = chatUnread > 99 ? '99+' : String(chatUnread);
@@ -5328,6 +5358,8 @@ function sendChat(rawText) {
   const btn = $('chatBtn'), panel = $('chatPanel'), form = $('chatForm'),
     input = $('chatInput'), close = $('chatCloseBtn');
   if (btn) btn.addEventListener('click', () => { chatOpen ? closeChat() : openChat(); });
+  const menuChat = document.getElementById('menuChatBtn');
+  if (menuChat) menuChat.addEventListener('click', () => { const gm=document.getElementById('gameMenu'); if(gm)gm.classList.add('hidden'); chatOpen ? closeChat() : openChat(); });
   if (close) close.addEventListener('click', closeChat);
   if (form) form.addEventListener('submit', e => {
     e.preventDefault();
@@ -5792,7 +5824,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.1.12 -->
+<!-- Support & Feedback v1.1.13 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -5836,7 +5868,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='Crib Clash', VER='v1.1.12', cat='Bug';
+ var APP='Crib Clash', VER='v1.1.13', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
