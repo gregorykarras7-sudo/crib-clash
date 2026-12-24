@@ -579,7 +579,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
   <div class="actions" id="actions"></div>
   <div class="wins" id="wins"></div>
 </section>
-<footer>Free to play · no account · online games connect through a relay — no account needed<div class="foot-ver" id="footVer">v1.3.1</div></footer>
+<footer>Free to play · no account · online games connect through a relay — no account needed<div class="foot-ver" id="footVer">v1.3.2</div></footer>
 </div>
 <div id="overlay"></div>
 <div id="toast" class="toast hidden" role="status"></div>
@@ -2988,7 +2988,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.3.1';
+const APP_VERSION = 'v1.3.2';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5868,7 +5868,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.3.1 -->
+<!-- Support & Feedback v1.3.2 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -5912,7 +5912,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='Crib Clash', VER='v1.3.1', cat='Bug';
+ var APP='Crib Clash', VER='v1.3.2', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
@@ -5975,5 +5975,5 @@ if ('serviceWorker' in navigator) {
 </script>
 <script>window.goatcounter={path:'/cribclash/'};</script>
 <script data-goatcounter="https://cribclash.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-</body>
+<a id="popmash-home-escape" href="https://popmash.pages.dev/?src=cribclash-home" aria-label="Escape to PopMash home screen" title="PopMash home" style="position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;background:linear-gradient(180deg,#ffd95e,#ffb703);color:#231400;font:800 15px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.7);border:2px solid rgba(255,255,255,.85)">🍿🏠 PopMash Home</a></body>
 </html>
