@@ -130,7 +130,6 @@ label{font-size:13px;font-weight:700;opacity:.9;display:block;margin:12px 0 6px}
 .actions{display:flex;gap:10px;justify-content:center;margin:14px 0 6px;flex-wrap:wrap}
 .countnav{display:flex;gap:10px;width:100%}
 .countnav .btn{flex:1}
-.actions-top{margin:6px 0}.actions-top:empty{display:none}
 .reviewnote{width:100%;text-align:center;font-size:13px;opacity:.9}
 .readybox{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
 .readybox .rtitle{font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;opacity:.85;margin-bottom:6px}
@@ -572,7 +571,6 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <section id="game" class="hidden">
   <div id="netbar"></div>
   <div class="game-history-row"><button class="btn ghost small" id="historyBtn" type="button">📜 History</button></div>
-  <div class="actions actions-top" id="actionsTop"></div>
   <div id="board"></div>
   <div class="banner" id="banner"></div>
   <div class="sub" id="sub"></div>
@@ -581,7 +579,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
   <div class="actions" id="actions"></div>
   <div class="wins" id="wins"></div>
 </section>
-<footer>Free to play · no account · online games connect through a relay — no account needed<div class="foot-ver" id="footVer">v1.1.17</div></footer>
+<footer>Free to play · no account · online games connect through a relay — no account needed<div class="foot-ver" id="footVer">v1.1.18</div></footer>
 </div>
 <div id="overlay"></div>
 <div id="toast" class="toast hidden" role="status"></div>
@@ -2990,7 +2988,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.1.17';
+const APP_VERSION = 'v1.1.18';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -4611,7 +4609,7 @@ function revealed(player) {
 /* end-hands:start — both hands + crib + starter together at hand end.
    Only rendered once counting is complete (countStep 3) or the game is
    over, so hidden-card rules during counting are unchanged. */
-function endHandsHTML() {
+function endHandsHTML(readyHTML) {
   if (!state) return '';
   const handDone = state.phase === 'counting' && state.countStep >= countSteps();
   if (!handDone && state.phase !== 'gameover') return '';
@@ -4643,7 +4641,9 @@ function endHandsHTML() {
         ? '<div class="li"><span>Not counted — game ended first</span><b>—</b></div>' : '') +
       '<div class="tot"><span>Total</span><span>' + total + '</span></div></div>';
   });
-  return h + '</div></div>';
+  return h + '</div>' +
+    (readyHTML ? '<div class="countnav" style="margin-top:10px">' + readyHTML + '</div>' : '') +
+    '</div>';
 }
 function hintKey() {
   if (!state) return '';
@@ -4850,7 +4850,20 @@ function render() {
                        : '<div class="li"><span>No points — nineteen!</span><b>0</b></div>') +
       '<div class="tot"><span>Total</span><span>' + lc.total + '</span></div></div>';
   }
-  panel += endHandsHTML();
+  // Ready buttons (synced pair): one inside the All hands box
+  // once counting is finished, one at the bottom in #actions.
+  const dealReady = state.phase === 'counting' && state.countStep >= countSteps();
+  const readyOf = p => !!(state.ready && state.ready[p]) ||
+    (computerSeats().indexOf(p) >= 0 && mode !== 'online');
+  const myReady = readyOf(me);
+  const readyLabel = mode === 'online'
+    ? (myReady ? '✓ You\'re ready' : '✓ Ready for next deal')
+    : '✓ Ready — deal next hand';
+  const readyBtnFor = id => '<button class="btn readyBtn" id="' + id + '" type="button"' +
+    (myReady && mode === 'online' ? ' disabled' : '') + '>' + readyLabel + '</button>';
+  const readyBtn = readyBtnFor('readyBtn');
+  const readyBtnTop = readyBtnFor('readyBtnTop');
+  panel += endHandsHTML(dealReady ? readyBtnTop : '');
   if (state.phase === 'gameover' && state.winner !== null) {
     const w = state.winner;
     panel += '<div class="breakdown" style="text-align:center"><div class="big-emoji">🏆</div>' +
@@ -4863,7 +4876,6 @@ function render() {
 
   // Actions
   let actions = '';
-  let actionsTop = ''; // duplicate Ready button at top of game area (synced with bottom)
   if (state.phase === 'discard' && !state.discardsDone[me]) {
     const need = discardNeed();
     actions = '<button class="btn" id="discardBtn" type="button" ' + (selected.size === need ? '' : 'disabled') +
@@ -4889,17 +4901,6 @@ function render() {
       ? '<button class="btn ghost" id="countBackBtn" type="button"' +
         (viewStep <= 0 ? ' disabled' : '') + '>◀ Back</button>'
       : '';
-    const dealReady = state.phase === 'counting' && state.countStep >= countSteps();
-    const readyOf = p => !!(state.ready && state.ready[p]) ||
-      (computerSeats().indexOf(p) >= 0 && mode !== 'online');
-    const myReady = readyOf(me);
-    const readyLabel = mode === 'online'
-      ? (myReady ? '✓ You\'re ready' : '✓ Ready for next deal')
-      : '✓ Ready — deal next hand';
-    const readyBtnFor = id => '<button class="btn readyBtn" id="' + id + '" type="button"' +
-      (myReady && mode === 'online' ? ' disabled' : '') + '>' + readyLabel + '</button>';
-    const readyBtn = readyBtnFor('readyBtn');
-    const readyBtnTop = readyBtnFor('readyBtnTop');
     let fwdBtn;
     if (reviewing) {
       fwdBtn = '<button class="btn" id="countFwdBtn" type="button">Next ▶</button>';
@@ -4919,7 +4920,6 @@ function render() {
     }
     actions = '<div class="countnav">' + backBtn + fwdBtn + '</div>';
     if (dealReady) {
-      actionsTop = '<div class="countnav">' + readyBtnTop + '</div>';
       // Ready indicator: shared state online (synced via host); each
       // player readies on their own phone. Reviewing never auto-readies.
       const row = p => {
@@ -4958,7 +4958,6 @@ function render() {
   const claimFocused = !!(document.activeElement && document.activeElement.id === 'claimInput' &&
     $('claimInput') && actions.indexOf('claimInput') !== -1);
   if (!claimFocused) $('actions').innerHTML = actions;
-  $('actionsTop').innerHTML = actionsTop;
 
   const db = $('discardBtn');
   if (db) db.addEventListener('click', () => doAction({kind:'discard', cards:[...selected]}));
@@ -5869,7 +5868,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.1.17 -->
+<!-- Support & Feedback v1.1.18 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -5913,7 +5912,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='Crib Clash', VER='v1.1.17', cat='Bug';
+ var APP='Crib Clash', VER='v1.1.18', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
