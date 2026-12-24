@@ -9,15 +9,15 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Crib Clash — Play Cribbage With Friends">
 <meta property="og:description" content="Free cribbage on your phone: 2, 3, or 4-player partners, invite friends with a link, chat and calm music. No download, no sign-up.">
-<meta property="og:url" content="https://gregorykarras7-sudo.github.io/crib-clash/">
-<meta property="og:image" content="https://gregorykarras7-sudo.github.io/crib-clash/og-card.png">
+<meta property="og:url" content="https://cribclash.pages.dev/">
+<meta property="og:image" content="https://cribclash.pages.dev/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Crib Clash — cribbage cards and peg board">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Crib Clash — Play Cribbage With Friends">
 <meta name="twitter:description" content="Free cribbage on your phone: 2, 3, or 4-player partners, invite friends with a link, chat and calm music. No download, no sign-up.">
-<meta name="twitter:image" content="https://gregorykarras7-sudo.github.io/crib-clash/og-card.png">
+<meta name="twitter:image" content="https://cribclash.pages.dev/og-card.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -420,7 +420,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <div id="updateBanner" class="hidden" role="button" tabindex="0"></div>
 <header>
   <img class="logo" src="icon-192.png" alt="Crib Clash logo" width="40" height="40">
-  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.8 · first to 121</div></div>
+  <div><h1>Crib Clash</h1><div class="ver" id="headVer">v1.1.9 · first to 121</div></div>
   <div class="sp"></div>
   <button class="btn ghost small" id="musicBtn" type="button" aria-label="Background music: Calm Piano. Tap to change style" title="Background music — tap to cycle: Calm Piano, Cabin Guitar, Night Jazz, Off">🎵 Piano</button>
   <button class="btn ghost small" id="gameMenuBtn" type="button" aria-label="Menu">☰ Menu</button>
@@ -454,7 +454,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 <section id="openScreen" class="open-screen">
   <img class="open-logo" src="icon-512.png" alt="Crib Clash logo" width="84" height="84">
   <h2>Crib Clash</h2>
-  <div class="open-ver" id="openVer">v1.1.8 · first to 121</div>
+  <div class="open-ver" id="openVer">v1.1.9 · first to 121</div>
   <div id="openErr"></div>
   <div class="home-name">
     <label for="startName">Your name</label>
@@ -1771,7 +1771,7 @@ function setCountReview(step) {
 }
 /* ---------- stats (persisted per app, idempotent updates) ---------- */
 const STATS_KEY = 'cribclash_stats_v1';
-const APP_URL = 'https://gregorykarras7-sudo.github.io/crib-clash/';
+const APP_URL = 'https://cribclash.pages.dev/';
 function blankStats() { return {played:0,won:0,lost:0,skunksGiven:0,skunksTaken:0,
   doubleGiven:0,doubleTaken:0,bestHand:0,handTotal:0,handCount:0,biggestPegRun:0,
   opponents:{},countedGames:[],countedHands:[],seeded:false}; }
@@ -2367,11 +2367,11 @@ function viewer() {
   return 0;
 }
 function roomLink() {
-  if (!roomCode) return location.origin + location.pathname;
+  if (!roomCode) return APP_URL;
   const q = 'room=' + roomCode + (roomToken ? '&t=' + roomToken : '') +
     (typeof roomSessionId !== 'undefined' && roomSessionId ? '&s=' + roomSessionId : '');
   // Query AND hash: in-app browsers sometimes strip one of them.
-  return location.origin + location.pathname + '?' + q + '#' + q;
+  return APP_URL + '?' + q + '#' + q;
 }
 function showLobbyErr(msg) { $('lobbyErr').innerHTML = msg ? '<div class="err">' + esc(msg) + '</div>' : ''; }
 function enterGame(explicit) {
@@ -2941,7 +2941,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.1.8';
+const APP_VERSION = 'v1.1.9';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -5545,7 +5545,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<!-- Support & Feedback v1.1.8 -->
+<!-- Support & Feedback v1.1.9 -->
 <style>
 .sf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:99999;display:none;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 .sf-overlay.open{display:flex}
@@ -5589,7 +5589,7 @@ if ('serviceWorker' in navigator) {
 </div>
 <script>
 (function(){
- var APP='Crib Clash', VER='v1.1.8', cat='Bug';
+ var APP='Crib Clash', VER='v1.1.9', cat='Bug';
  var ov=document.getElementById('supportFeedbackOverlay');
  function room(){try{if(typeof roomCode!=='undefined'&&roomCode)return roomCode;}catch(e){}
   try{if(typeof online!=='undefined'&&online&&online.code)return online.code;}catch(e){}
