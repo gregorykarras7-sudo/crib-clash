@@ -1,5 +1,7 @@
 # Crib Clash
 
+**v1.4.2:** 👋 Welcome slides — Welcome, How to Play and Rules, with Skip.
+
 **v1.4.1:** 💬 Support & Feedback + 💡 Suggest a Game popups with fill-out fields; Send automatically emails popmashgames@gmail.com and shows a thank-you message (email/copy fallback if auto-send fails).
 
 A table-style cribbage app: play the computer at your pace, invite a friend with a room code, or pass and play on one phone.
