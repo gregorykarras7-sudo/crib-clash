@@ -24,3 +24,5 @@ Features: name + scoreboard table layout, computer pace (Relaxed/Friendly/Quick)
 **v1.3.6:** 🎵 Music controls split: 🎵 Music: ON/OFF is the master toggle, ⏭ Switch track cycles tracks only and never turns music off. On/off and track saved separately.
 
 **v1.3.5:** ⚠️ Relay join watchdog: if a room still has not joined after 20 seconds (or a relay failure message shows), a banner tells the player there might be a relay error and to close the current room and start a new room, with buttons for both.
+
+**v1.4.5:** 🔊 Narrate button in How to Play / Rules (and the welcome slides) — tap to hear the rules read aloud, tap again to stop.
