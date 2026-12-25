@@ -582,7 +582,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
   <div class="actions" id="actions"></div>
   <div class="wins" id="wins"></div>
 </section>
-<footer>Free to play · no account · online games connect through a relay — no account needed<div class="foot-ver" id="footVer">v1.4.7</div></footer>
+<footer>Free to play · no account · online games connect through a relay — no account needed<div class="foot-ver" id="footVer">v1.4.8</div></footer>
 </div>
 <div id="overlay"></div>
 <div id="toast" class="toast hidden" role="status"></div>
@@ -3013,7 +3013,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.4.7';
+const APP_VERSION = 'v1.4.8';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6060,7 +6060,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 
 </script>
 
-<!-- PopMash Support & Suggest popup v1.4.7 -->
+<!-- PopMash Support & Suggest popup v1.4.8 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -6088,7 +6088,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='Crib Clash', VER='v1.4.7', EMAIL='popmashgames@gmail.com';
+ var APP='Crib Clash', VER='v1.4.8', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -6226,7 +6226,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 <!-- PM-WELCOME-SLIDES -->
 <script>
 (function(){
-var D={"id": "crib-clash", "name": "Crib Clash", "slides": [["👋 Welcome to Crib Clash", ["Free cribbage — play the computer or a friend.", "No sign-up. Pick your name and play."]], ["🎮 How to Play", ["Pick 2, 3 or 4 players, then tap cards to throw to the crib.", "Play cards one at a time and peg points as you go.", "Then count your hand, the dealer's hand, and the crib."]], ["📖 Rules", ["First to 121 points wins.", "Pegging: pairs, runs, 15s and 31 score points.", "Counting: 15s, pairs, runs, flushes and his nob score."]], ["⭐ Good to Know", ["Send a room link or code to play a friend.", "Your game saves — refresh or leave and resume.", "Tap 👋 Welcome & Rules at the bottom to see this again."]]]},KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null;
+var D={"id": "crib-clash", "name": "Crib Clash", "slides": [["👋 Welcome to Crib Clash", ["Free cribbage — play the computer or a friend.", "No sign-up. Pick your name and play."]], ["🎮 How to Play", ["Pick 2, 3 or 4 players, then tap cards to throw to the crib.", "Play cards one at a time and peg points as you go.", "Then count your hand, the dealer's hand, and the crib."]], ["📖 Rules", ["First to 121 points wins.", "Pegging: pairs, runs, 15s and 31 score points.", "Counting: 15s, pairs, runs, flushes and his nob score."]], ["⭐ Good to Know", ["Send a room link or code to play a friend.", "Your game saves — refresh or leave and resume.", "Tap 👋 Welcome & Rules at the bottom to see this again."]]]};window.PMWelcomeSlides=D.slides;var KEY='pm_welcome_'+D.id+'_v1',i=0,ov=null;
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function seen(){try{return localStorage.getItem(KEY)==='1'}catch(e){return false}}
 function mark(){try{localStorage.setItem(KEY,'1')}catch(e){}}
@@ -6480,7 +6480,7 @@ function pickVoice(){
    else{if(lang==='en-gb')s+=20;else if(lang==='en-ca')s+=12;else if(lang==='en-us')s+=8;}
    if(s>bs){bs=s;best=v;}
   });
-  return best;
+  return bs<0?null:best;
  }catch(e){return null}
 }
 function setBtn(on){
@@ -6520,6 +6520,12 @@ function panelText(el){
  c.querySelectorAll('h1,h2,h3,h4,p,li,div,tr').forEach(function(n){n.appendChild(document.createTextNode('\n'));});
  return clean(c.textContent||c.innerText||'');
 }
+function welcomeText(){try{var sl=window.PMWelcomeSlides||[];var out=[];sl.forEach(function(s){if(/how to play|rules|good to know/i.test(s[0]||''))out.push(s[0]+'. '+((s[1]||[]).join(' ')));});return clean(out.join('\n'));}catch(e){return '';}}
+/* The narrator learns the How to Play + Rules slides up front: tapping
+   Narrate on the welcome speaks How to Play, Rules and Good to Know in
+   full (not just the slide on screen). Help panels speak their own text;
+   a 'More details' panel gets the basics first, then the details. */
+function narrationText(el){var wt=welcomeText();var isWelcome=!!(el.querySelector&&el.querySelector('.pmw-title'));if(isWelcome&&wt)return wt;var pt=panelText(el);if(wt&&(!pt||/^More details\b/i.test(pt)))return wt+(pt?' More details. '+pt.replace(/^More details\.?\s*/i,''):'');return pt||wt;}
 function start(btn,el){
  if(speaking){stop();return;}
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){
@@ -6528,7 +6534,7 @@ function start(btn,el){
   return;
  }
  activeBtn=btn;setBtn(true);
- var text=panelText(el);
+ var text=narrationText(el);
  var parts=text?chunks(text):[];
  if(!parts.length){setBtn(false);activeBtn=null;return;}
  var gen=++generation;
@@ -6547,12 +6553,8 @@ function start(btn,el){
  });
  speaking=true;
  try{
-  var title0=el.querySelector&&el.querySelector('.pmw-title');
-  var titleText=title0?title0.textContent:'';
   var mo=new MutationObserver(function(){
    if(!document.contains(el)){stop();return;}
-   var t=el.querySelector&&el.querySelector('.pmw-title');
-   if(titleText&&t&&t.textContent!==titleText){stop();return;}
    var n=el;
    while(n&&n!==document.body){
     if(n.classList&&n.classList.contains('hidden')){stop();return;}
@@ -6604,7 +6606,7 @@ function scan(){
  document.querySelectorAll('div[aria-label="Welcome, how to play and rules"]').forEach(function(ov){
   var card=ov.firstElementChild;if(!card||card.querySelector('.pm-narrate-wrap'))return;
   var wrap=document.createElement('div');wrap.className='pm-narrate-wrap';
-  var btn=makeBtn('Narrate — hear this slide read aloud. Tap again to stop.');
+  var btn=makeBtn('Narrate — hear How to Play and Rules read aloud. Tap again to stop.');
   bindNarrate(btn,card);
   wrap.appendChild(btn);
   var body=card.querySelector('.pmw-body');
