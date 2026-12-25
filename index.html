@@ -582,7 +582,7 @@ body.chat-on .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
   <div class="actions" id="actions"></div>
   <div class="wins" id="wins"></div>
 </section>
-<footer>Free to play · no account · online games connect through a relay — no account needed<div class="foot-ver" id="footVer">v1.4.6</div></footer>
+<footer>Free to play · no account · online games connect through a relay — no account needed<div class="foot-ver" id="footVer">v1.4.7</div></footer>
 </div>
 <div id="overlay"></div>
 <div id="toast" class="toast hidden" role="status"></div>
@@ -3013,7 +3013,7 @@ function maybeStartOnlineGame() {
    hidden cards never leave the host phone. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MQTT_APP_ID = 'crib-clash';
-const APP_VERSION = 'v1.4.6';
+const APP_VERSION = 'v1.4.7';
 const MQTT_CDN_URLS = [
   'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
   'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
@@ -6060,7 +6060,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 
 </script>
 
-<!-- PopMash Support & Suggest popup v1.4.6 -->
+<!-- PopMash Support & Suggest popup v1.4.7 -->
 <style>
 .pmf-overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:999999;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}
 .pmf-overlay.open{display:flex}
@@ -6088,7 +6088,7 @@ window.PopMashLeaderboard={record:record,state:function(){return S},refresh:refr
 </div>
 <script>
 (function(){
- var APP='Crib Clash', VER='v1.4.6', EMAIL='popmashgames@gmail.com';
+ var APP='Crib Clash', VER='v1.4.7', EMAIL='popmashgames@gmail.com';
  var ov=document.getElementById('pmfOverlay'), sheet=document.getElementById('pmfSheet');
  var mode='support', cat='Bug', lastPayload=null;
  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -6356,10 +6356,15 @@ try{var saved=localStorage.getItem(KEY);if(saved==='off')on=false;else if(saved=
 var btns=[];
 function paint(){
  btns.forEach(function(b){
-  b.textContent=on?'🔊 Sound: ON':'🔇 Sound: OFF';
-  b.setAttribute('aria-pressed',on?'true':'false');
+  /* Guard every DOM write: unconditional textContent writes retrigger
+     MutationObservers forever and can freeze the page blank. */
+  var text=on?'🔊 Sound: ON':'🔇 Sound: OFF';
+  if(b.textContent!==text)b.textContent=text;
+  var pressed=on?'true':'false';
+  if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);
   var label='Sound is '+(on?'ON':'OFF')+' — tap to turn '+(on?'off':'on')+'. Controls music and sound effects.';
-  b.setAttribute('aria-label',label);b.title=label;
+  if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);
+  if(b.title!==label)b.title=label;
  });
 }
 function apply(fromToggle){
