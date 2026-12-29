@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Crib Clash VR</title>
+<meta name="description" content="Play Crib Clash in immersive VR — 3D cards, controller ray, vs bot. First to 61.">
+<link rel="icon" href="../icon-192.png">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#07130d;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+canvas{display:block}
+#ui{position:fixed;inset:auto 0 0 0;display:flex;flex-direction:column;align-items:center;gap:9px;padding:14px;background:linear-gradient(transparent,rgba(3,18,10,.94) 35%);z-index:5;text-align:center}
+h1{margin:0;font-size:26px}h1 span{color:#4ade80}
+#status{font-size:15px;color:#d1fae5;min-height:20px;max-width:760px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button,a.btn{border:2px solid #4ade80;background:#14532d;color:#fff;font-weight:800;font-size:16px;padding:11px 20px;border-radius:999px;cursor:pointer;text-decoration:none}
+button:disabled{opacity:.45}button.alt,a.alt{background:#17172a;border-color:#facc15;color:#fff8ec}
+.small{font-size:12px;color:#a7b8ad;max-width:780px;line-height:1.45}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head><body>
+<div id="ui">
+<h1>🃏 Crib <span>Clash</span> VR</h1>
+<div id="status">Loading cards…</div>
+<div class="row">
+<button id="enter" disabled>🥽 Enter VR</button>
+<button id="action" class="alt">▶ Start</button>
+<button id="new" class="alt">↻ New game</button>
+<a class="btn alt" href="../">← Crib Clash</a>
+</div>
+<div class="small">Quest: Enter VR, point a controller at a card and pull the trigger. No headset? Drag to look, tap a card. Simplified VR rules: 6 cards each, throw 2 to the crib, peg to 31, then count hands + crib (15s, pairs, runs, flush, nobs, heels). First to 61 wins.</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+const statusEl=document.getElementById('status'),actionBtn=document.getElementById('action');
+const SUITS=['♠','♥','♦','♣'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const TARGET=61;
+let youScore=0,botScore=0,dealer='bot',phase='idle',hand=[],botHand=[],crib=[],starter=null;
+let keep=[],botKeep=[],pegYou=[],pegBot=[],selected=new Set(),count=0,seq=[],turn='you',lastPlayer=null,busy=false,handNo=0;
+const val=c=>Math.min(c.r,10), name=c=>RANKS[c.r-1]+SUITS[c.s];
+function deck(){const d=[];for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({r,s});
+ for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
+function scoreHand(cards,start,isCrib){const all=start?[...cards,start]:cards;let pts=0;const notes=[];
+ for(let mask=1;mask<(1<<all.length);mask++){const sub=all.filter((_,i)=>mask>>i&1);
+  if(sub.length>=2&&sub.reduce((a,c)=>a+val(c),0)===15)pts+=2;}
+ if(pts)notes.push('15s '+(pts));
+ let pairPts=0;for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++)if(all[i].r===all[j].r)pairPts+=2;
+ if(pairPts){pts+=pairPts;notes.push('pairs '+pairPts);}
+ const cnt={};all.forEach(c=>cnt[c.r]=(cnt[c.r]||0)+1);let runPts=0,r=1;
+ while(r<=13){if(!cnt[r]){r++;continue;}let e=r;while(e<=13&&cnt[e])e++;
+  if(e-r>=3){let prod=1;for(let k=r;k<e;k++)prod*=cnt[k];runPts+=(e-r)*prod;}r=e;}
+ if(runPts){pts+=runPts;notes.push('runs '+runPts);}
+ if(cards.every(c=>c.s===cards[0].s)&&(!isCrib||(start&&start.s===cards[0].s))){
+  const f=(start&&start.s===cards[0].s)?5:4;pts+=f;notes.push('flush '+f);}
+ if(start&&cards.some(c=>c.r===11&&c.s===start.s)){pts+=1;notes.push('nobs 1');}
+ return{pts,notes};}
+function pegPoints(card){const s=[...seq,card],total=count+val(card);let p=0;const why=[];
+ if(total===15||total===31){p+=2;why.push(total+' for 2');}
+ let same=1;for(let i=s.length-2;i>=0&&s[i].r===card.r;i--)same++;
+ if(same>=2){const pp=[0,0,2,6,12][same];p+=pp;why.push('pair x'+same+' for '+pp);}
+ else{let best=0;for(let len=3;len<=Math.min(7,s.length);len++){const sub=s.slice(-len);
+   const rs=sub.map(c=>c.r);if(new Set(rs).size===len&&Math.max(...rs)-Math.min(...rs)===len-1)best=len;}
+  if(best){p+=best;why.push('run of '+best);}}
+ return{p,why};}
+/* ---------- three scene ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x07130d);scene.fog=new THREE.Fog(0x07130d,7,22);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,100);
+const rig=new THREE.Group();rig.position.set(0,1.55,.65);rig.add(camera);scene.add(rig);
+scene.add(new THREE.HemisphereLight(0xffffff,0x1c3a28,1.8));
+const glow=new THREE.PointLight(0x4ade80,26,18);glow.position.set(0,3.2,-1.5);scene.add(glow);
+const glow2=new THREE.PointLight(0xfacc15,14,14);glow2.position.set(-2.4,2.2,-2);scene.add(glow2);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(8,64),new THREE.MeshStandardMaterial({color:0x0b2417,roughness:.4,metalness:.2}));
+floor.rotation.x=-Math.PI/2;scene.add(floor);
+const grid=new THREE.PolarGridHelper(8,16,8,64,0x16a34a,0x2f4a3a);grid.position.y=.01;scene.add(grid);
+const wall=new THREE.Mesh(new THREE.CylinderGeometry(8,8,5,48,1,true),new THREE.MeshStandardMaterial({color:0x081a10,side:THREE.BackSide}));
+wall.position.y=2.5;scene.add(wall);
+function panelTexture(draw,w=1024,h=256){const c=document.createElement('canvas');c.width=w;c.height=h;
+ draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}
+function textPanel(text,w,h,fg,bg){const t=panelTexture((x,W,H)=>{if(bg){x.fillStyle=bg;x.beginPath();
+  if(x.roundRect)x.roundRect(4,4,W-8,H-8,36);else x.rect(4,4,W-8,H-8);x.fill();
+  x.strokeStyle=fg;x.lineWidth=6;x.stroke();}
+  x.fillStyle=fg;x.font='900 '+Math.min(H*.52,W/(text.length*.62))+'px system-ui';x.textAlign='center';x.textBaseline='middle';
+  x.fillText(text,W/2,H/2+2);},1024,Math.round(1024*h/w));
+ return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true}));}
+const sign=textPanel('🃏 CRIB CLASH VR',4.4,.68,'#bbf7d0');sign.position.set(0,3.05,-4.6);scene.add(sign);
+const rules=textPanel('First to 61 · throw 2 to crib · peg to 31 · count 15s/pairs/runs',3.4,.3,'#fde68a');
+rules.position.set(0,2.62,-4.6);scene.add(rules);
+const table=new THREE.Mesh(new THREE.CylinderGeometry(1.05,.85,.88,40),new THREE.MeshStandardMaterial({color:0x14532d,roughness:.55,metalness:.15}));
+table.position.set(0,.44,-1.25);scene.add(table);
+const felt=new THREE.Mesh(new THREE.CircleGeometry(1.04,40),new THREE.MeshStandardMaterial({color:0x166534,roughness:.8}));
+felt.rotation.x=-Math.PI/2;felt.position.set(0,.885,-1.25);scene.add(felt);
+const statusCanvas=document.createElement('canvas');statusCanvas.width=1400;statusCanvas.height=170;
+const statusTex=new THREE.CanvasTexture(statusCanvas);statusTex.colorSpace=THREE.SRGBColorSpace;
+const statusPanel=new THREE.Mesh(new THREE.PlaneGeometry(2.15,.26),new THREE.MeshBasicMaterial({map:statusTex,transparent:true}));
+statusPanel.position.set(0,2.02,-1.85);scene.add(statusPanel);
+const scoreCanvas=document.createElement('canvas');scoreCanvas.width=1024;scoreCanvas.height=150;
+const scoreTex=new THREE.CanvasTexture(scoreCanvas);scoreTex.colorSpace=THREE.SRGBColorSpace;
+const scorePanel=new THREE.Mesh(new THREE.PlaneGeometry(1.55,.23),new THREE.MeshBasicMaterial({map:scoreTex,transparent:true}));
+scorePanel.position.set(0,1.74,-1.85);scene.add(scorePanel);
+function drawPanel(canvas,tex,text,fg){const x=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+ x.clearRect(0,0,W,H);x.fillStyle='rgba(4,24,14,.92)';x.beginPath();
+ if(x.roundRect)x.roundRect(6,6,W-12,H-12,38);else x.rect(6,6,W-12,H-12);x.fill();
+ x.strokeStyle=fg;x.lineWidth=6;x.stroke();x.fillStyle='#ecfdf5';x.textAlign='center';x.textBaseline='middle';
+ let fs=H*.42;x.font='800 '+fs+'px system-ui';
+ while(x.measureText(text).width>W-70&&fs>20){fs-=3;x.font='800 '+fs+'px system-ui';}
+ x.fillText(text,W/2,H/2+2);tex.needsUpdate=true;}
+function setStatus(s){statusEl.textContent=s;drawPanel(statusCanvas,statusTex,s,'#4ade80');drawScore();}
+function drawScore(){drawPanel(scoreCanvas,scoreTex,
+ 'YOU '+youScore+'  ·  BOT '+botScore+'  ·  first to '+TARGET+(phase==='peg'?'  ·  count '+count:''),'#facc15');}
+const CW=.17,CH=.245;
+function cardTexture(card,faceUp,dim){return panelTexture((x,W,H)=>{
+ x.fillStyle=faceUp?(dim?'#9ca3af':'#fffdf5'):'#14532d';x.beginPath();
+ if(x.roundRect)x.roundRect(4,4,W-8,H-8,34);else x.rect(4,4,W-8,H-8);x.fill();
+ x.strokeStyle=faceUp?'#94a3b8':'#facc15';x.lineWidth=7;x.stroke();
+ if(!faceUp){x.fillStyle='#facc15';x.font='900 150px system-ui';x.textAlign='center';x.textBaseline='middle';
+  x.fillText('🍿',W/2,H/2);return;}
+ const red=card.s===1||card.s===2;x.fillStyle=red?'#dc2626':'#111827';x.textAlign='left';x.textBaseline='top';
+ x.font='900 92px system-ui';x.fillText(RANKS[card.r-1],26,16);
+ x.font='900 84px system-ui';x.fillText(SUITS[card.s],28,112);
+ x.textAlign='center';x.textBaseline='middle';x.font='900 190px system-ui';x.fillText(SUITS[card.s],W/2,H/2+58);
+},360,520);}
+let cardGroup=new THREE.Group();scene.add(cardGroup);
+let buttonGroup=new THREE.Group();scene.add(buttonGroup);
+let interactives=[];
+function addCard(card,x,y,z,ry,opts={}){const g=new THREE.Group();
+ const face=new THREE.Mesh(new THREE.PlaneGeometry(CW,CH),
+  new THREE.MeshBasicMaterial({map:cardTexture(card,opts.faceUp!==false,opts.dim),side:THREE.DoubleSide}));
+ const back=new THREE.Mesh(new THREE.BoxGeometry(CW,CH,.008),
+  new THREE.MeshStandardMaterial({color:0x14532d,roughness:.5}));
+ back.position.z=-.006;g.add(back,face);g.position.set(x,y,z);g.rotation.set(opts.rx||-.18,ry||0,opts.rz||0);
+ g.userData={card,action:opts.action,baseScale:1};cardGroup.add(g);
+ if(opts.action)interactives.push(g);return g;}
+function addButton(label,x,y,action){const b=textPanel(label,.62,.17,'#fef9c3','rgba(20,83,45,.95)');
+ b.position.set(x,y,-1.45);b.userData={action,baseScale:1};buttonGroup.add(b);interactives.push(b);return b;}
+function fan(cards,y,z,faceUp,actionFor,dimFor){const n=cards.length;
+ cards.forEach((c,i)=>{const off=i-(n-1)/2,sel=selected.has(c);
+  addCard(c,off*.185,y+(sel?.09:0)-Math.abs(off)*.012,z+Math.abs(off)*.035,-off*.07,
+   {faceUp,rz:-off*.06,action:actionFor?actionFor(c):null,dim:dimFor?dimFor(c):false});});}
+function render(){scene.remove(cardGroup);scene.remove(buttonGroup);
+ cardGroup=new THREE.Group();buttonGroup=new THREE.Group();scene.add(cardGroup,buttonGroup);interactives=[];
+ if(phase==='idle'||phase==='over'){addButton(phase==='over'?'↻ Play again':'▶ Start game',0,1.28,'start');
+  actionBtn.textContent=phase==='over'?'↻ Play again':'▶ Start';}
+ if(phase==='discard'){fan(hand,1.02,-.82,true,c=>()=>toggleDiscard(c));
+  fan(botHand,1.52,-2.15,false,null);
+  addButton('Throw 2 to crib ('+selected.size+'/2)',0,1.3,'confirmDiscard');
+  actionBtn.textContent='Throw 2 to crib ('+selected.size+'/2)';}
+ if(phase==='peg'||phase==='counted'){
+  fan(pegYou.length?pegYou:keep,1.02,-.82,true,phase==='peg'?c=>()=>playCard(c):null,
+   phase==='peg'?c=>turn!=='you'||count+val(c)>31:false);
+  fan(pegBot.length?pegBot:botKeep,1.52,-2.15,phase==='counted',null);
+  seq.forEach((c,i)=>addCard(c,-.45+i*.15,1.02,-1.35,-.1+i*.03,{rx:-.5}));
+  if(starter)addCard(starter,.72,1.08,-1.5,-.25,{});
+  const sl=textPanel('starter',.3,.09,'#fde68a');sl.position.set(.72,.9,-1.48);cardGroup.add(sl);
+  crib.forEach((c,i)=>addCard(c,-.82+i*.05,1.06,-1.55,.2,{faceUp:phase==='counted'}));
+  const cl=textPanel((dealer==='you'?'your crib':'bot crib'),.42,.1,'#fde68a');
+  cl.position.set(-.74,.9,-1.52);cardGroup.add(cl);
+  if(phase==='counted'){addButton(youScore>=TARGET||botScore>=TARGET?'🏆 See result':'▶ Next hand',0,1.32,'next');
+   actionBtn.textContent='▶ Next hand';}
+  else actionBtn.textContent=turn==='you'?'Your peg — tap a card':'Bot pegging…';}
+ drawScore();}
+function setPhaseStatus(s){setStatus(s);render();}
+/* ---------- game flow ---------- */
+function newGame(){youScore=0;botScore=0;dealer='bot';handNo=0;deal();}
+function deal(){handNo++;dealer=handNo%2?'bot':'you';const d=deck();
+ hand=d.slice(0,6).sort((a,b)=>a.r-b.r||a.s-b.s);botHand=d.slice(6,12);
+ starter=d[12];crib=[];keep=[];botKeep=[];pegYou=[];pegBot=[];selected=new Set();
+ count=0;seq=[];lastPlayer=null;busy=false;phase='discard';
+ setPhaseStatus('Hand '+handNo+' — '+(dealer==='you'?'your':'bot')+' crib. Pick 2 cards to throw.');}
+function toggleDiscard(c){if(phase!=='discard'||busy)return;
+ if(selected.has(c))selected.delete(c);else if(selected.size<2)selected.add(c);
+ else{setStatus('Already picked 2 — tap one to unpick it.');return;}
+ setPhaseStatus('Throwing '+[...selected].map(name).join(' + ')+(selected.size<2?' — pick '+(2-selected.size)+' more.':' — confirm below.'));}
+function botDiscard(){let best=null,bestScore=-1e9;
+ for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){const k=botHand.filter((_,x)=>x!==i&&x!==j);
+  let s=scoreHand(k,null,false).pts*3+k.reduce((a,c)=>a+(c.r===5?2:c.r<=4?1:0),0);
+  if(dealer==='bot')s+=scoreHand([botHand[i],botHand[j],{r:5,s:0},{r:5,s:1}],null,true).pts*.4;
+  if(s>bestScore){bestScore=s;best=[i,j];}}
+ crib.push(botHand[best[0]],botHand[best[1]]);
+ botKeep=botHand.filter((_,x)=>x!==best[0]&&x!==best[1]);}
+function confirmDiscard(){if(phase!=='discard')return;
+ if(selected.size!==2){setStatus('Pick exactly 2 cards for the crib first.');return;}
+ crib=[...selected];keep=hand.filter(c=>!selected.has(c));selected=new Set();botDiscard();
+ pegYou=[...keep];pegBot=[...botKeep];phase='peg';count=0;seq=[];lastPlayer=null;
+ turn=dealer==='you'?'bot':'you';
+ let msg='Starter is '+name(starter)+'. '+(turn==='you'?'You peg first.':'Bot pegs first.');
+ if(starter.r===11){if(dealer==='you')youScore+=2;else botScore+=2;
+  msg+=' Jack starter — '+(dealer==='you'?'you score':'bot scores')+' 2 for heels!';}
+ setPhaseStatus(msg);
+ if(checkWin())return;
+ if(turn==='bot')botPegSoon();else maybeGo();}
+function playable(cards){return cards.filter(c=>count+val(c)<=31);}
+function playCard(c){if(phase!=='peg'||busy||turn!=='you')return;
+ if(count+val(c)>31){setStatus(name(c)+' would bust 31 (count '+count+'). Pick another.');return;}
+ doPeg('you',c);}
+function doPeg(who,c){const{p,why}=pegPoints(c);
+ if(who==='you')pegYou=pegYou.filter(x=>x!==c);else pegBot=pegBot.filter(x=>x!==c);
+ seq.push(c);count+=val(c);lastPlayer=who;
+ if(p){if(who==='you')youScore+=p;else botScore+=p;}
+ let msg=(who==='you'?'You play ':'Bot plays ')+name(c)+' — count '+count+(p?'. +'+p+' ('+why.join(', ')+')!':'.');
+ if(checkWin(msg))return;
+ if(count===31){count=0;seq=[];msg+=' New count.';}
+ turn=who==='you'?'bot':'you';
+ if(!pegYou.length&&!pegBot.length){finishPegging(msg);return;}
+ if(turn==='you'&&!pegYou.length)turn='bot';
+ if(turn==='bot'&&!pegBot.length)turn='you';
+ setPhaseStatus(msg+(turn==='you'?' Your peg.':''));
+ advanceGo(msg);}
+function advanceGo(prevMsg){if(phase!=='peg')return;
+ const mine=turn==='you'?pegYou:pegBot,other=turn==='you'?pegBot:pegYou;
+ if(mine.length&&!playable(mine).length){
+  if(other.length&&playable(other).length){
+   setPhaseStatus((turn==='you'?'You say “go”.':'Bot says “go”.')+' Count '+count+'.');
+   turn=turn==='you'?'bot':'you';
+   if(turn==='bot')botPegSoon();return;}
+  // nobody can play: last card / go point, reset count
+  let msg=prevMsg||'';
+  if(count!==31&&lastPlayer){if(lastPlayer==='you')youScore+=1;else botScore+=1;
+   msg+=' '+(lastPlayer==='you'?'You get':'Bot gets')+' 1 for last card/go.';}
+  if(checkWin(msg))return;
+  count=0;seq=[];turn=lastPlayer==='you'?'bot':'you';
+  if(turn==='you'&&!pegYou.length)turn='bot';
+  if(turn==='bot'&&!pegBot.length)turn='you';
+  if(!pegYou.length&&!pegBot.length){finishPegging(msg);return;}
+  setPhaseStatus(msg+' New count — '+(turn==='you'?'your lead.':'bot leads.'));
+  if(turn==='bot')botPegSoon();return;}
+ if(turn==='bot')botPegSoon();}
+function maybeGo(){advanceGo('');}
+function botPegSoon(){if(phase!=='peg'||turn!=='bot')return;busy=true;render();
+ setTimeout(()=>{busy=false;if(phase!=='peg'||turn!=='bot')return;
+  const opts=playable(pegBot);
+  if(!opts.length){advanceGo('');return;}
+  opts.sort((a,b)=>pegPoints(b).p-pegPoints(a).p||val(a)-val(b));
+  const best=pegPoints(opts[0]).p;
+  const pick=best>0?opts[0]:opts[Math.floor(Math.random()*Math.min(2,opts.length))];
+  doPeg('bot',pick);},750);}
+function finishPegging(msg){let m=msg||'';
+ if(count!==31&&seq.length&&lastPlayer){if(lastPlayer==='you')youScore+=1;else botScore+=1;
+  m+=' '+(lastPlayer==='you'?'You get':'Bot gets')+' 1 for last card.';}
+ if(checkWin(m))return;
+ phase='counted';
+ const order=dealer==='you'?['bot','you']:['you','bot'];const lines=[];
+ for(const who of order){const cards=who==='you'?keep:botKeep;
+  const s=scoreHand(cards,starter,false);
+  if(who==='you')youScore+=s.pts;else botScore+=s.pts;
+  lines.push((who==='you'?'Your hand ':'Bot hand ')+cards.map(name).join(' ')+' = '+s.pts+(s.notes.length?' ('+s.notes.join(', ')+')':''));
+  if(checkWin(lines.join(' · ')))return;}
+ const cs=scoreHand(crib,starter,true);
+ if(dealer==='you')youScore+=cs.pts;else botScore+=cs.pts;
+ lines.push((dealer==='you'?'Your crib ':'Bot crib ')+crib.map(name).join(' ')+' = '+cs.pts+(cs.notes.length?' ('+cs.notes.join(', ')+')':''));
+ if(checkWin(lines.join(' · ')))return;
+ setPhaseStatus(lines.join('  ·  '));}
+function checkWin(prefix){if(youScore<TARGET&&botScore<TARGET)return false;
+ phase='over';busy=false;
+ setPhaseStatus((prefix?prefix+'  ':'')+(youScore>=TARGET?'🏆 You win '+youScore+'–'+botScore+'!':'Bot wins '+botScore+'–'+youScore+'.')+' Play again?');
+ return true;}
+function doAction(a){if(a==='start')newGame();
+ else if(a==='confirmDiscard')confirmDiscard();
+ else if(a==='next'){if(youScore>=TARGET||botScore>=TARGET)checkWin('');else deal();}}
+actionBtn.onclick=()=>{if(phase==='idle'||phase==='over')newGame();
+ else if(phase==='discard')confirmDiscard();
+ else if(phase==='counted')doAction('next');};
+document.getElementById('new').onclick=()=>newGame();
+/* ---------- picking: controllers + fallback tap ---------- */
+const raycaster=new THREE.Raycaster(),tempM=new THREE.Matrix4();let hovered=null;
+function setHover(obj){if(hovered===obj)return;
+ if(hovered)hovered.scale.setScalar(1);hovered=obj;
+ if(hovered)hovered.scale.setScalar(1.13);}
+function rayPick(ray,activate){raycaster.ray.copy(ray);
+ const hits=raycaster.intersectObjects(interactives,true);
+ for(const h of hits){let o=h.object;while(o&&!o.userData.action)o=o.parent;
+  if(o){if(activate)o.userData.action&& (typeof o.userData.action==='function'?o.userData.action():doAction(o.userData.action));
+   else setHover(o);return true;}}
+ if(!activate)setHover(null);return false;}
+[0,1].forEach(i=>{const ctl=renderer.xr.getController(i);
+ const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-4)]),
+  new THREE.LineBasicMaterial({color:0xfacc15}));ctl.add(line);
+ const dot=new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),new THREE.MeshBasicMaterial({color:0xfacc15}));
+ dot.position.z=-.05;ctl.add(dot);ctl.userData.ray=new THREE.Ray();
+ ctl.addEventListener('selectstart',()=>{tempM.identity().extractRotation(ctl.matrixWorld);
+  rayPick(new THREE.Ray(new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld),
+   new THREE.Vector3(0,0,-1).applyMatrix4(tempM)),true);});
+ rig.add(ctl);});
+let drag=null,moved=0,yaw=0,pitch=-.3;
+addEventListener('pointerdown',e=>{if(e.target.closest('#ui'))return;drag=[e.clientX,e.clientY];moved=0;});
+addEventListener('pointermove',e=>{if(e.target.closest('#ui'))return;
+ const mouse=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+ raycaster.setFromCamera(mouse,camera);rayPick(raycaster.ray,false);
+ if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];
+ moved+=Math.abs(dx)+Math.abs(dy);yaw=Math.max(-.9,Math.min(.9,yaw-dx*.004));
+ pitch=Math.max(-1,Math.min(.25,pitch-dy*.004));drag=[e.clientX,e.clientY];});
+addEventListener('pointerup',e=>{const wasDrag=moved>8;drag=null;
+ if(wasDrag||renderer.xr.isPresenting||e.target.closest('#ui'))return;
+ const mouse=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+ raycaster.setFromCamera(mouse,camera);rayPick(raycaster.ray,true);});
+const enterBtn=document.getElementById('enter');
+if(navigator.xr){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{enterBtn.disabled=!ok;}).catch(()=>{});}
+enterBtn.onclick=async()=>{try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
+ await renderer.xr.setSession(s);document.getElementById('ui').style.display='none';
+ s.addEventListener('end',()=>{document.getElementById('ui').style.display='flex';});}
+ catch(e){setStatus('VR could not start: '+e.message);}};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+setPhaseStatus('Welcome to Crib Clash VR — first to '+TARGET+'. Tap Start game.');
+renderer.setAnimationLoop(()=>{if(!renderer.xr.isPresenting){camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;}
+ else{[0,1].forEach(i=>{const ctl=renderer.xr.getController(i);
+   tempM.identity().extractRotation(ctl.matrixWorld);
+   rayPick(new THREE.Ray(new THREE.Vector3().setFromMatrixPosition(ctl.matrixWorld),
+    new THREE.Vector3(0,0,-1).applyMatrix4(tempM)),false);});}
+ sign.position.y=3.05+Math.sin(performance.now()*.001)*.05;renderer.render(scene,camera);});
+</script></body></html>
