@@ -3,10 +3,12 @@
 // (unpkg/jsdelivr/cdnjs — never cached here, so a stale/broken copy can't stick),
 // and the MQTT relay websocket are never intercepted, so
 // online play is unaffected.
-const CACHE = 'crib-clash-v1.5.7';
+const CACHE = 'crib-clash-v1.5.8';
 const PRECACHE = [
   './',
   './index.html',
+  './vr/',
+  './vr/index.html',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
@@ -43,10 +45,11 @@ self.addEventListener('fetch', (event) => {
       fetch(req, {cache: 'no-store'})  // bypass HTTP cache: updates land now
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
+          const key = url.pathname.includes('/vr') ? './vr/index.html' : './index.html';
+          caches.open(CACHE).then((cache) => cache.put(key, copy));
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match(url.pathname.includes('/vr') ? './vr/index.html' : './index.html'))
     );
     return;
   }
